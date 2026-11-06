@@ -117,7 +117,7 @@
 ## 不做的事
 
 - 不改查核階段，不重跑兩篇文章的查核或製作。
-- 不替 shadow-ai、shadow-ai-en 補標記（TR55）。
+- 不替 shadow-ai、shadow-ai-en 補標記（TR55）。（2026-11-06 由 CompanyofOne `design/features/shadow-ai-markers/` 取代：兩篇已補標記並重新匯出。）
 - 不改定位句「每一句都查得到出處」（D10 追蹤）。
 - 文末參考文獻清單不變。
 

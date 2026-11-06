@@ -40,7 +40,7 @@
 - 文章包：`article.json`（title、lede、summary、date、hero）、`body.html`、`evidence.json`（`id`、`publisher`、`title`、`date`、`quote[]`、限定條件、網址）、`media/`。
 - `body.html` 的 H2 有 id（例 `want`、`penalty`）；參考資料是 `h2#refs`；H3 沒有 id；證據標記是 `<sup class="cite" data-e="E10">`，一個標記可以指多筆（`data-e="E17 E18"`）。
 - solo-trust：6 個正文 H2、7 個 H3、90 個標記（2026-11-06 提交 aa7a3f5 之後）、3 張表、9 張圖，第一個 H2 之前有 6 個標記。ai-handover：6 個正文 H2、0 個 H3、40 個標記、0 張表、6 張圖，第一個 H2 之前 4 個標記。
-- shadow-ai、shadow-ai-en：0 個標記，沒有 `evidence.json`（CompanyofOne `docs/tracking.md` TR55）。
+- shadow-ai、shadow-ai-en：0 個標記，沒有 `evidence.json`（CompanyofOne `docs/tracking.md` TR55）。（2026-11-06 由 CompanyofOne shadow-ai-markers 補上：各 51 個標記、`evidence.json` 47 筆；零事實點的案例改用測試文章包 `test-zh-video`。）
 - 網站已有 jsoup 依賴。沒有其他前端套件。
 - 兩個 repo 各有一份 `qilinfish.css`，規則是逐字相同（sync-qilinfish-css）。
 - 伺服器原型：jsoup 解析四篇都沒有異常；78 個測試全過；`/map` 回應 solo-trust 48ms、330KB（線性版 11ms、153KB），每次請求重新解析。
@@ -143,6 +143,6 @@
 - `mvn test` 全綠，含 B19 的四篇斷言。
 - solo-trust 與 ai-handover 各一組：1440 與 390 兩個寬度，層 0、層 1、層 2 各一張無頭瀏覽器截圖；再一組「線性版第三個 H2 → 切換 → 走路徑到底 → 回層 0」的連續截圖。
 - 關 JS 開 `/map` 的一張截圖（B17）。
-- shadow-ai 線性版沒有切換鈕、`/map` 仍回 200 的證據（B20）。
+- 零事實點文章的線性版沒有切換鈕、`/map` 仍回 200 的證據（B20）：測試文章包 `test-zh-video`（`BlogControllerTest`）。驗收當時用的是 shadow-ai；2026-11-06 shadow-ai 補標記後改指測試文章包。
 - 人眼驗收以原型 v2 的畫面（`.scratch/proto-canvas/desktop-v2/shots/`、`mobile/shots/`）為對照基準。
 - 一張票一張票附圖，逐張驗收。

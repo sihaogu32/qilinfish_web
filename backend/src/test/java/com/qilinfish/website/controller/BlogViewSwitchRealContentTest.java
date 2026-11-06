@@ -10,9 +10,11 @@ import org.springframework.http.ResponseEntity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * article-canvas B3, B20 on the real article packages (content/articles, the site's own copy):
- * solo-trust and ai-handover have fact points and show the view switch; shadow-ai and shadow-ai-en have none,
- * show no switch, and their canvas page still opens.
+ * article-canvas B3 on the real article packages (content/articles, the site's own copy):
+ * all four articles (solo-trust, ai-handover, shadow-ai, shadow-ai-en) have fact points and show the view switch
+ * on both views. shadow-ai and shadow-ai-en got their markers in CompanyofOne shadow-ai-markers (2026-11-06).
+ * B20 (no fact point, no switch) is covered by
+ * {@link BlogControllerTest#articleWithoutFactPointsHasNoViewSwitch()} on the test-zh-video fixture.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "qilinfish.articles.dir=../content/articles",
@@ -34,11 +36,12 @@ class BlogViewSwitchRealContentTest {
     }
 
     @Test
-    void shadowAiHasNoFactPointAndNoSwitch() {
-        assertThat(ok("/blog/shadow-ai")).doesNotContain("data-cv-switch");
-        assertThat(ok("/en/blog/shadow-ai-en")).doesNotContain("data-cv-switch");
-        assertThat(ok("/blog/shadow-ai/map")).doesNotContain("data-cv-switch").contains("data-topic=\"what\"");
-        assertThat(ok("/en/blog/shadow-ai-en/map")).doesNotContain("data-cv-switch");
+    void shadowAiNowHasFactPointsAndTheSwitch() {
+        assertThat(ok("/blog/shadow-ai")).contains("data-cv-to=\"map\" href=\"/blog/shadow-ai/map\">全貌閱讀</a>");
+        assertThat(ok("/blog/shadow-ai/map")).contains("data-cv-to=\"linear\" href=\"/blog/shadow-ai\">逐段閱讀</a>")
+            .contains("data-topic=\"what\"");
+        assertThat(ok("/en/blog/shadow-ai-en")).contains("data-cv-to=\"map\" href=\"/en/blog/shadow-ai-en/map\">");
+        assertThat(ok("/en/blog/shadow-ai-en/map")).contains("data-cv-to=\"linear\"");
     }
 
     private String ok(String __path) {
