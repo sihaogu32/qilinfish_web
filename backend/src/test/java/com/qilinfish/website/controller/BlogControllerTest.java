@@ -188,9 +188,11 @@ class BlogControllerTest {
 
     @Test
     void canvasPageIsAnOutlineWithoutJavaScript() {
-        // B17: topic → block → fact point → its E-number link; each card once at the foot, linking back; no script at all
+        // B17: topic → block → fact point → its E-number link; each card once at the foot, linking back.
+        // The only scripts are the canvas (AC2): the outline is all server HTML, so with JavaScript off nothing is missing
         String en = ok("/en/blog/test-en-image/map");
-        assertThat(en).doesNotContain("<script").contains("<html lang=\"en\"", ">Read in order</a>", "See the whole",
+        assertThat(en.split("<script", -1)).hasSize(3);
+        assertThat(en).contains("<script>document.documentElement.classList.add('cv-js');", "<script src=\"/js/canvas.js?v=").contains("<html lang=\"en\"", ">Read in order</a>", "See the whole",
             "href=\"/en/blog/test-en-image\"");
         assertThat(en).containsSubsequence("class=\"cv-layer0\"",
             "<sup class=\"cite\" data-e=\"E1\" id=\"fact-1\" data-fact=\"1\" data-step=\"1\"><a href=\"#r1\">[1]</a></sup><span class=\"cv-elinks\"><a class=\"cv-elink\" href=\"#ev-E1\">E1</a></span>",
@@ -206,6 +208,16 @@ class BlogControllerTest {
         assertThat(zh).containsPattern("<p>這篇也有提問框。</p>\\s*<a class=\"qf-btn qf-btn--primary\" href=\"/survey/verify\">填寫問卷 <span class=\"arr\">→</span></a>\\s*</div>");
         // no evidence marks: the page still opens, with no cards
         assertThat(ok("/blog/test-zh-video/map")).contains("data-topic=\"one\"").doesNotContain("class=\"cv-card", "data-fact=");
+    }
+
+    @Test
+    void canvasPageLoadsTheCanvas() {
+        // article-canvas AC2: canvas.css and canvas.js, next to the site stylesheet (P1); the hero picture for layer 0 (P3)
+        String zh = ok("/blog/test-zh-video/map");
+        assertThat(zh).contains("<link rel=\"stylesheet\" href=\"/css/canvas.css?v=", "<script src=\"/js/canvas.js?v=",
+            "/css/qilinfish.css?v=", "data-hero=\"/articles/test-zh-video/media/", "data-ai-note=\"示意畫面 · AI 生成\"");
+        assertThat(ok("/css/canvas.css")).contains(".cv-js .cv-topic");
+        assertThat(ok("/js/canvas.js")).contains("cv-ready");
     }
 
     private String ok(String __path) {

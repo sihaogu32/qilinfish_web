@@ -32,12 +32,16 @@
         .cv-card__back { font-size: 13px; color: var(--fg-2); }
         sup.cite[data-fact] { scroll-margin-top: 40vh; }
     </style>
+    <!--/* AC2: the canvas (P1). html.cv-js before first paint, so the outline does not flash; canvas.js keeps it
+           and adds cv-ready once the canvas is built. If canvas.js never runs, the class goes and the outline stays (B17). */-->
+    <link rel="stylesheet" th:href="@{/css/canvas.css(v='20261106-canvas')}" href="/css/canvas.css?v=20261106-canvas">
+    <script>document.documentElement.classList.add('cv-js');setTimeout(function(){if(!window.cvReady)document.documentElement.classList.remove('cv-js');},4000);</script>
 </head>
 <body>
 <div th:replace="~{fragments/layout :: background}"></div>
 <nav th:replace="~{fragments/layout :: navbar('blog')}"></nav>
 
-<main class="qf-page cv-page" th:with="a=${vb.article},m=${vb.map}" th:attr="data-slug=${a.slug}">
+<main class="qf-page cv-page" th:with="a=${vb.article},m=${vb.map}" th:attr="data-slug=${a.slug},data-hero=${vb.heroImageUrl},data-ai-note=#{blog.aiNote}">
 <div class="bl-post cv-outline">
     <header class="cv-head bl-prose">
         <p class="cv-switch"><a class="cv-linear" th:href="${vb.linearUrl}" href="/blog/solo-trust" th:text="#{blog.map.linear}">逐段閱讀</a>
@@ -97,5 +101,6 @@
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/canvas.js(v='20261106-canvas')}" src="/js/canvas.js"></script>
 </body>
 </html>

@@ -1,0 +1,130 @@
+/* article-canvas: the canvas page (畫布版), /blog/{slug}/map.
+   Without JavaScript the page is AC1's nested outline (B17) and this file adds nothing to it.
+   html.cv-js (set before first paint by map.html, kept by canvas.js) turns the page into the canvas:
+   layer 0 the whole (B6), layer 1 one topic circle (B7), layer 2 one fact point and its evidence cards (B8).
+   qilinfish.css is not touched (P1); everything here is scoped to .cv-js or to classes canvas.js creates. */
+
+.cv-js { --cv-bar: 48px; --cv-ctl: 84px; --cv-col: 759px; /* 46em of the 16.5px prose */ }
+.cv-js body { overflow: hidden; }
+/* until canvas.js has built the canvas, show nothing rather than the outline jumping into place */
+.cv-js:not(.cv-ready) .cv-page { visibility: hidden; }
+
+/* the outline parts that the canvas replaces or does not show */
+.cv-js .cv-toc,
+.cv-js .cv-elinks,
+.cv-js .cv-refs,
+.cv-js .cv-cards,
+.cv-js .qf-footer { display: none; }
+.cv-js .cv-page { padding: 0; min-height: 0; }
+.cv-js .cv-outline { padding: 0; max-width: none; }
+
+/* ---------------- top bar: crumbs, and the view switch on the right ---------------- */
+.cv-bar { position: fixed; z-index: 40; left: 0; right: 0; top: var(--cv-nav, 64px); height: var(--cv-bar);
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 28px;
+  background: var(--bg-0); border-bottom: 1px solid var(--line-soft); }
+.cv-crumb { display: flex; gap: 8px; align-items: center; min-width: 0; font-size: 13px; color: var(--fg-2); }
+.cv-crumb button { all: unset; cursor: pointer; color: var(--fg-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46ch; }
+.cv-crumb button:hover, .cv-crumb button:focus-visible { color: var(--accent); }
+.cv-crumb b { font-weight: 500; color: var(--fg-0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46ch; }
+.cv-crumb .sep { color: var(--fg-3); }
+.cv-bar .cv-switch { margin: 0; flex: none; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2); white-space: nowrap; }
+.cv-bar .cv-switch a { color: var(--fg-1); border: 1px solid var(--line); padding: 5px 10px; background: var(--bg-1); text-decoration: none; }
+.cv-bar .cv-switch a:hover { border-color: var(--accent-line); color: var(--fg-0); }
+
+/* ---------------- bottom bar: navigation ---------------- */
+.cv-ctl { position: fixed; z-index: 45; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: stretch; gap: 1px;
+  max-width: calc(100vw - 32px); background: var(--line); border: 1px solid var(--line); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.cv-ctl button { all: unset; cursor: pointer; padding: 10px 16px; background: var(--bg-1); color: var(--fg-1); font-size: 13px; white-space: nowrap; }
+.cv-ctl button:hover:not(:disabled), .cv-ctl button:focus-visible { color: var(--fg-0); background: var(--bg-2); }
+.cv-ctl button:disabled { color: var(--fg-3); cursor: default; }
+
+/* ---------------- layer 0: the stage and the world that zooms ---------------- */
+.cv-stage { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; top: calc(var(--cv-nav, 64px) + var(--cv-bar)); overflow: hidden; background: var(--bg-0); }
+.cv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.cv-hero { position: absolute; inset: 0; background: var(--bg-1) center / cover no-repeat; }
+.cv-hero::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(10,10,12,.95) 0, rgba(10,10,12,.9) 34%, rgba(10,10,12,.62) 60%, rgba(10,10,12,.5) 100%); }
+.cv-hero .ab-ai { z-index: 2; top: 14px; padding: 2px 8px; background: rgba(0,0,0,.7); }
+.cv-l0 { position: absolute; left: 48px; top: 24px; bottom: 96px; width: 500px; overflow-y: auto; padding-right: 12px; }
+.cv-l0 .cv-head { padding: 0; margin: 0; max-width: none; }
+.cv-l0 h1 { margin: 0 0 12px; font-size: 30px; line-height: 1.3; font-weight: 900; text-wrap: balance; }
+.cv-l0 .st-lede { font-size: 15.5px; margin-bottom: 14px; }
+.cv-l0 .cv-layer0 { margin: 0; font-size: 14px; line-height: 1.8; max-width: none; }
+.cv-l0 .cv-layer0 p { margin-bottom: 10px; }
+.cv-l0 .bl-tldr { margin: 8px 0 14px; padding: 14px 16px; }
+.cv-l0 .bl-sourced { margin: 18px 0 0; font-size: 13px; }
+.cv-path { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.cv-path path { fill: none; stroke: var(--accent); stroke-opacity: .85; stroke-width: 3; stroke-dasharray: 8 7; }
+.cv-node { all: unset; box-sizing: border-box; position: absolute; border-radius: 50%; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+  background: rgba(13,13,17,.9); border: 1px solid var(--line); color: var(--fg-0); transition: border-color var(--t-fast), background var(--t-fast); }
+.cv-node:hover, .cv-node:focus-visible { border-color: var(--accent); background: rgba(20,22,32,.95); }
+.cv-node__n { font-family: var(--font-mono); font-size: 13px; letter-spacing: .14em; color: var(--accent); }
+.cv-node__t { font-size: 14px; line-height: 1.42; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.cv-node__c { font-family: var(--font-mono); font-size: 11px; color: var(--fg-2); }
+
+/* ---------------- layer 1: one topic circle (the section itself becomes the panel) ---------------- */
+/* the scroll area sits between the top bar and the bottom bar, so neither covers the content (P7) */
+.cv-js .cv-topic { display: none; position: fixed; z-index: 20; left: 0; right: 0; margin: 0;
+  top: calc(var(--cv-nav, 64px) + var(--cv-bar)); bottom: var(--cv-ctl);
+  overflow-y: auto; background: var(--bg-0); padding: 32px 40px 48px; scrollbar-color: var(--fg-3) transparent; scrollbar-width: thin; }
+.cv-js .cv-topic.is-open { display: block; }
+.cv-js .cv-topic > * { max-width: var(--cv-col); margin-left: auto; margin-right: auto; }
+.cv-js .cv-topic__k { color: var(--accent); }
+.cv-js .cv-topic__title { margin-top: 8px; margin-bottom: 20px; }
+.cv-js .cv-sub { padding-left: 0; border-left: 0; margin-top: 0; scroll-margin-top: 16px; }
+.cv-js .cv-topic .cv-sub > * { max-width: none; }
+.cv-js .cv-sub__title::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 50%; border: 2px solid var(--accent); vertical-align: 2px; }
+/* sub-circles: one small circle per H3, at the head of the topic */
+.cv-subs { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 28px !important; padding: 0; list-style: none; }
+.cv-subc { all: unset; box-sizing: border-box; width: 128px; height: 128px; border-radius: 50%; padding: 14px; cursor: pointer;
+  display: grid; place-content: center; gap: 2px; text-align: center; border: 1px solid var(--line); background: var(--bg-1); font-size: 12px; line-height: 1.5; }
+.cv-subc:hover, .cv-subc:focus-visible { border-color: var(--accent); }
+.cv-subc__n { font-family: var(--font-mono); font-size: 10.5px; color: var(--accent); }
+.cv-subc__t { color: var(--fg-0); font-weight: 500; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cv-subc__c { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-2); }
+
+/* fact points: the evidence marks become buttons (B7) */
+.cv-js sup.cite[data-fact] { cursor: pointer; }
+.cv-js sup.cite[data-fact] > a { pointer-events: none; }
+.cv-js .bl-prose sup.cite[data-fact], .cv-js .cv-l0 sup.cite[data-fact] { display: inline-block; margin-left: 2px; padding: 1px 5px; line-height: 1.5; vertical-align: super;
+  border: 1px solid var(--accent-line); background: var(--accent-soft); border-radius: 9px; transform: translateY(-2px); }
+.cv-js sup.cite[data-fact] > a { color: var(--fg-0); }
+.cv-js sup.cite[data-fact]:hover, .cv-js sup.cite[data-fact]:focus-visible { border-color: var(--accent); outline: none; }
+.cv-js sup.cite[data-fact].is-here { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------------- layer 2: one fact point ---------------- */
+.cv-l2 { display: none; position: fixed; z-index: 30; left: 0; right: 0; top: calc(var(--cv-nav, 64px) + var(--cv-bar)); bottom: var(--cv-ctl);
+  overflow-y: auto; background: var(--bg-0); scrollbar-color: var(--fg-3) transparent; scrollbar-width: thin; }
+.cv-l2.is-open { display: block; }
+.cv-l2__in { max-width: 1240px; margin: 0 auto; padding: 32px 40px 32px; display: grid; gap: 22px; }
+.cv-l2__eb { font-family: var(--font-mono); font-size: 12px; letter-spacing: .1em; color: var(--fg-2); }
+.cv-l2__eb b { color: var(--accent); font-weight: 500; }
+.cv-claim { max-width: var(--cv-col); display: grid; gap: 10px; }
+.cv-claim .ev-k { display: block; }
+/* the whole block, grey; the mark solid; the sentence next to it highlighted (D15, P11) */
+.cv-claim__b { font-size: 18px; line-height: 1.85; color: var(--fg-2); }
+.cv-claim__b p, .cv-claim__b li, .cv-claim__b blockquote { margin: 0; }
+.cv-claim__b > li { list-style: none; }
+.cv-claim__b strong { color: inherit; }
+.cv-claim__b mark.cv-hl { background: var(--accent-soft); color: var(--fg-0); padding: 1px 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.cv-claim__b mark.cv-hl strong { color: var(--fg-0); }
+.cv-mk { font-family: var(--font-mono); font-size: 11px; vertical-align: super; line-height: 1; color: var(--fg-3); margin: 0 1px; }
+.cv-mk.is-this { color: var(--fg-0); background: var(--accent); padding: 2px 5px; border-radius: 9px; }
+.cv-claim__b figure { margin: 0; }
+.cv-claim__b .bl-chart { margin: 0; }
+.cv-claim__b .sv-src { display: block; margin-top: 8px; }
+/* a table row: "column: value", under the table's title */
+.cv-row__cap { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; color: var(--fg-2); margin: 0 0 6px; }
+.cv-row { margin: 0; display: grid; border: 1px solid var(--line); }
+.cv-row > div { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 16px; padding: 8px 14px; border-top: 1px solid var(--line); }
+.cv-row > div:first-child { border-top: 0; }
+.cv-row dt { font-size: 13px; color: var(--fg-2); }
+.cv-row dd { margin: 0; }
+/* one card per piece of evidence (B8); the card is the outline's .cv-card, copied */
+.cv-l2 .cv-l2cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.cv-l2 .cv-l2cards[data-n="1"] { grid-template-columns: minmax(0, 760px); }
+.cv-l2 .cv-l2cards[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cv-l2 .cv-card { margin: 0; border: 1px solid var(--line); border-top: 2px solid var(--accent); overflow-wrap: anywhere; }
+.cv-l2 .cv-card__id { font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
+.cv-l2 .cv-card__back { display: none; }
