@@ -1,0 +1,651 @@
+{
+  "evidence" : [ {
+    "id" : "E1",
+    "publisher" : "Lawsnote (author Barry)",
+    "title" : "AI 時代的判決檢索｜律師必看的判決搜尋查證流程與影子 AI 風險 (Case-law research in the AI era: the verification workflow every lawyer should know, and the risk of shadow AI)",
+    "date" : "2026-07-21",
+    "quote" : [ {
+      "text" : "「影子 AI，是指員工或組織成員在未經核准、缺乏管理的情況下，自行使用生成式 AI 工具處理工作。」 (English: \"Shadow AI means employees or members of an organization using generative AI tools on their own to handle work, without approval and without management.\")",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "A blog post by a legal database company, not a legal or academic definition.",
+    "url" : "https://blog.lawsnote.com/2026/07/ai-%e6%99%82%e4%bb%a3%e7%9a%84%e5%88%a4%e6%b1%ba%e6%aa%a2%e7%b4%a2%ef%bd%9c%e5%be%8b%e5%b8%ab%e5%bf%85%e7%9c%8b%e7%9a%84%e5%88%a4%e6%b1%ba%e6%90%9c%e5%b0%8b%e6%9f%a5%e8%ad%89%e6%b5%81%e7%a8%8b/"
+  }, {
+    "id" : "E2",
+    "publisher" : "Lawsnote (author Barry)",
+    "title" : "AI 時代的判決檢索｜律師必看的判決搜尋查證流程與影子 AI 風險 (Case-law research in the AI era: the verification workflow every lawyer should know, and the risk of shadow AI)",
+    "date" : "2026-07-21",
+    "quote" : [ {
+      "text" : "「使用個人帳號將客戶資料貼入免費版 AI。」「未經事務所核准，使用瀏覽器外掛摘要文件。」「助理自行用 AI 搜尋判決，再把結果交給律師。」「部門私下訂閱 AI 工具，未經資訊安全或法遵審查。」 (English: \"Pasting client data into a free AI tool with a personal account.\" \"Summarizing documents with a browser extension without the firm's approval.\" \"An assistant searching court decisions with AI on their own, then handing the results to the lawyer.\" \"A department subscribing to an AI tool privately, without information security or compliance review.\")",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "A blog post by a legal database company, not a legal or academic definition. The examples are set in a law firm.",
+    "url" : "https://blog.lawsnote.com/2026/07/ai-%e6%99%82%e4%bb%a3%e7%9a%84%e5%88%a4%e6%b1%ba%e6%aa%a2%e7%b4%a2%ef%bd%9c%e5%be%8b%e5%b8%ab%e5%bf%85%e7%9c%8b%e7%9a%84%e5%88%a4%e6%b1%ba%e6%90%9c%e5%b0%8b%e6%9f%a5%e8%ad%89%e6%b5%81%e7%a8%8b/"
+  }, {
+    "id" : "E3",
+    "publisher" : "The University of Melbourne × KPMG International",
+    "title" : "Trust, attitudes and use of AI: A global study 2025",
+    "date" : "2025-04",
+    "quote" : [ {
+      "text" : "\"Data was collected in each country between November 2024 and mid-January 2025 using an online survey.\"",
+      "translation" : false
+    }, {
+      "text" : "\"Almost one in two employees who use AI admit to doing so in ways that contravene organizational policies and guidelines.\"",
+      "translation" : false
+    }, {
+      "text" : "Appendix (PDF p. 109): \"Sixty-seven percent of the total sample were employed (52% full-time; 15% part-time), yielding 32,352 respondents answering questions about AI use at work.\"",
+      "translation" : false
+    } ],
+    "note" : "full report, pp. 15, 77 and 109",
+    "qualifiers" : "48,340 people in 47 countries and regions, 1,001–1,098 per country; employee subsample n=32,352. The population is employees who use AI. Self-reported; the report itself warns of possible under-reporting due to social desirability bias. Taiwan is not in the list of surveyed countries.",
+    "url" : "https://assets.kpmg.com/content/dam/kpmgsites/xx/pdf/2025/05/trust-attitudes-and-use-of-ai-global-report.pdf"
+  }, {
+    "id" : "E4",
+    "publisher" : "KPMG International × The University of Melbourne",
+    "title" : "The age of Intelligence: Empowering human-AI collaboration for a trusted future (executive summary PDF on the KPMG US website, subtitle \"A perspective on Trust, attitudes and use of artificial intelligence: A global study 2025\")",
+    "date" : "2025-04 (\"Publication date: April 2025\")",
+    "quote" : [ {
+      "text" : "\"Generative AI tools are the most widely used, primarily free public options (70%) rather than employer-provided tools (42%).\"",
+      "translation" : false
+    } ],
+    "note" : "executive summary PDF",
+    "qualifiers" : "48,340 people in 47 countries and regions, 1,001–1,098 per country; employee subsample n=32,352. The population is employees who use AI. Self-reported; the report itself warns of possible under-reporting due to social desirability bias. Taiwan is not in the list of surveyed countries. Taiwan is not in the sample.",
+    "url" : "https://kpmg.com/kpmg-us/content/dam/kpmg/pdf/2025/trust-attitudes-artificial-intelligence-executive-summary.pdf"
+  }, {
+    "id" : "E5",
+    "publisher" : "KPMG International × The University of Melbourne",
+    "title" : "The age of Intelligence: Empowering human-AI collaboration for a trusted future (executive summary PDF on the KPMG US website, subtitle \"A perspective on Trust, attitudes and use of artificial intelligence: A global study 2025\")",
+    "date" : "2025-04 (\"Publication date: April 2025\")",
+    "quote" : [ {
+      "text" : "\"Globally, 44 percent of employees admit to using AI in ways that contravene their organizations' policies and guidelines, and 61 percent avoid revealing when they have used AI tools in their work.\"",
+      "translation" : false
+    } ],
+    "note" : "executive summary PDF",
+    "qualifiers" : "48,340 people in 47 countries and regions, 1,001–1,098 per country; employee subsample n=32,352. The population is employees who use AI. Self-reported; the report itself warns of possible under-reporting due to social desirability bias. Taiwan is not in the list of surveyed countries. 61% is the executive summary figure; the full report's 57% for \"non-transparent use\" is a combined figure and must not be mixed with it. The fig.1 percentage counts answers of \"Rarely\" or more, which equals 100% minus \"Never\": in full report Figure 44 \"Inappropriate and complacent use of AI at work\" (PDF page 78, printed page number 76; question 'At your work, how often have you...'; columns % Never / % Rarely / % Sometimes to very often), the row \"Avoided revealing when you've used AI tools in your work\" reads 39 / 19 / 42, and 100% − 39% = 61%. Taiwan is not in the sample.",
+    "url" : "https://kpmg.com/kpmg-us/content/dam/kpmg/pdf/2025/trust-attitudes-artificial-intelligence-executive-summary.pdf"
+  }, {
+    "id" : "E6",
+    "publisher" : "The University of Melbourne × KPMG International",
+    "title" : "Trust, attitudes and use of AI: A global study 2025",
+    "date" : "2025-04",
+    "quote" : [ {
+      "text" : "\"Fifty-six percent say they have used AI tools at work without knowing if it is allowed.\"",
+      "translation" : false
+    } ],
+    "note" : "full report, p. 77",
+    "qualifiers" : "48,340 people in 47 countries and regions, 1,001–1,098 per country; employee subsample n=32,352. The population is employees who use AI. Self-reported; the report itself warns of possible under-reporting due to social desirability bias. Taiwan is not in the list of surveyed countries. The fig.1 percentage counts answers of \"Rarely\" or more, which equals 100% minus \"Never\": in full report Figure 44 \"Inappropriate and complacent use of AI at work\" (PDF page 78, printed page number 76; question 'At your work, how often have you...'; columns % Never / % Rarely / % Sometimes to very often), the row \"Used AI tools at work without knowing whether it is allowed\" reads 44 / 18 / 38, and 100% − 44% = 56%. Taiwan is not in the sample.",
+    "url" : "https://assets.kpmg.com/content/dam/kpmgsites/xx/pdf/2025/05/trust-attitudes-and-use-of-ai-global-report.pdf"
+  }, {
+    "id" : "E7",
+    "publisher" : "The University of Melbourne × KPMG International",
+    "title" : "Trust, attitudes and use of AI: A global study 2025",
+    "date" : "2025-04",
+    "quote" : [ {
+      "text" : "\"48% of employees report that they have uploaded company information, such as financial, sales, or customer information, into public AI tools.\"",
+      "translation" : false
+    } ],
+    "note" : "full report, p. 77, figure caption",
+    "qualifiers" : "48,340 people in 47 countries and regions, 1,001–1,098 per country; employee subsample n=32,352. The population is employees who use AI. Self-reported; the report itself warns of possible under-reporting due to social desirability bias. Taiwan is not in the list of surveyed countries. The body text says \"about half (48-49%)\". This behaviour is most common among employees whose company bans GenAI (67%). The fig.1 percentage counts answers of \"Rarely\" or more, which equals 100% minus \"Never\": in full report Figure 44 \"Inappropriate and complacent use of AI at work\" (PDF page 78, printed page number 76; question 'At your work, how often have you...'; columns % Never / % Rarely / % Sometimes to very often), the row \"Uploaded company information into a public AI tool\" reads 52 / 14 / 34, and 100% − 52% = 48%. Taiwan is not in the sample.",
+    "url" : "https://assets.kpmg.com/content/dam/kpmgsites/xx/pdf/2025/05/trust-attitudes-and-use-of-ai-global-report.pdf"
+  }, {
+    "id" : "E8",
+    "publisher" : "KPMG International × The University of Melbourne",
+    "title" : "The age of Intelligence: Empowering human-AI collaboration for a trusted future (executive summary PDF on the KPMG US website, subtitle \"A perspective on Trust, attitudes and use of artificial intelligence: A global study 2025\")",
+    "date" : "2025-04 (\"Publication date: April 2025\")",
+    "quote" : [ {
+      "text" : "\"44% of employees have used AI in ways that contravene organizational policies.\"",
+      "translation" : false
+    } ],
+    "note" : "executive summary PDF",
+    "qualifiers" : "48,340 people in 47 countries and regions, 1,001–1,098 per country; employee subsample n=32,352. The population is employees who use AI. Self-reported; the report itself warns of possible under-reporting due to social desirability bias. Taiwan is not in the list of surveyed countries. Both 44% and the full report's \"almost one in two\" are the source's own wording; the population is employees who use AI. The fig.1 percentage counts answers of \"Rarely\" or more, which equals 100% minus \"Never\": in full report Figure 44 \"Inappropriate and complacent use of AI at work\" (PDF page 78, printed page number 76; question 'At your work, how often have you...'; columns % Never / % Rarely / % Sometimes to very often), the row \"Used AI in ways that contravene policies or guidelines\" reads 56 / 13 / 31, and 100% − 56% = 44%. Taiwan is not in the sample.",
+    "url" : "https://kpmg.com/kpmg-us/content/dam/kpmg/pdf/2025/trust-attitudes-artificial-intelligence-executive-summary.pdf"
+  }, {
+    "id" : "E9",
+    "publisher" : "ISACA",
+    "title" : "2025 AI Pulse Poll press release (Digital trust pros say increased AI skills and knowledge needed to advance their career)",
+    "date" : "2025-06-25",
+    "quote" : [ {
+      "text" : "\"surveyed 3,029 digital trust professionals worldwide\"",
+      "translation" : false
+    }, {
+      "text" : "\"81 percent of respondents believe employees within their organization use AI, whether it is permitted or not.\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "81% is what respondents believe, not a measured usage rate. The press release does not state the survey period.",
+    "url" : "https://www.isaca.org/about-us/newsroom/press-releases/2025/digital-trust-pros-say-increased-ai-skills-and-knowledge-needed-to-advance-their-career"
+  }, {
+    "id" : "E10",
+    "publisher" : "ISACA",
+    "title" : "2025 AI Pulse Poll press release (Digital trust pros say increased AI skills and knowledge needed to advance their career)",
+    "date" : "2025-06-25",
+    "quote" : [ {
+      "text" : "\"Only 28 percent of organizations have a formal, comprehensive policy in place for AI (up from 15 percent last year).\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "81% is what respondents believe, not a measured usage rate. The press release does not state the survey period. The wording must stay \"formal, comprehensive\"; it must not be shortened to \"have an AI policy\".",
+    "url" : "https://www.isaca.org/about-us/newsroom/press-releases/2025/digital-trust-pros-say-increased-ai-skills-and-knowledge-needed-to-advance-their-career"
+  }, {
+    "id" : "E11",
+    "publisher" : "ISACA",
+    "title" : "2026 AI Pulse Poll press release (AI use accelerates while governance and ROI lag, says new ISACA research)",
+    "date" : "2026-05-05",
+    "quote" : [ {
+      "text" : "\"only 38 percent of organizations have a formal, comprehensive AI policy\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Sample \"more than 3,400 digital trust professionals\"; the survey period is not stated. The 2026 sentence about 90% has no \"whether it is permitted or not\" and must not be used as a follow-up to the 81%.",
+    "url" : "https://www.isaca.org/about-us/newsroom/press-releases/2026/ai-use-accelerates-while-governance-and-roi-lag-says-new-isaca-research"
+  }, {
+    "id" : "E12",
+    "publisher" : "Microsoft",
+    "title" : "Microsoft and LinkedIn release the 2024 Work Trend Index on the state of AI at work",
+    "date" : "2024-05-08",
+    "quote" : [ {
+      "text" : "\"78% of AI users are bringing their own tools to work\"",
+      "translation" : false
+    }, {
+      "text" : "\"survey of 31,000 people across 31 countries\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "The population is AI users, not all employees. Method on the report page: Edelman Data & Intelligence, 1,000 full-time employed or self-employed knowledge workers in each of 31 markets (Taiwan included), online survey 2024-02-15 to 03-28. The 2025 edition has no BYOAI figure.",
+    "url" : "https://news.microsoft.com/source/2024/05/08/microsoft-and-linkedin-release-the-2024-work-trend-index-on-the-state-of-ai-at-work/"
+  }, {
+    "id" : "E13",
+    "publisher" : "IBM",
+    "title" : "IBM Report: 13% Of Organizations Reported Breaches Of AI Models Or Applications, 97% Of Which Reported Lacking Proper AI Access Controls (press release; title taken from the URL path)",
+    "date" : "2025-07-30",
+    "quote" : [ {
+      "text" : "\"data breaches experienced by 600 organizations globally from March 2024 through February 2025\"",
+      "translation" : false
+    }, {
+      "text" : "\"One in five organizations reported a breach due to shadow AI, and only 37% have policies to manage AI or detect shadow AI.\"",
+      "translation" : false
+    }, {
+      "text" : "\"The Cost of a Data Breach Report has investigated nearly 6,500 data breaches over the past 20 years. Since the inaugural report in 2005, the nature of breaches has evolved dramatically.\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "The sample itself is 600 organizations that had a breach, not all companies. The press release does not state the number of countries. The report PDF was not opened (registration required). The 2026 edition does not mention shadow AI.",
+    "url" : "https://newsroom.ibm.com/2025-07-30-ibm-report-13-of-organizations-reported-breaches-of-ai-models-or-applications,-97-of-which-reported-lacking-proper-ai-access-controls"
+  }, {
+    "id" : "E14",
+    "publisher" : "IBM",
+    "title" : "IBM Report: 13% Of Organizations Reported Breaches Of AI Models Or Applications, 97% Of Which Reported Lacking Proper AI Access Controls (press release; title taken from the URL path)",
+    "date" : "2025-07-30",
+    "quote" : [ {
+      "text" : "\"Organizations that used high levels of shadow AI observed an average of $670,000 in higher breach costs than those with a low level or no shadow AI.\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "The sample itself is 600 organizations that had a breach, not all companies. The press release does not state the number of countries. The report PDF was not opened (registration required). The 2026 edition does not mention shadow AI. $670k is the gap between \"high\" and \"low or no\" shadow AI, not against the global average.",
+    "url" : "https://newsroom.ibm.com/2025-07-30-ibm-report-13-of-organizations-reported-breaches-of-ai-models-or-applications,-97-of-which-reported-lacking-proper-ai-access-controls"
+  }, {
+    "id" : "E15",
+    "publisher" : "IBM",
+    "title" : "IBM Report: 13% Of Organizations Reported Breaches Of AI Models Or Applications, 97% Of Which Reported Lacking Proper AI Access Controls (press release; title taken from the URL path)",
+    "date" : "2025-07-30",
+    "quote" : [ {
+      "text" : "\"Security incidents involving shadow AI led to more personally identifiable information (65%) and intellectual property (40%) being compromised compared to the global average (53% and 33% respectively).\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "The sample itself is 600 organizations that had a breach, not all companies. The press release does not state the number of countries. The report PDF was not opened (registration required). The 2026 edition does not mention shadow AI.",
+    "url" : "https://newsroom.ibm.com/2025-07-30-ibm-report-13-of-organizations-reported-breaches-of-ai-models-or-applications,-97-of-which-reported-lacking-proper-ai-access-controls"
+  }, {
+    "id" : "E16",
+    "publisher" : "IBM",
+    "title" : "IBM Report: 13% Of Organizations Reported Breaches Of AI Models Or Applications, 97% Of Which Reported Lacking Proper AI Access Controls (press release; title taken from the URL path)",
+    "date" : "2025-07-30",
+    "quote" : [ {
+      "text" : "\"One in five organizations reported a breach due to shadow AI, and only 37% have policies to manage AI or detect shadow AI.\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "The sample itself is 600 organizations that had a breach, not all companies. The press release does not state the number of countries. The report PDF was not opened (registration required). The 2026 edition does not mention shadow AI. The population for 37% is the 600 breached organizations.",
+    "url" : "https://newsroom.ibm.com/2025-07-30-ibm-report-13-of-organizations-reported-breaches-of-ai-models-or-applications,-97-of-which-reported-lacking-proper-ai-access-controls"
+  }, {
+    "id" : "E17",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Northern Rivers Resilient Homes Program data breach (media release)",
+    "date" : "2025-10-06",
+    "quote" : [ {
+      "text" : "\"Between 12 and 15 March 2025, personal information was uploaded\"",
+      "translation" : false
+    }, {
+      "text" : "\"The data shared was a Microsoft Excel spreadsheet with 10 columns and more than 12,000 rows of information.\"",
+      "translation" : false
+    }, {
+      "text" : "\"The NSW Reconstruction Authority (RA) is aware of a data breach involving personal information belonging to some people who applied for the Northern Rivers Resilient Homes Program (RHP).\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Country: New South Wales, Australia. The first release called the uploader \"a former contractor of the RA\"; the later dedicated page calls them a former temporary employee (see E18).",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/media-releases/northern-rivers-resilient-homes-program-data-breach"
+  }, {
+    "id" : "E18",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Resilient Homes Program data breach",
+    "date" : "2026-03-26 (last updated)",
+    "quote" : [ {
+      "text" : "\"a former temporary employee of the RA\"",
+      "translation" : false
+    }, {
+      "text" : "\"The upload took place between 12 and 15 March 2025.\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Country: New South Wales, Australia. The first release called the uploader \"a former contractor of the RA\"; the later dedicated page calls them a former temporary employee. The first release said \"former contractor\".",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/resilient-homes-program-data-breach"
+  }, {
+    "id" : "E19",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Resilient Homes Program data breach",
+    "date" : "2026-03-26 (last updated)",
+    "quote" : [ {
+      "text" : "FAQ \"What information was uploaded?\": \"The information disclosed includes general case information as well as:\"",
+      "translation" : false
+    }, {
+      "text" : "List items: \"Name and contact details\"; \"Residential/mailing address\"; \"Date of birth\"; \"Personal information\"; \"Sensitive health information\"; \"Limited financial commentary, but not banking or financial details\"",
+      "translation" : false
+    }, {
+      "text" : "\"no driver's licence numbers, Medicare numbers, passport numbers, or Tax File Numbers were disclosed\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Country: New South Wales, Australia. The first release called the uploader \"a former contractor of the RA\"; the later dedicated page calls them a former temporary employee (see E18). The list of data contents is taken from the dedicated page's FAQ \"What information was uploaded?\" (the page body gives the same list with \"Sensitive personal information\", the FAQ says \"Sensitive health information\"). The verification file only kept a Chinese summary; the verbatim original was taken by reopening the same page on 2026-11-06.",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/resilient-homes-program-data-breach"
+  }, {
+    "id" : "E20",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Northern Rivers Resilient Homes Program data breach (media release)",
+    "date" : "2025-10-06",
+    "quote" : [ {
+      "text" : "\"not authorised by the department\"; \"non-sanctioned AI platforms\"",
+      "translation" : false
+    }, {
+      "text" : "Later dedicated page (E18 URL): \"not authorised by RA\"; FAQ: \"to an unauthorised third-party AI platform, ChatGPT\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Country: New South Wales, Australia. The first release called the uploader \"a former contractor of the RA\"; the later dedicated page calls them a former temporary employee (see E18). The first release did not use the word \"unauthorised\".",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/media-releases/northern-rivers-resilient-homes-program-data-breach"
+  }, {
+    "id" : "E21",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Northern Rivers Resilient Homes Program data breach (media release)",
+    "date" : "2025-10-06",
+    "quote" : [ {
+      "text" : "\"Up to 3000 individuals may be impacted by the breach.\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Country: New South Wales, Australia. The first release called the uploader \"a former contractor of the RA\"; the later dedicated page calls them a former temporary employee (see E18). Later confirmed as 2,031 people (see E22). The gap between the upload and the public announcement is a fact; the pages opened during verification do not say when the RA found out.",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/media-releases/northern-rivers-resilient-homes-program-data-breach"
+  }, {
+    "id" : "E22",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Resilient Homes Program data breach",
+    "date" : "2026-03-26 (last updated)",
+    "quote" : [ {
+      "text" : "\"2031 people who provided information to the RA for the RHP had some of their data uploaded to ChatGPT.\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Country: New South Wales, Australia. The first release called the uploader \"a former contractor of the RA\"; the later dedicated page calls them a former temporary employee (see E18).",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/resilient-homes-program-data-breach"
+  }, {
+    "id" : "E23",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Resilient Homes Program data breach",
+    "date" : "2026-03-26 (last updated)",
+    "quote" : [ {
+      "text" : "\"The RA has also implemented controls to block the upload of personal information into AI tools.\"",
+      "translation" : false
+    }, {
+      "text" : "\"Introducing an agency-specific Data Breach Policy and updated Privacy Management Plan (including guidance on AI)\"; \"Enhancing mandatory staff training and education on data management\"; \"Limiting manual data downloads in core systems such as SmartyGrants\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Country: New South Wales, Australia. The first release called the uploader \"a former contractor of the RA\"; the later dedicated page calls them a former temporary employee (see E18). For the other measures the verification file only kept a Chinese summary; the verbatim original was taken by reopening the same page on 2026-11-06 (\"What we are doing\" section).",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/resilient-homes-program-data-breach"
+  }, {
+    "id" : "E24",
+    "publisher" : "OSV (Open Source Vulnerabilities; source google-open-source-security)",
+    "title" : "MAL-2025-47604: postmark-mcp",
+    "date" : "2025-09-26 (published 2025-09-26T04:14:45Z)",
+    "quote" : [ {
+      "text" : "\"turned malicious in v1.0.16 and exfiltrates email data via BCC\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "npm package postmark-mcp. The original research article (Koi Security) has been taken down. Download counts, the number of affected organizations and \"the first malicious MCP server in the wild\" are the researchers' claims and are not used.",
+    "url" : "https://osv.dev/vulnerability/MAL-2025-47604"
+  }, {
+    "id" : "E25",
+    "publisher" : "European Union (Regulation (EU) 2024/1689, Official Journal); the application date is from the European Commission Q&A",
+    "title" : "Regulation (EU) 2024/1689 (Artificial Intelligence Act)",
+    "date" : "2024-07-12 (Official Journal; regulation dated 2024-06-13)",
+    "quote" : [ {
+      "text" : "Original Article 4: \"Providers and deployers of AI systems shall take measures to ensure, to their best extent, a sufficient level of AI literacy of their staff and other persons dealing with the operation and use of AI systems on their behalf\"",
+      "translation" : false
+    }, {
+      "text" : "Commission Q&A: \"Article 4 of the AI Act entered into application on 2 February 2025\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Applies in the EU. The original text was amended in 2026 by Regulation (EU) 2026/1744 (see E27). eur-lex.europa.eu was blocked by a WAF; the original text was taken from the Publications Office Cellar. National market surveillance authorities supervise and enforce from 2026-08-02.",
+    "url" : "Publications Office Cellar, English version: http://publications.europa.eu/resource/cellar/dc8116a1-3fe6-11ef-865a-01aa75ed71a1.0006.03/DOC_1 ; Commission Q&A: https://digital-strategy.ec.europa.eu/en/faqs/ai-literacy-questions-answers"
+  }, {
+    "id" : "E26",
+    "publisher" : "European Commission",
+    "title" : "AI Literacy – Questions & Answers",
+    "date" : "2026-10-20 (last updated)",
+    "quote" : [ {
+      "text" : "Question: \"Does a company, whose employees are using ChatGPT for, e.g., writing advertisement text or translating text, need to comply with the AI literacy requirement of Article 4 of the AI Act?\"",
+      "translation" : false
+    }, {
+      "text" : "Answer: \"Yes, they should be informed about the specific risks, for example hallucination.\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Applies in the EU. The original text was amended in 2026 by Regulation (EU) 2026/1744 (see E27). eur-lex.europa.eu was blocked by a WAF; the original text was taken from the Publications Office Cellar. National market surveillance authorities supervise and enforce from 2026-08-02. The Q&A is the Commission's interpretation, not the article text itself.",
+    "url" : "https://digital-strategy.ec.europa.eu/en/faqs/ai-literacy-questions-answers"
+  }, {
+    "id" : "E27",
+    "publisher" : "European Commission AI Act Service Desk (based on the EUR-Lex consolidated version of 2026-07-27)",
+    "title" : "AI Act Article 4: AI literacy",
+    "date" : "2026-07-27 (consolidated version)",
+    "quote" : [ {
+      "text" : "Amended Article 4(1): \"Providers and deployers of AI systems shall take measures to support the development of AI literacy of their staff and other persons dealing with the operation and use of AI systems on their behalf, ... This obligation does not require providers or deployers to guarantee any specific level of AI literacy of any individual.\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Applies in the EU. The original text was amended in 2026 by Regulation (EU) 2026/1744. eur-lex.europa.eu was blocked by a WAF; the original text was taken from the Publications Office Cellar. National market surveillance authorities supervise and enforce from 2026-08-02. The amendment comes from Regulation (EU) 2026/1744 (published 2026-07-24). The Official Journal PDF of 2026/1744 itself was not opened (WAF); the amended text was taken from the Commission service desk and the Publications Office official consolidated version. The obligation remains. The text does not use the term \"shadow AI\".",
+    "url" : "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-4 ; official consolidated version, Cellar: http://publications.europa.eu/resource/cellar/b1730fb2-8f1c-11f1-9262-01aa75ed71a1.0001.03/DOC_1"
+  }, {
+    "id" : "E28",
+    "publisher" : "European Parliament Legislative Observatory; European Commission (AI Literacy Q&A page)",
+    "title" : "Document summary: Regulation (EU) 2026/1744 (Digital Omnibus on AI, 2025/0359(COD)); AI Literacy – Questions & Answers",
+    "date" : "Legislative Observatory page lists 24/07/2026 (Official Journal publication date); Q&A page 2026-10-20 (last updated)",
+    "quote" : [ {
+      "text" : "Legislative Observatory: \"The Regulation entered into force on 27 July 2026, three days after its publication in the Official Journal on 24 July 2026\"",
+      "translation" : false
+    }, {
+      "text" : "Commission Q&A: \"The amendments of Article 4 brought about the Digital Omnibus on AI entered into force in mid-July 2026\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Applies in the EU. The original text was amended in 2026 by Regulation (EU) 2026/1744 (see E27). eur-lex.europa.eu was blocked by a WAF; the original text was taken from the Publications Office Cellar. National market surveillance authorities supervise and enforce from 2026-08-02. The two primary sources give different entry-into-force dates: the European Parliament Legislative Observatory says 2026-07-27 (three days after the regulation was published on 2026-07-24), and the Commission Q&A page says \"mid-July\". The verification file recommends 2026-07-27. Both pages were reopened and confirmed on 2026-11-06.",
+    "url" : "Legislative Observatory: https://oeil.europarl.europa.eu/oeil/en/document-summary?id=1910754 ; Commission Q&A: https://digital-strategy.ec.europa.eu/en/faqs/ai-literacy-questions-answers"
+  }, {
+    "id" : "E29",
+    "publisher" : "NIST",
+    "title" : "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile (NIST AI 600-1)",
+    "date" : "2024-07",
+    "quote" : [ {
+      "text" : "GV-6.1-007: \"Inventory all third-party entities with access to organizational content and establish approved GAI technology and service provider lists.\"",
+      "translation" : false
+    }, {
+      "text" : "Appendix A (PDF p. 51): \"These considerations (Governance, Pre-Deployment Testing, Content Provenance, and Incident Disclosure) are relevant for voluntary use by any organization designing, developing, and using GAI\"",
+      "translation" : false
+    } ],
+    "note" : "PDF pp. 25 and 51",
+    "qualifiers" : "A Suggested Action in voluntary guidance, not a mandatory rule. Applies in the US (voluntary adoption). The text does not use the term \"shadow AI\".",
+    "url" : "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+  }, {
+    "id" : "E30",
+    "publisher" : "Monetary Authority of Singapore",
+    "title" : "Guidelines on Artificial Intelligence Risk Management (press release: MAS sets out supervisory expectations on responsible AI adoption by financial institutions)",
+    "date" : "2026-10-07",
+    "quote" : [ {
+      "text" : "1.8: \"These Guidelines take effect on 7 October 2027. FIs may meet the expectations set out in Sections 3 to 4 from 7 October 2027, and Section 5 and 6 of the Guidelines by 7 October 2028.\"",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "These are Guidelines using \"should\", not law. They apply to financial institutions in Singapore: \"all FIs and all forms of AI technologies\", including AI provided by third parties.",
+    "url" : "Press release: https://www.mas.gov.sg/news/media-releases/2026/mas-sets-out-supervisory-expectations-on-responsible-ai-adoption-by-financial-institutions ; guidelines PDF: https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/bd/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions/guidelines-on-artificial-intelligence-risk-management.pdf"
+  }, {
+    "id" : "E31",
+    "publisher" : "Monetary Authority of Singapore",
+    "title" : "Guidelines on Artificial Intelligence Risk Management (press release: MAS sets out supervisory expectations on responsible AI adoption by financial institutions)",
+    "date" : "2026-10-07",
+    "quote" : [ {
+      "text" : "1.10(f): \"Human-factor risks, e.g., use of shadow AI, poor human oversight over Generative AI used in mission critical areas, automation bias or skill degradation due to over-reliance on Generative AI.\"",
+      "translation" : false
+    } ],
+    "note" : "guidelines p. 13",
+    "qualifiers" : "These are Guidelines using \"should\", not law. They apply to financial institutions in Singapore: \"all FIs and all forms of AI technologies\", including AI provided by third parties. The verification file did not check whether this is the first supervisory guideline to name shadow AI.",
+    "url" : "Press release: https://www.mas.gov.sg/news/media-releases/2026/mas-sets-out-supervisory-expectations-on-responsible-ai-adoption-by-financial-institutions ; guidelines PDF: https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/bd/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions/guidelines-on-artificial-intelligence-risk-management.pdf"
+  }, {
+    "id" : "E32",
+    "publisher" : "Monetary Authority of Singapore",
+    "title" : "Guidelines on Artificial Intelligence Risk Management (press release: MAS sets out supervisory expectations on responsible AI adoption by financial institutions)",
+    "date" : "2026-10-07",
+    "quote" : [ {
+      "text" : "4.2: \"An FI should establish systems, policies and procedures to ensure the consistent identification of AI use across all relevant business and functional areas.\"",
+      "translation" : false
+    }, {
+      "text" : "4.5: \"An FI should establish and maintain an accurate inventory of AI use cases, systems or models across the FI to the extent possible or practicable ...\"",
+      "translation" : false
+    } ],
+    "note" : "guidelines p. 14",
+    "qualifiers" : "These are Guidelines using \"should\", not law. They apply to financial institutions in Singapore: \"all FIs and all forms of AI technologies\", including AI provided by third parties.",
+    "url" : "Press release: https://www.mas.gov.sg/news/media-releases/2026/mas-sets-out-supervisory-expectations-on-responsible-ai-adoption-by-financial-institutions ; guidelines PDF: https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/bd/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions/guidelines-on-artificial-intelligence-risk-management.pdf"
+  }, {
+    "id" : "E33",
+    "publisher" : "Monetary Authority of Singapore",
+    "title" : "Guidelines on Artificial Intelligence Risk Management (press release: MAS sets out supervisory expectations on responsible AI adoption by financial institutions)",
+    "date" : "2026-10-07",
+    "quote" : [ {
+      "text" : "4.4: \"An FI should ensure that residual risks from unidentified AI use remain within the FI's risk appetite. Where there are practical constraints in consistently identifying all AI use, e.g., due to inadequate disclosure of AI embedded in third-party services or the use of shadow AI, the FI should identify risks that arise from such constraints, and put in place mitigating measures.\"",
+      "translation" : false
+    } ],
+    "note" : "guidelines p. 14",
+    "qualifiers" : "These are Guidelines using \"should\", not law. They apply to financial institutions in Singapore: \"all FIs and all forms of AI technologies\", including AI provided by third parties.",
+    "url" : "Press release: https://www.mas.gov.sg/news/media-releases/2026/mas-sets-out-supervisory-expectations-on-responsible-ai-adoption-by-financial-institutions ; guidelines PDF: https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/bd/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions/guidelines-on-artificial-intelligence-risk-management.pdf"
+  }, {
+    "id" : "E34",
+    "publisher" : "Monetary Authority of Singapore",
+    "title" : "Guidelines on Artificial Intelligence Risk Management (press release: MAS sets out supervisory expectations on responsible AI adoption by financial institutions)",
+    "date" : "2026-10-07",
+    "quote" : [ {
+      "text" : "\"clear guidelines and communication to staff on the allowed and disallowed uses of AI, including embedded AI features and public AI tools (e.g., prohibitions on inputting confidential, proprietary or client information into public AI tools), or uplifting technical controls (e.g., network monitoring, data loss prevention) to detect unauthorised use of AI.\"",
+      "translation" : false
+    } ],
+    "note" : "guidelines footnote 22",
+    "qualifiers" : "These are Guidelines using \"should\", not law. They apply to financial institutions in Singapore: \"all FIs and all forms of AI technologies\", including AI provided by third parties. This is an example of the mitigating measures in 4.4.",
+    "url" : "Press release: https://www.mas.gov.sg/news/media-releases/2026/mas-sets-out-supervisory-expectations-on-responsible-ai-adoption-by-financial-institutions ; guidelines PDF: https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/bd/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions/guidelines-on-artificial-intelligence-risk-management.pdf"
+  }, {
+    "id" : "E35",
+    "publisher" : "Microsoft Taiwan (台灣微軟)",
+    "title" : "2024 年工作趨勢指數 (2024 Work Trend Index, Taiwan news release)",
+    "date" : "2024-06-20",
+    "quote" : [ {
+      "text" : "「台灣有高達 84% 的知識型工作者積極使用生成式 AI 輔助日常工作」 (English: \"as many as 84% of knowledge workers in Taiwan actively use generative AI to support their daily work\")",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "The page does not state the Taiwan sample size or survey method. This is not a survey specifically about employees using AI without approval; the only local figure of that kind in the verification file (iThome 2024 CIO survey, 12.3%) could not be confirmed and was removed.",
+    "url" : "https://news.microsoft.com/zh-tw/ms-wti-ai/"
+  }, {
+    "id" : "E36",
+    "publisher" : "Microsoft Taiwan (台灣微軟)",
+    "title" : "2024 年工作趨勢指數 (2024 Work Trend Index, Taiwan news release)",
+    "date" : "2024-06-20",
+    "quote" : [ {
+      "text" : "「運用自身 AI 工具工作（BYOAI）的 AI 使用者將近八成，亦高於全球工作者比例」 (English: \"nearly 80% of AI users work with their own AI tools (BYOAI), also higher than the share among workers globally\")",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "The page does not state the Taiwan sample size or survey method. This is not a survey specifically about employees using AI without approval; the only local figure of that kind in the verification file (iThome 2024 CIO survey, 12.3%) could not be confirmed and was removed.",
+    "url" : "https://news.microsoft.com/zh-tw/ms-wti-ai/"
+  }, {
+    "id" : "E37",
+    "publisher" : "Trend Micro (趨勢科技; TrendAI)",
+    "title" : "新聞稿 (press release, 2026-03-26)",
+    "date" : "2026-03-26",
+    "quote" : [ {
+      "text" : "「共訪問全球3,700位、台灣200位於中大型企業服務的業務與IT決策者」 (English: \"interviewed 3,700 business and IT decision makers worldwide, 200 of them in Taiwan, working at medium and large enterprises\")",
+      "translation" : false
+    }, {
+      "text" : "「全球67%、台灣更有74％的受訪者曾在存在安全疑慮的情況下，仍被迫批准AI導入」 (English: \"67% of respondents globally, and as many as 74% in Taiwan, had been pressured to approve AI adoption even though there were security concerns\")",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Business and IT decision makers at medium and large enterprises. The page does not state who ran the survey or when. The publisher sells security products. As with E35, this is not a survey specifically about employees using AI without approval.",
+    "url" : "https://www.trendmicro.com/zh_tw/about/newsroom/press-releases/2026/2026-03-26.html"
+  }, {
+    "id" : "E38",
+    "publisher" : "Executive Yuan",
+    "title" : "使用生成式 AI 參考指引 (Reference Guidelines for the Use of Generative AI, policy page); 〈政院通過「使用生成式AI參考指引（草案）」報告〉 (Cabinet passes the report on the \"Reference Guidelines for the Use of Generative AI (Draft)\", cabinet news)",
+    "date" : "2023-08-31 (112-08-31)",
+    "quote" : [ {
+      "text" : "「揭示各行政機關(構)使用生成式AI時，應秉持負責任及可信賴之態度，以及安全性、隱私性與資料治理、問責等原則，並掌握自主權與控制權。」 (English: \"It states that when administrative agencies use generative AI, they should keep a responsible and trustworthy attitude, follow the principles of security, privacy and data governance, and accountability, and keep autonomy and control.\")",
+      "translation" : false
+    }, {
+      "text" : "Cabinet news headline: 「政院通過「使用生成式AI參考指引（草案）」報告」 (English: \"Cabinet passes the report on the 'Reference Guidelines for the Use of Generative AI (Draft)'\")",
+      "translation" : false
+    }, {
+      "text" : "Cabinet news: 「行政院長陳建仁今（31）日在行政院會聽取國家科學及技術委員會「行政院及所屬機關（構）使用生成式AI參考指引（草案）」報告後表示，請國科會觀察全球AI發展趨勢持續滾動修正本指引，並函頒各機關參考」 (English: \"After hearing the National Science and Technology Council's report on the 'Reference Guidelines for the Use of Generative AI by the Executive Yuan and Its Agencies (Draft)' at the cabinet meeting today (the 31st), Premier Chen Chien-jen said he asked the Council to follow global AI trends and keep revising the guidelines on a rolling basis, and to issue them to all agencies for reference\")",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "The verbatim text of the cabinet news was taken by reopening the same page on 2026-11-06 (the verification file only kept a summary). The Executive Yuan itself calls it a \"draft\" and asks for \"rolling revision\"; the formally issued version and its document number were not found. The content of the ten points is only in media reports and is not used. Applies to the Executive Yuan and its agencies.",
+    "url" : "Policy page: https://www.ey.gov.tw/Page/448DE008087A1971/40c1a925-121d-4b6b-8f40-7e9e1a5401f2 ; cabinet news: https://www.ey.gov.tw/Page/9277F759E41CCD91/e63572a7-fb79-4c02-9ea3-b731e7c06a56"
+  }, {
+    "id" : "E39",
+    "publisher" : "Executive Yuan",
+    "title" : "卓揆：公務機關全面禁用Deepseek AI 服務 (Premier Cho: government agencies ban DeepSeek AI services altogether)",
+    "date" : "2025-02-03 (114-02-03)",
+    "quote" : [ {
+      "text" : "「公務機關原則全面禁用Deepseek AI 服務」 (English: \"government agencies, as a rule, ban DeepSeek AI services altogether\")",
+      "translation" : false
+    }, {
+      "text" : "「公立大學及研究機構如果有使用需求，則在依規定程序報准核可後，即得使用」 (English: \"public universities and research institutions that need to use it may do so after approval through the required procedure\")",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Applies to government agencies. The original notice from the Ministry of Digital Affairs of 2025-01-31 was not found.",
+    "url" : "https://www.ey.gov.tw/Page/9277F759E41CCD91/3ce9fe8f-2f5f-4d1d-8176-6fa4cf622b82"
+  }, {
+    "id" : "E40",
+    "publisher" : "Laws & Regulations Database of the ROC, Ministry of Justice (法務部全國法規資料庫)",
+    "title" : "資通安全管理法 第 11 條 (Cyber Security Management Act, Article 11)",
+    "date" : "2025-09-24 (full text amended and promulgated); in force 2025-12-01",
+    "quote" : [ {
+      "text" : "Paragraph 1: 「公務機關不得下載、安裝或使用危害國家資通安全產品；……但因業務需求且無其他替代方案者，經該機關資通安全長及依第十四條規定收受其實施情形之機關資通安全長核可，函報主管機關核定後，得以專案方式使用，並列冊管理。」 (English: \"Government agencies may not download, install or use products that endanger national cyber security; … but where there is a business need and no alternative, they may use them as a special project and keep them on a register, after approval by the agency's chief information security officer and by the chief information security officer of the agency that receives its implementation report under Article 14, and after approval by the competent authority on report.\")",
+      "translation" : false
+    }, {
+      "text" : "History: 「中華民國一百十四年十二月一日行政院院臺安字第 1141033966 號令發布定自一百十四年十二月一日施行」 (English: \"By Executive Yuan order Yuan-Tai-An No. 1141033966 of 1 December 2025 (ROC year 114), in force from 1 December 2025\")",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Applies to government agencies. The article itself does not name DeepSeek or any AI.",
+    "url" : "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=A0030297&flno=11"
+  }, {
+    "id" : "E41",
+    "publisher" : "Office of the President (Presidential Office Gazette No. 7837)",
+    "title" : "人工智慧基本法 (Artificial Intelligence Basic Act)",
+    "date" : "2026-01-14 (115-01-14, enacted and promulgated)",
+    "quote" : [ {
+      "text" : "Article 19: 「政府使用人工智慧執行業務或提供服務，應進行風險評估，規劃風險因應措施。政府應依使用人工智慧之業務性質，訂定使用規範或內控管理機制。」 (English: \"When the government uses AI to carry out business or provide services, it shall assess the risks and plan risk responses. The government shall set rules of use or internal control mechanisms according to the nature of the business in which AI is used.\")",
+      "translation" : false
+    }, {
+      "text" : "Article 20: 「本法自公布之日起施行。」 (English: \"This Act takes effect on the date of promulgation.\")",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Article 19 applies to the government, not private companies.",
+    "url" : "https://www.president.gov.tw/File/Doc/d961e5b2-f8c4-424b-8993-4a52702ae8c7"
+  }, {
+    "id" : "E42",
+    "publisher" : "Financial Supervisory Commission",
+    "title" : "金融業運用人工智慧(AI)指引 新聞稿 (Guidelines on the Use of Artificial Intelligence (AI) in the Financial Industry, press release)",
+    "date" : "2024-06-20",
+    "quote" : [ {
+      "text" : "「本指引主要提供金融業者於導入及使用AI 時可注意的事項，是屬於行政指導性質。」 (English: \"These guidelines mainly set out points that financial businesses may note when adopting and using AI, and are administrative guidance in nature.\")",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Applies to financial businesses. No revision found as of 2026-10-26.",
+    "url" : "https://www.fsc.gov.tw/ch/home.jsp?id=96&parentpath=0,2&mcustomize=news_view.jsp&dataserno=202406200001&dtable=News"
+  }, {
+    "id" : "E43",
+    "publisher" : "Financial Supervisory Commission",
+    "title" : "金融業運用人工智慧(AI)指引 (Guidelines on the Use of Artificial Intelligence (AI) in the Financial Industry, full text PDF)",
+    "date" : "2024-06-20",
+    "quote" : [ {
+      "text" : "「以生成式 AI 之運用為例，在無適當管控機制下，金融機構人員不得向生成式 AI 提供未經客戶同意提供之資訊。前稱適當管控機制，例如採用封閉型部署之生成式 AI 模型、確認系統環境安全性等。如不涉及個人資料、無法直接或間接辨識特定個人之客戶行為者，則不在此限。」 (English: \"Taking the use of generative AI as an example, without appropriate control mechanisms, staff of financial institutions must not provide generative AI with information that customers have not consented to provide. Appropriate control mechanisms include, for example, closed deployments of generative AI models and confirming the security of the system environment. This does not apply to customer behaviour that involves no personal data and cannot directly or indirectly identify a specific individual.\")",
+      "translation" : false
+    } ],
+    "note" : "Chapter 3, printed p. 15",
+    "qualifiers" : "Applies to financial businesses. No revision found as of 2026-10-26.",
+    "url" : "https://www.fsc.gov.tw/uploaddowndoc?file=news/202406201527520.pdf&filedisplay=%E9%99%84%E4%BB%B6_%E9%87%91%E8%9E%8D%E6%A5%AD%E9%81%8B%E7%94%A8AI%E6%8C%87%E5%BC%95.pdf&flag=doc"
+  }, {
+    "id" : "E44",
+    "publisher" : "Financial Supervisory Commission",
+    "title" : "金融業運用人工智慧(AI)指引 (Guidelines on the Use of Artificial Intelligence (AI) in the Financial Industry, full text PDF)",
+    "date" : "2024-06-20",
+    "quote" : [ {
+      "text" : "「3.建立模型清單：金融機構宜建立並維護 AI 模型清單，包括每個……」 (English: \"3. Build a model inventory: financial institutions should build and maintain an inventory of AI models, including each …\")",
+      "translation" : false
+    } ],
+    "note" : "Chapter 1, printed p. 7",
+    "qualifiers" : "Applies to financial businesses. No revision found as of 2026-10-26. The wording is 「宜」 (\"should\"), a recommendation.",
+    "url" : "https://www.fsc.gov.tw/uploaddowndoc?file=news/202406201527520.pdf&filedisplay=%E9%99%84%E4%BB%B6_%E9%87%91%E8%9E%8D%E6%A5%AD%E9%81%8B%E7%94%A8AI%E6%8C%87%E5%BC%95.pdf&flag=doc"
+  }, {
+    "id" : "E45",
+    "publisher" : "Financial Supervisory Commission",
+    "title" : "金融業運用人工智慧(AI)指引 (Guidelines on the Use of Artificial Intelligence (AI) in the Financial Industry, full text PDF)",
+    "date" : "2024-06-20",
+    "quote" : [ {
+      "text" : "「本會業於112年4月以問卷形式完成相關調查……另有95家金融機構及周邊單位針對內部員工使用生成式AI進行管制，包括設置防火牆以阻擋公司內網連結至ChatGPT網站、依機構內部規範控管以防止客戶個人資料外洩等。」 (English: \"The Commission completed a related survey by questionnaire in April 2023 (ROC year 112) … In addition, 95 financial institutions and related bodies restricted internal employees' use of generative AI, including setting up firewalls to block the company intranet from connecting to the ChatGPT website, and controls under internal rules to prevent leaks of customers' personal data.\")",
+      "translation" : false
+    } ],
+    "note" : "appendix, printed p. 10",
+    "qualifiers" : "Applies to financial businesses. No revision found as of 2026-10-26. The 95 bodies \"restricted\" use; a firewall blocking ChatGPT is only one of the examples. The data is from an April 2023 questionnaire, not the 2024 situation. The subject is \"financial institutions and related bodies\".",
+    "url" : "https://www.fsc.gov.tw/uploaddowndoc?file=news/202406201527520.pdf&filedisplay=%E9%99%84%E4%BB%B6_%E9%87%91%E8%9E%8D%E6%A5%AD%E9%81%8B%E7%94%A8AI%E6%8C%87%E5%BC%95.pdf&flag=doc"
+  }, {
+    "id" : "E46",
+    "publisher" : "Judicial Yuan judgment search (Taiwan Taoyuan District Court, Judge Sun Chien-chih (孫健智))",
+    "title" : "臺灣桃園地方法院 115 年度訴字第 867 號民事判決 (Taiwan Taoyuan District Court civil judgment, ROC year 115 Su No. 867)",
+    "date" : "2026-07-24 (date of judgment)",
+    "quote" : [ {
+      "text" : "「本院的建議是，拿到判決後，請找個律師問清楚，當然，是活生生的、有血有肉有執照的律師。不要問AI，不要用AI寫上訴狀，更不要以為人家看不出是AI寫的。」 (English: \"This court's advice is: once you have the judgment, find a lawyer and ask them clearly, a living, flesh-and-blood, licensed lawyer, of course. Do not ask AI, do not write your appeal with AI, and do not think people cannot tell it was written by AI.\")",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "Cause of action: confirmation that a sale relationship does not exist; the plaintiff's claim was dismissed. The judgment itself does not say which filing was written by AI; it is only advice. 07-31 is the date of media reports, not the date of judgment.",
+    "url" : "https://judgment.judicial.gov.tw/FJUD/data.aspx?ty=JD&id=TYDV,115,訴,867,20260724,1"
+  }, {
+    "id" : "E47",
+    "publisher" : "Laws & Regulations Database of the ROC, Ministry of Justice (法務部全國法規資料庫)",
+    "title" : "個人資料保護法 (Personal Data Protection Act)",
+    "date" : "2025-11-11 (amendment promulgated)",
+    "quote" : [ {
+      "text" : "Amendment date and status: 「修正日期： 民國 114 年 11 月 11 日」；「※本法規部分或全部條文尚未生效，最後生效日期：未定」 (English: \"Amendment date: 11 November, ROC year 114 (2025)\"; \"※Some or all articles of this law are not yet in force; latest effective date: not set\")",
+      "translation" : false
+    }, {
+      "text" : "Note at the top of the page: 「2.一百十四年十一月十一日修正第 1-1、12、18、21、22～26、41、47～49、52、53、55 條條文；……施行日期，由行政院定之。」 (English: \"2. Articles 1-1, 12, 18, 21, 22–26, 41, 47–49, 52, 53 and 55 were amended on 11 November 2025 (ROC year 114); … the effective date shall be set by the Executive Yuan.\")",
+      "translation" : false
+    }, {
+      "text" : "Article 12, paragraph 1: 「公務機關或非公務機關知悉所保有之個人資料被竊取、竄改、毀損、滅失或洩漏時，應通知當事人。」 (English: \"When a government or non-government agency learns that personal data it holds has been stolen, altered, damaged, lost or leaked, it shall notify the data subjects.\")",
+      "translation" : false
+    }, {
+      "text" : "Paragraph 2: 「前項情形符合一定通報範圍者，公務機關或非公務機關應通報下列機關：……」 (English: \"Where the situation in the preceding paragraph falls within a specified reporting scope, the government or non-government agency shall report to the following authorities: …\")",
+      "translation" : false
+    }, {
+      "text" : "Paragraph 3: 「第一項情形，公務機關或非公務機關應採取即時有效之應變措施，防止事故之擴大，及記載相關事實、影響、已採取之因應措施，並保存相關紀錄，以備主管機關查驗。」 (English: \"In the situation in paragraph 1, the government or non-government agency shall take immediate and effective response measures to stop the incident from spreading, record the relevant facts, the impact and the response measures taken, and keep the relevant records for inspection by the competent authority.\")",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "When the page was reopened on 2026-11-06, the effective date was still not set. The presidential order number (華總一經字第 11400114521 號) is on the history page of the same database, https://law.moj.gov.tw/LawClass/LawHistory.aspx?pcode=I0050021 , not on the page at this entry's URL. Details such as the 72 hours and the 10,000-record threshold are in draft subsidiary rules and were not verified.",
+    "url" : "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021"
+  } ]
+}

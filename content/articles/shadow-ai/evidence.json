@@ -1,0 +1,798 @@
+{
+  "evidence" : [ {
+    "id" : "E1",
+    "publisher" : "Lawsnote（作者 Barry）",
+    "title" : "AI 時代的判決檢索｜律師必看的判決搜尋查證流程與影子 AI 風險",
+    "date" : "2026-07-21",
+    "quote" : [ {
+      "text" : "「影子 AI，是指員工或組織成員在未經核准、缺乏管理的情況下，自行使用生成式 AI 工具處理工作。」",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "法律資料庫業者的部落格文章，不是法規或學術定義。",
+    "url" : "https://blog.lawsnote.com/2026/07/ai-%e6%99%82%e4%bb%a3%e7%9a%84%e5%88%a4%e6%b1%ba%e6%aa%a2%e7%b4%a2%ef%bd%9c%e5%be%8b%e5%b8%ab%e5%bf%85%e7%9c%8b%e7%9a%84%e5%88%a4%e6%b1%ba%e6%90%9c%e5%b0%8b%e6%9f%a5%e8%ad%89%e6%b5%81%e7%a8%8b/"
+  }, {
+    "id" : "E2",
+    "publisher" : "Lawsnote（作者 Barry）",
+    "title" : "AI 時代的判決檢索｜律師必看的判決搜尋查證流程與影子 AI 風險",
+    "date" : "2026-07-21",
+    "quote" : [ {
+      "text" : "「使用個人帳號將客戶資料貼入免費版 AI。」「未經事務所核准，使用瀏覽器外掛摘要文件。」「助理自行用 AI 搜尋判決，再把結果交給律師。」「部門私下訂閱 AI 工具，未經資訊安全或法遵審查。」",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "法律資料庫業者的部落格文章，不是法規或學術定義。例子以律師事務所為情境。",
+    "url" : "https://blog.lawsnote.com/2026/07/ai-%e6%99%82%e4%bb%a3%e7%9a%84%e5%88%a4%e6%b1%ba%e6%aa%a2%e7%b4%a2%ef%bd%9c%e5%be%8b%e5%b8%ab%e5%bf%85%e7%9c%8b%e7%9a%84%e5%88%a4%e6%b1%ba%e6%90%9c%e5%b0%8b%e6%9f%a5%e8%ad%89%e6%b5%81%e7%a8%8b/"
+  }, {
+    "id" : "E3",
+    "publisher" : "The University of Melbourne × KPMG International",
+    "title" : "Trust, attitudes and use of AI: A global study 2025",
+    "date" : "2025-04",
+    "quote" : [ {
+      "text" : "\"Data was collected in each country between November 2024 and mid-January 2025 using an online survey.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：各國資料在 2024 年 11 月到 2025 年 1 月中旬以線上調查收集。",
+      "translation" : true
+    }, {
+      "text" : "\"Almost one in two employees who use AI admit to doing so in ways that contravene organizational policies and guidelines.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：用 AI 的員工中，將近二分之一承認用法違反組織的政策與準則。",
+      "translation" : true
+    }, {
+      "text" : "附錄（PDF 第 109 頁）：\"Sixty-seven percent of the total sample were employed (52% full-time; 15% part-time), yielding 32,352 respondents answering questions about AI use at work.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：全體樣本有 67% 受雇（全職 52%、兼職 15%），也就是有 32,352 位受訪者回答了工作上使用 AI 的題目。",
+      "translation" : true
+    } ],
+    "note" : "完整報告第 15、77、109 頁",
+    "qualifiers" : "48,340 人，47 個國家與地區，各國 1,001–1,098 人；員工子樣本 n=32,352。母體是「用 AI 的員工」。受訪者自述；報告自己提醒可能因社會期許偏誤而低報。台灣不在受訪國家名單內。",
+    "url" : "https://assets.kpmg.com/content/dam/kpmgsites/xx/pdf/2025/05/trust-attitudes-and-use-of-ai-global-report.pdf"
+  }, {
+    "id" : "E4",
+    "publisher" : "KPMG International × The University of Melbourne",
+    "title" : "The age of Intelligence: Empowering human-AI collaboration for a trusted future（KPMG 美國網站的摘要 PDF，副題 \"A perspective on Trust, attitudes and use of artificial intelligence: A global study 2025\"）",
+    "date" : "2025-04（\"Publication date: April 2025\"）",
+    "quote" : [ {
+      "text" : "\"Generative AI tools are the most widely used, primarily free public options (70%) rather than employer-provided tools (42%).\"",
+      "translation" : false
+    }, {
+      "text" : "中文：生成式 AI 工具用得最廣，主要是免費的公開工具（70%），而不是雇主提供的工具（42%）。",
+      "translation" : true
+    } ],
+    "note" : "摘要 PDF",
+    "qualifiers" : "48,340 人，47 個國家與地區，各國 1,001–1,098 人；員工子樣本 n=32,352。母體是「用 AI 的員工」。受訪者自述；報告自己提醒可能因社會期許偏誤而低報。台灣不在受訪國家名單內。台灣不在樣本內。",
+    "url" : "https://kpmg.com/kpmg-us/content/dam/kpmg/pdf/2025/trust-attitudes-artificial-intelligence-executive-summary.pdf"
+  }, {
+    "id" : "E5",
+    "publisher" : "KPMG International × The University of Melbourne",
+    "title" : "The age of Intelligence: Empowering human-AI collaboration for a trusted future（KPMG 美國網站的摘要 PDF，副題 \"A perspective on Trust, attitudes and use of artificial intelligence: A global study 2025\"）",
+    "date" : "2025-04（\"Publication date: April 2025\"）",
+    "quote" : [ {
+      "text" : "\"Globally, 44 percent of employees admit to using AI in ways that contravene their organizations' policies and guidelines, and 61 percent avoid revealing when they have used AI tools in their work.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：全球 44% 的員工承認用法違反組織的政策與準則，61% 會避免透露自己在工作中用了 AI 工具。",
+      "translation" : true
+    } ],
+    "note" : "摘要 PDF",
+    "qualifiers" : "48,340 人，47 個國家與地區，各國 1,001–1,098 人；員工子樣本 n=32,352。母體是「用 AI 的員工」。受訪者自述；報告自己提醒可能因社會期許偏誤而低報。台灣不在受訪國家名單內。61% 是摘要 PDF 的數字；報告的「不透明使用」57% 是合併數，不可混用。fig.1 的比例是回答「很少」以上，等於 100% 減「從不」：完整報告 Figure 44「Inappropriate and complacent use of AI at work」（PDF 第 78 頁，頁碼標 76；題目 'At your work, how often have you...'；欄位 % Never／% Rarely／% Sometimes to very often）本列\"Avoided revealing when you've used AI tools in your work\" 39／19／42，100% − 39% = 61%。台灣不在樣本內。",
+    "url" : "https://kpmg.com/kpmg-us/content/dam/kpmg/pdf/2025/trust-attitudes-artificial-intelligence-executive-summary.pdf"
+  }, {
+    "id" : "E6",
+    "publisher" : "The University of Melbourne × KPMG International",
+    "title" : "Trust, attitudes and use of AI: A global study 2025",
+    "date" : "2025-04",
+    "quote" : [ {
+      "text" : "\"Fifty-six percent say they have used AI tools at work without knowing if it is allowed.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：56% 說曾在不知道准不准的情況下，在工作中用 AI 工具。",
+      "translation" : true
+    } ],
+    "note" : "完整報告第 77 頁",
+    "qualifiers" : "48,340 人，47 個國家與地區，各國 1,001–1,098 人；員工子樣本 n=32,352。母體是「用 AI 的員工」。受訪者自述；報告自己提醒可能因社會期許偏誤而低報。台灣不在受訪國家名單內。fig.1 的比例是回答「很少」以上，等於 100% 減「從不」：完整報告 Figure 44「Inappropriate and complacent use of AI at work」（PDF 第 78 頁，頁碼標 76；題目 'At your work, how often have you...'；欄位 % Never／% Rarely／% Sometimes to very often）本列\"Used AI tools at work without knowing whether it is allowed\" 44／18／38，100% − 44% = 56%。台灣不在樣本內。",
+    "url" : "https://assets.kpmg.com/content/dam/kpmgsites/xx/pdf/2025/05/trust-attitudes-and-use-of-ai-global-report.pdf"
+  }, {
+    "id" : "E7",
+    "publisher" : "The University of Melbourne × KPMG International",
+    "title" : "Trust, attitudes and use of AI: A global study 2025",
+    "date" : "2025-04",
+    "quote" : [ {
+      "text" : "\"48% of employees report that they have uploaded company information, such as financial, sales, or customer information, into public AI tools.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：48% 的員工說曾把公司資訊（例如財務、銷售或客戶資訊）上傳到公開的 AI 工具。",
+      "translation" : true
+    } ],
+    "note" : "完整報告第 77 頁圖說",
+    "qualifiers" : "48,340 人，47 個國家與地區，各國 1,001–1,098 人；員工子樣本 n=32,352。母體是「用 AI 的員工」。受訪者自述；報告自己提醒可能因社會期許偏誤而低報。台灣不在受訪國家名單內。正文寫 \"about half (48-49%)\"。這類行為在公司禁止 GenAI 的員工中最常見（67%）。fig.1 的比例是回答「很少」以上，等於 100% 減「從不」：完整報告 Figure 44「Inappropriate and complacent use of AI at work」（PDF 第 78 頁，頁碼標 76；題目 'At your work, how often have you...'；欄位 % Never／% Rarely／% Sometimes to very often）本列\"Uploaded company information into a public AI tool\" 52／14／34，100% − 52% = 48%。台灣不在樣本內。",
+    "url" : "https://assets.kpmg.com/content/dam/kpmgsites/xx/pdf/2025/05/trust-attitudes-and-use-of-ai-global-report.pdf"
+  }, {
+    "id" : "E8",
+    "publisher" : "KPMG International × The University of Melbourne",
+    "title" : "The age of Intelligence: Empowering human-AI collaboration for a trusted future（KPMG 美國網站的摘要 PDF，副題 \"A perspective on Trust, attitudes and use of artificial intelligence: A global study 2025\"）",
+    "date" : "2025-04（\"Publication date: April 2025\"）",
+    "quote" : [ {
+      "text" : "\"44% of employees have used AI in ways that contravene organizational policies.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：44% 的員工曾以違反組織政策的方式用 AI。",
+      "translation" : true
+    } ],
+    "note" : "摘要 PDF",
+    "qualifiers" : "48,340 人，47 個國家與地區，各國 1,001–1,098 人；員工子樣本 n=32,352。母體是「用 AI 的員工」。受訪者自述；報告自己提醒可能因社會期許偏誤而低報。台灣不在受訪國家名單內。44% 與完整報告的「almost one in two」都是原文，母體是用 AI 的員工。fig.1 的比例是回答「很少」以上，等於 100% 減「從不」：完整報告 Figure 44「Inappropriate and complacent use of AI at work」（PDF 第 78 頁，頁碼標 76；題目 'At your work, how often have you...'；欄位 % Never／% Rarely／% Sometimes to very often）本列\"Used AI in ways that contravene policies or guidelines\" 56／13／31，100% − 56% = 44%。台灣不在樣本內。",
+    "url" : "https://kpmg.com/kpmg-us/content/dam/kpmg/pdf/2025/trust-attitudes-artificial-intelligence-executive-summary.pdf"
+  }, {
+    "id" : "E9",
+    "publisher" : "ISACA",
+    "title" : "2025 AI Pulse Poll 新聞稿（Digital trust pros say increased AI skills and knowledge needed to advance their career）",
+    "date" : "2025-06-25",
+    "quote" : [ {
+      "text" : "\"surveyed 3,029 digital trust professionals worldwide\"",
+      "translation" : false
+    }, {
+      "text" : "中文：調查了全球 3,029 位數位信任專業人員。",
+      "translation" : true
+    }, {
+      "text" : "\"81 percent of respondents believe employees within their organization use AI, whether it is permitted or not.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：81% 的受訪者認為組織裡的員工在用 AI，不管准不准。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "81% 是受訪者的「認為」，不是量到的使用率。調查期間新聞稿沒寫。",
+    "url" : "https://www.isaca.org/about-us/newsroom/press-releases/2025/digital-trust-pros-say-increased-ai-skills-and-knowledge-needed-to-advance-their-career"
+  }, {
+    "id" : "E10",
+    "publisher" : "ISACA",
+    "title" : "2025 AI Pulse Poll 新聞稿（Digital trust pros say increased AI skills and knowledge needed to advance their career）",
+    "date" : "2025-06-25",
+    "quote" : [ {
+      "text" : "\"Only 28 percent of organizations have a formal, comprehensive policy in place for AI (up from 15 percent last year).\"",
+      "translation" : false
+    }, {
+      "text" : "中文：只有 28% 的組織有正式而完整的 AI 政策（去年 15%）。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "81% 是受訪者的「認為」，不是量到的使用率。調查期間新聞稿沒寫。要寫「正式而完整（formal, comprehensive）」，不能寫成「有 AI 政策」。",
+    "url" : "https://www.isaca.org/about-us/newsroom/press-releases/2025/digital-trust-pros-say-increased-ai-skills-and-knowledge-needed-to-advance-their-career"
+  }, {
+    "id" : "E11",
+    "publisher" : "ISACA",
+    "title" : "2026 AI Pulse Poll 新聞稿（AI use accelerates while governance and ROI lag, says new ISACA research）",
+    "date" : "2026-05-05",
+    "quote" : [ {
+      "text" : "\"only 38 percent of organizations have a formal, comprehensive AI policy\"",
+      "translation" : false
+    }, {
+      "text" : "中文：只有 38% 的組織有正式而完整的 AI 政策。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "樣本 \"more than 3,400 digital trust professionals\"；調查期間沒寫。2026 版的 90% 那句沒有「不管准不准」，不能當成 81% 的後續。",
+    "url" : "https://www.isaca.org/about-us/newsroom/press-releases/2026/ai-use-accelerates-while-governance-and-roi-lag-says-new-isaca-research"
+  }, {
+    "id" : "E12",
+    "publisher" : "Microsoft",
+    "title" : "Microsoft and LinkedIn release the 2024 Work Trend Index on the state of AI at work",
+    "date" : "2024-05-08",
+    "quote" : [ {
+      "text" : "\"78% of AI users are bringing their own tools to work\"",
+      "translation" : false
+    }, {
+      "text" : "中文：78% 的 AI 使用者自己帶工具上班。",
+      "translation" : true
+    }, {
+      "text" : "\"survey of 31,000 people across 31 countries\"",
+      "translation" : false
+    }, {
+      "text" : "中文：調查 31 個國家的 31,000 人。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "母體是「AI 使用者」，不是全體員工。報告頁方法：Edelman Data & Intelligence，31 個市場各 1,000 名全職受雇或自雇知識工作者（含台灣），2024-02-15 至 03-28 線上調查。2025 版沒有 BYOAI 數字。",
+    "url" : "https://news.microsoft.com/source/2024/05/08/microsoft-and-linkedin-release-the-2024-work-trend-index-on-the-state-of-ai-at-work/"
+  }, {
+    "id" : "E13",
+    "publisher" : "IBM",
+    "title" : "IBM Report: 13% Of Organizations Reported Breaches Of AI Models Or Applications, 97% Of Which Reported Lacking Proper AI Access Controls（新聞稿；依網址路徑）",
+    "date" : "2025-07-30",
+    "quote" : [ {
+      "text" : "\"data breaches experienced by 600 organizations globally from March 2024 through February 2025\"",
+      "translation" : false
+    }, {
+      "text" : "中文：全球 600 家組織在 2024 年 3 月到 2025 年 2 月發生的資料外洩。",
+      "translation" : true
+    }, {
+      "text" : "\"One in five organizations reported a breach due to shadow AI, and only 37% have policies to manage AI or detect shadow AI.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：五分之一的組織回報了影子 AI 造成的外洩，只有 37% 有管理 AI 或偵測影子 AI 的政策。",
+      "translation" : true
+    }, {
+      "text" : "\"The Cost of a Data Breach Report has investigated nearly 6,500 data breaches over the past 20 years. Since the inaugural report in 2005, the nature of breaches has evolved dramatically.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：資料外洩成本報告在過去 20 年調查了將近 6,500 起資料外洩。自 2005 年第一版報告以來，外洩的性質有了很大的變化。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "樣本本身是發生外洩的 600 家組織，不是全體企業。新聞稿沒寫國家數。報告 PDF 沒打開（要登記）。2026 版沒有提到影子 AI。",
+    "url" : "https://newsroom.ibm.com/2025-07-30-ibm-report-13-of-organizations-reported-breaches-of-ai-models-or-applications,-97-of-which-reported-lacking-proper-ai-access-controls"
+  }, {
+    "id" : "E14",
+    "publisher" : "IBM",
+    "title" : "IBM Report: 13% Of Organizations Reported Breaches Of AI Models Or Applications, 97% Of Which Reported Lacking Proper AI Access Controls（新聞稿；依網址路徑）",
+    "date" : "2025-07-30",
+    "quote" : [ {
+      "text" : "\"Organizations that used high levels of shadow AI observed an average of $670,000 in higher breach costs than those with a low level or no shadow AI.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：影子 AI 用得多的組織，外洩成本平均比用得少或沒有的組織高 67 萬美元。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "樣本本身是發生外洩的 600 家組織，不是全體企業。新聞稿沒寫國家數。報告 PDF 沒打開（要登記）。2026 版沒有提到影子 AI。$670k 是「高度」對「低度或沒有」的差距，不是對全球平均。",
+    "url" : "https://newsroom.ibm.com/2025-07-30-ibm-report-13-of-organizations-reported-breaches-of-ai-models-or-applications,-97-of-which-reported-lacking-proper-ai-access-controls"
+  }, {
+    "id" : "E15",
+    "publisher" : "IBM",
+    "title" : "IBM Report: 13% Of Organizations Reported Breaches Of AI Models Or Applications, 97% Of Which Reported Lacking Proper AI Access Controls（新聞稿；依網址路徑）",
+    "date" : "2025-07-30",
+    "quote" : [ {
+      "text" : "\"Security incidents involving shadow AI led to more personally identifiable information (65%) and intellectual property (40%) being compromised compared to the global average (53% and 33% respectively).\"",
+      "translation" : false
+    }, {
+      "text" : "中文：涉及影子 AI 的資安事件，個人可識別資訊（65%）與智慧財產（40%）被洩漏的比例，高於全球平均（分別是 53% 與 33%）。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "樣本本身是發生外洩的 600 家組織，不是全體企業。新聞稿沒寫國家數。報告 PDF 沒打開（要登記）。2026 版沒有提到影子 AI。",
+    "url" : "https://newsroom.ibm.com/2025-07-30-ibm-report-13-of-organizations-reported-breaches-of-ai-models-or-applications,-97-of-which-reported-lacking-proper-ai-access-controls"
+  }, {
+    "id" : "E16",
+    "publisher" : "IBM",
+    "title" : "IBM Report: 13% Of Organizations Reported Breaches Of AI Models Or Applications, 97% Of Which Reported Lacking Proper AI Access Controls（新聞稿；依網址路徑）",
+    "date" : "2025-07-30",
+    "quote" : [ {
+      "text" : "\"One in five organizations reported a breach due to shadow AI, and only 37% have policies to manage AI or detect shadow AI.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：只有 37% 有管理 AI 或偵測影子 AI 的政策。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "樣本本身是發生外洩的 600 家組織，不是全體企業。新聞稿沒寫國家數。報告 PDF 沒打開（要登記）。2026 版沒有提到影子 AI。37% 的母體是 600 家被外洩的組織。",
+    "url" : "https://newsroom.ibm.com/2025-07-30-ibm-report-13-of-organizations-reported-breaches-of-ai-models-or-applications,-97-of-which-reported-lacking-proper-ai-access-controls"
+  }, {
+    "id" : "E17",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Northern Rivers Resilient Homes Program data breach（media release）",
+    "date" : "2025-10-06",
+    "quote" : [ {
+      "text" : "\"Between 12 and 15 March 2025, personal information was uploaded\"",
+      "translation" : false
+    }, {
+      "text" : "中文：2025 年 3 月 12 日到 15 日之間，個人資料被上傳。",
+      "translation" : true
+    }, {
+      "text" : "\"The data shared was a Microsoft Excel spreadsheet with 10 columns and more than 12,000 rows of information.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：分享出去的資料是一份 Microsoft Excel 試算表，有 10 欄、超過 12,000 列。",
+      "translation" : true
+    }, {
+      "text" : "\"The NSW Reconstruction Authority (RA) is aware of a data breach involving personal information belonging to some people who applied for the Northern Rivers Resilient Homes Program (RHP).\"",
+      "translation" : false
+    }, {
+      "text" : "中文：新南威爾斯州重建署（RA）知道發生了一起資料外洩，涉及部分北河地區韌性住宅計畫（RHP）申請人的個人資料。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "國家：澳洲新南威爾斯州。最初稿稱上傳者為「a former contractor of the RA」，後續專頁改稱前臨時員工（見 E18）。",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/media-releases/northern-rivers-resilient-homes-program-data-breach"
+  }, {
+    "id" : "E18",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Resilient Homes Program data breach",
+    "date" : "2026-03-26（最後更新）",
+    "quote" : [ {
+      "text" : "\"a former temporary employee of the RA\"",
+      "translation" : false
+    }, {
+      "text" : "中文：重建署的一名前臨時員工。",
+      "translation" : true
+    }, {
+      "text" : "\"The upload took place between 12 and 15 March 2025.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：上傳發生在 2025 年 3 月 12 日到 15 日。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "國家：澳洲新南威爾斯州。最初稿稱上傳者為「a former contractor of the RA」，後續專頁改稱前臨時員工（見 E18）。最初稿稱「former contractor」。",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/resilient-homes-program-data-breach"
+  }, {
+    "id" : "E19",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Resilient Homes Program data breach",
+    "date" : "2026-03-26（最後更新）",
+    "quote" : [ {
+      "text" : "FAQ「What information was uploaded?」：\"The information disclosed includes general case information as well as:\"",
+      "translation" : false
+    }, {
+      "text" : "清單各項：\"Name and contact details\"；\"Residential/mailing address\"；\"Date of birth\"；\"Personal information\"；\"Sensitive health information\"；\"Limited financial commentary, but not banking or financial details\"",
+      "translation" : false
+    }, {
+      "text" : "中文：外洩的資訊包括一般案件資訊，以及：姓名與聯絡方式；居住／通訊地址；出生日期；個人資訊；敏感的健康資訊；有限的財務評語，但不含銀行或財務細節。",
+      "translation" : true
+    }, {
+      "text" : "\"no driver's licence numbers, Medicare numbers, passport numbers, or Tax File Numbers were disclosed\"",
+      "translation" : false
+    }, {
+      "text" : "中文：沒有洩漏駕照號碼、Medicare 號碼、護照號碼或稅籍號碼。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "國家：澳洲新南威爾斯州。最初稿稱上傳者為「a former contractor of the RA」，後續專頁改稱前臨時員工（見 E18）。資料內容清單取自專頁 FAQ「What information was uploaded?」（頁面正文同一清單寫 \"Sensitive personal information\"，FAQ 寫 \"Sensitive health information\"）；查核檔只記了中文摘要，逐字原文是 2026-11-06 重新打開同一頁取得。",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/resilient-homes-program-data-breach"
+  }, {
+    "id" : "E20",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Northern Rivers Resilient Homes Program data breach（media release）",
+    "date" : "2025-10-06",
+    "quote" : [ {
+      "text" : "\"not authorised by the department\"；\"non-sanctioned AI platforms\"",
+      "translation" : false
+    }, {
+      "text" : "中文：沒有經過部門授權；未經認可的 AI 平台。",
+      "translation" : true
+    }, {
+      "text" : "後續專頁（E18 網址）：\"not authorised by RA\"；FAQ：\"to an unauthorised third-party AI platform, ChatGPT\"",
+      "translation" : false
+    }, {
+      "text" : "中文：沒有經過重建署授權；上傳到未經授權的第三方 AI 平台 ChatGPT。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "國家：澳洲新南威爾斯州。最初稿稱上傳者為「a former contractor of the RA」，後續專頁改稱前臨時員工（見 E18）。最初稿沒有用 \"unauthorised\" 這個字。",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/media-releases/northern-rivers-resilient-homes-program-data-breach"
+  }, {
+    "id" : "E21",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Northern Rivers Resilient Homes Program data breach（media release）",
+    "date" : "2025-10-06",
+    "quote" : [ {
+      "text" : "\"Up to 3000 individuals may be impacted by the breach.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：最多可能有 3,000 人受到這次外洩影響。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "國家：澳洲新南威爾斯州。最初稿稱上傳者為「a former contractor of the RA」，後續專頁改稱前臨時員工（見 E18）。後來確定為 2,031 人（見 E22）。上傳到公開之間的時間差是事實；重建署何時發現，查核打開的頁面沒寫。",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/media-releases/northern-rivers-resilient-homes-program-data-breach"
+  }, {
+    "id" : "E22",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Resilient Homes Program data breach",
+    "date" : "2026-03-26（最後更新）",
+    "quote" : [ {
+      "text" : "\"2031 people who provided information to the RA for the RHP had some of their data uploaded to ChatGPT.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：向重建署提供韌性住宅計畫資料的人裡，有 2,031 人的部分資料被上傳到 ChatGPT。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "國家：澳洲新南威爾斯州。最初稿稱上傳者為「a former contractor of the RA」，後續專頁改稱前臨時員工（見 E18）。",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/resilient-homes-program-data-breach"
+  }, {
+    "id" : "E23",
+    "publisher" : "NSW Government, NSW Reconstruction Authority",
+    "title" : "Resilient Homes Program data breach",
+    "date" : "2026-03-26（最後更新）",
+    "quote" : [ {
+      "text" : "\"The RA has also implemented controls to block the upload of personal information into AI tools.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：重建署也加裝了控管，擋住把個人資料上傳到 AI 工具。",
+      "translation" : true
+    }, {
+      "text" : "\"Introducing an agency-specific Data Breach Policy and updated Privacy Management Plan (including guidance on AI)\"；\"Enhancing mandatory staff training and education on data management\"；\"Limiting manual data downloads in core systems such as SmartyGrants\"",
+      "translation" : false
+    }, {
+      "text" : "中文：訂定重建署自己的資料外洩政策，並更新隱私管理計畫（含 AI 指引）；加強員工的強制訓練與資料管理教育；限制從 SmartyGrants 等核心系統手動下載資料。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "國家：澳洲新南威爾斯州。最初稿稱上傳者為「a former contractor of the RA」，後續專頁改稱前臨時員工（見 E18）。其他措施查核檔只記了中文摘要，逐字原文是 2026-11-06 重新打開同一頁取得（\"What we are doing\" 段）。",
+    "url" : "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/resilient-homes-program-data-breach"
+  }, {
+    "id" : "E24",
+    "publisher" : "OSV（Open Source Vulnerabilities；來源 google-open-source-security）",
+    "title" : "MAL-2025-47604：postmark-mcp",
+    "date" : "2025-09-26（published 2025-09-26T04:14:45Z）",
+    "quote" : [ {
+      "text" : "\"turned malicious in v1.0.16 and exfiltrates email data via BCC\"",
+      "translation" : false
+    }, {
+      "text" : "中文：從 1.0.16 版變成惡意套件，透過密件副本外洩郵件資料。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "npm 套件 postmark-mcp。原始研究文章（Koi Security）已下架。下載量、受影響組織數、「首個野外惡意 MCP 伺服器」都是研究者說法，不收。",
+    "url" : "https://osv.dev/vulnerability/MAL-2025-47604"
+  }, {
+    "id" : "E25",
+    "publisher" : "歐盟（Regulation (EU) 2024/1689，官方公報）；適用日另見歐盟執委會問答",
+    "title" : "Regulation (EU) 2024/1689 (Artificial Intelligence Act)",
+    "date" : "2024-07-12（官方公報；條例日期 2024-06-13）",
+    "quote" : [ {
+      "text" : "原 Article 4：\"Providers and deployers of AI systems shall take measures to ensure, to their best extent, a sufficient level of AI literacy of their staff and other persons dealing with the operation and use of AI systems on their behalf\"",
+      "translation" : false
+    }, {
+      "text" : "中文：AI 系統的提供者與部署者應採取措施，盡力確保其員工及代為操作與使用 AI 系統的其他人具備足夠程度的 AI 素養。",
+      "translation" : true
+    }, {
+      "text" : "執委會問答：\"Article 4 of the AI Act entered into application on 2 February 2025\"",
+      "translation" : false
+    }, {
+      "text" : "中文：AI 法第 4 條自 2025 年 2 月 2 日開始適用。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "適用地：歐盟。原文已在 2026 年被 Regulation (EU) 2026/1744 修正（見 E27）。eur-lex.europa.eu 被 WAF 擋，原文取自出版局 Cellar。國家市場監督機關 2026-08-02 起監督與執行。",
+    "url" : "出版局 Cellar 英文版 http://publications.europa.eu/resource/cellar/dc8116a1-3fe6-11ef-865a-01aa75ed71a1.0006.03/DOC_1 ；執委會問答 https://digital-strategy.ec.europa.eu/en/faqs/ai-literacy-questions-answers"
+  }, {
+    "id" : "E26",
+    "publisher" : "European Commission",
+    "title" : "AI Literacy – Questions & Answers",
+    "date" : "2026-10-20（最後更新）",
+    "quote" : [ {
+      "text" : "問：\"Does a company, whose employees are using ChatGPT for, e.g., writing advertisement text or translating text, need to comply with the AI literacy requirement of Article 4 of the AI Act?\"",
+      "translation" : false
+    }, {
+      "text" : "中文：員工用 ChatGPT 寫廣告文字或翻譯的公司，需要符合 AI 法第 4 條的 AI 素養要求嗎？",
+      "translation" : true
+    }, {
+      "text" : "答：\"Yes, they should be informed about the specific risks, for example hallucination.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：要，應該讓他們知道特定的風險，例如幻覺。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "適用地：歐盟。原文已在 2026 年被 Regulation (EU) 2026/1744 修正（見 E27）。eur-lex.europa.eu 被 WAF 擋，原文取自出版局 Cellar。國家市場監督機關 2026-08-02 起監督與執行。問答是執委會的解釋，不是條文本身。",
+    "url" : "https://digital-strategy.ec.europa.eu/en/faqs/ai-literacy-questions-answers"
+  }, {
+    "id" : "E27",
+    "publisher" : "European Commission AI Act Service Desk（依 EUR-Lex 2026-07-27 合併版）",
+    "title" : "AI Act Article 4: AI literacy",
+    "date" : "2026-07-27（合併版）",
+    "quote" : [ {
+      "text" : "修正後 Article 4(1)：\"Providers and deployers of AI systems shall take measures to support the development of AI literacy of their staff and other persons dealing with the operation and use of AI systems on their behalf, ... This obligation does not require providers or deployers to guarantee any specific level of AI literacy of any individual.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：AI 系統的提供者與部署者應採取措施，支持其員工及代為操作與使用 AI 系統的其他人培養 AI 素養……這項義務不要求提供者或部署者保證任何個人達到特定程度的 AI 素養。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "適用地：歐盟。原文已在 2026 年被 Regulation (EU) 2026/1744 修正（見 E27）。eur-lex.europa.eu 被 WAF 擋，原文取自出版局 Cellar。國家市場監督機關 2026-08-02 起監督與執行。修正來自 Regulation (EU) 2026/1744（2026-07-24 刊登）。2026/1744 本身的公報 PDF 沒打開（WAF），修正文字取自執委會服務台與出版局官方合併版。義務仍在。條文沒有用「影子 AI」這個詞。",
+    "url" : "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-4 ；官方合併版 Cellar http://publications.europa.eu/resource/cellar/b1730fb2-8f1c-11f1-9262-01aa75ed71a1.0001.03/DOC_1"
+  }, {
+    "id" : "E28",
+    "publisher" : "European Parliament Legislative Observatory（歐洲議會立法觀察站）；European Commission（AI Literacy 問答頁）",
+    "title" : "Document summary：Regulation (EU) 2026/1744（Digital Omnibus on AI，2025/0359(COD)）；AI Literacy – Questions & Answers",
+    "date" : "立法觀察站頁面列 24/07/2026（公報刊登日）；問答頁 2026-10-20（最後更新）",
+    "quote" : [ {
+      "text" : "立法觀察站：\"The Regulation entered into force on 27 July 2026, three days after its publication in the Official Journal on 24 July 2026\"",
+      "translation" : false
+    }, {
+      "text" : "中文：本條例在 2026 年 7 月 27 日生效，即 2026 年 7 月 24 日在官方公報刊登後三天。",
+      "translation" : true
+    }, {
+      "text" : "執委會問答：\"The amendments of Article 4 brought about the Digital Omnibus on AI entered into force in mid-July 2026\"",
+      "translation" : false
+    }, {
+      "text" : "中文：Digital Omnibus on AI 對第 4 條的修正在 2026 年 7 月中生效。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "適用地：歐盟。原文已在 2026 年被 Regulation (EU) 2026/1744 修正（見 E27）。eur-lex.europa.eu 被 WAF 擋，原文取自出版局 Cellar。國家市場監督機關 2026-08-02 起監督與執行。兩個一手來源寫的生效日不一致：歐洲議會立法觀察站寫 2026-07-27（條例 2026-07-24 刊登後三天），執委會問答頁寫「7 月中」。查核檔建議用 2026-07-27。兩頁都在 2026-11-06 重新打開確認。",
+    "url" : "立法觀察站 https://oeil.europarl.europa.eu/oeil/en/document-summary?id=1910754 ；執委會問答 https://digital-strategy.ec.europa.eu/en/faqs/ai-literacy-questions-answers"
+  }, {
+    "id" : "E29",
+    "publisher" : "NIST",
+    "title" : "Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile（NIST AI 600-1）",
+    "date" : "2024-07",
+    "quote" : [ {
+      "text" : "GV-6.1-007：\"Inventory all third-party entities with access to organizational content and establish approved GAI technology and service provider lists.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：盤點所有能接觸到組織內容的第三方，並建立核准的生成式 AI 技術與服務提供者清單。",
+      "translation" : true
+    }, {
+      "text" : "附錄 A（PDF 第 51 頁）：\"These considerations (Governance, Pre-Deployment Testing, Content Provenance, and Incident Disclosure) are relevant for voluntary use by any organization designing, developing, and using GAI\"",
+      "translation" : false
+    }, {
+      "text" : "中文：這些考量（治理、部署前測試、內容來源、事件揭露）供任何設計、開發與使用生成式 AI 的組織自願採用。",
+      "translation" : true
+    } ],
+    "note" : "PDF 第 25、51 頁",
+    "qualifiers" : "自願性指引裡的「建議動作」（Suggested Action），不是強制規定。適用地：美國（自願採用）。條文沒有用「影子 AI」這個詞。",
+    "url" : "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+  }, {
+    "id" : "E30",
+    "publisher" : "Monetary Authority of Singapore",
+    "title" : "Guidelines on Artificial Intelligence Risk Management（新聞稿：MAS sets out supervisory expectations on responsible AI adoption by financial institutions）",
+    "date" : "2026-10-07",
+    "quote" : [ {
+      "text" : "1.8：\"These Guidelines take effect on 7 October 2027. FIs may meet the expectations set out in Sections 3 to 4 from 7 October 2027, and Section 5 and 6 of the Guidelines by 7 October 2028.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：本指引自 2027 年 10 月 7 日生效。金融機構可自 2027 年 10 月 7 日起符合第 3 至 4 節的期望，第 5、6 節則在 2028 年 10 月 7 日前符合。",
+      "translation" : true
+    } ],
+    "note" : null,
+    "qualifiers" : "這是「指引」（Guidelines），用 \"should\"，不是法律。對象是新加坡的金融機構；適用 \"all FIs and all forms of AI technologies\"，含第三方提供的 AI。",
+    "url" : "新聞稿 https://www.mas.gov.sg/news/media-releases/2026/mas-sets-out-supervisory-expectations-on-responsible-ai-adoption-by-financial-institutions ；指引 PDF https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/bd/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions/guidelines-on-artificial-intelligence-risk-management.pdf"
+  }, {
+    "id" : "E31",
+    "publisher" : "Monetary Authority of Singapore",
+    "title" : "Guidelines on Artificial Intelligence Risk Management（新聞稿：MAS sets out supervisory expectations on responsible AI adoption by financial institutions）",
+    "date" : "2026-10-07",
+    "quote" : [ {
+      "text" : "1.10(f)：\"Human-factor risks, e.g., use of shadow AI, poor human oversight over Generative AI used in mission critical areas, automation bias or skill degradation due to over-reliance on Generative AI.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：人為因素風險，例如使用影子 AI、對用在關鍵任務的生成式 AI 監督不足、過度依賴生成式 AI 造成的自動化偏誤或技能退化。",
+      "translation" : true
+    } ],
+    "note" : "指引第 13 頁",
+    "qualifiers" : "這是「指引」（Guidelines），用 \"should\"，不是法律。對象是新加坡的金融機構；適用 \"all FIs and all forms of AI technologies\"，含第三方提供的 AI。查核檔沒有查證這是不是第一份點名影子 AI 的監理指引。",
+    "url" : "新聞稿 https://www.mas.gov.sg/news/media-releases/2026/mas-sets-out-supervisory-expectations-on-responsible-ai-adoption-by-financial-institutions ；指引 PDF https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/bd/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions/guidelines-on-artificial-intelligence-risk-management.pdf"
+  }, {
+    "id" : "E32",
+    "publisher" : "Monetary Authority of Singapore",
+    "title" : "Guidelines on Artificial Intelligence Risk Management（新聞稿：MAS sets out supervisory expectations on responsible AI adoption by financial institutions）",
+    "date" : "2026-10-07",
+    "quote" : [ {
+      "text" : "4.2：\"An FI should establish systems, policies and procedures to ensure the consistent identification of AI use across all relevant business and functional areas.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：金融機構應建立系統、政策與程序，確保在所有相關業務與職能領域一致地找出 AI 使用。",
+      "translation" : true
+    }, {
+      "text" : "4.5：\"An FI should establish and maintain an accurate inventory of AI use cases, systems or models across the FI to the extent possible or practicable ...\"",
+      "translation" : false
+    }, {
+      "text" : "中文：金融機構應在可能或可行的範圍內，建立並維護全機構 AI 使用案例、系統或模型的準確清單。",
+      "translation" : true
+    } ],
+    "note" : "指引第 14 頁",
+    "qualifiers" : "這是「指引」（Guidelines），用 \"should\"，不是法律。對象是新加坡的金融機構；適用 \"all FIs and all forms of AI technologies\"，含第三方提供的 AI。",
+    "url" : "新聞稿 https://www.mas.gov.sg/news/media-releases/2026/mas-sets-out-supervisory-expectations-on-responsible-ai-adoption-by-financial-institutions ；指引 PDF https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/bd/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions/guidelines-on-artificial-intelligence-risk-management.pdf"
+  }, {
+    "id" : "E33",
+    "publisher" : "Monetary Authority of Singapore",
+    "title" : "Guidelines on Artificial Intelligence Risk Management（新聞稿：MAS sets out supervisory expectations on responsible AI adoption by financial institutions）",
+    "date" : "2026-10-07",
+    "quote" : [ {
+      "text" : "4.4：\"An FI should ensure that residual risks from unidentified AI use remain within the FI's risk appetite. Where there are practical constraints in consistently identifying all AI use, e.g., due to inadequate disclosure of AI embedded in third-party services or the use of shadow AI, the FI should identify risks that arise from such constraints, and put in place mitigating measures.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：金融機構應確保未找出的 AI 使用的殘餘風險在風險胃納內。若因第三方服務內嵌 AI 揭露不足或使用影子 AI 等原因，實務上無法一致找出所有 AI 使用，應找出這些限制帶來的風險，並採取緩解措施。",
+      "translation" : true
+    } ],
+    "note" : "指引第 14 頁",
+    "qualifiers" : "這是「指引」（Guidelines），用 \"should\"，不是法律。對象是新加坡的金融機構；適用 \"all FIs and all forms of AI technologies\"，含第三方提供的 AI。",
+    "url" : "新聞稿 https://www.mas.gov.sg/news/media-releases/2026/mas-sets-out-supervisory-expectations-on-responsible-ai-adoption-by-financial-institutions ；指引 PDF https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/bd/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions/guidelines-on-artificial-intelligence-risk-management.pdf"
+  }, {
+    "id" : "E34",
+    "publisher" : "Monetary Authority of Singapore",
+    "title" : "Guidelines on Artificial Intelligence Risk Management（新聞稿：MAS sets out supervisory expectations on responsible AI adoption by financial institutions）",
+    "date" : "2026-10-07",
+    "quote" : [ {
+      "text" : "\"clear guidelines and communication to staff on the allowed and disallowed uses of AI, including embedded AI features and public AI tools (e.g., prohibitions on inputting confidential, proprietary or client information into public AI tools), or uplifting technical controls (e.g., network monitoring, data loss prevention) to detect unauthorised use of AI.\"",
+      "translation" : false
+    }, {
+      "text" : "中文：對員工清楚說明 AI 允許與不允許的用法，包括內嵌 AI 功能與公開 AI 工具（例如禁止把機密、專有或客戶資訊輸入公開 AI 工具），或加強技術控管（例如網路監控、資料外洩防護）來偵測未經授權的 AI 使用。",
+      "translation" : true
+    } ],
+    "note" : "指引註 22",
+    "qualifiers" : "這是「指引」（Guidelines），用 \"should\"，不是法律。對象是新加坡的金融機構；適用 \"all FIs and all forms of AI technologies\"，含第三方提供的 AI。這是 4.4 緩解措施的舉例。",
+    "url" : "新聞稿 https://www.mas.gov.sg/news/media-releases/2026/mas-sets-out-supervisory-expectations-on-responsible-ai-adoption-by-financial-institutions ；指引 PDF https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/bd/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions/guidelines-on-artificial-intelligence-risk-management.pdf"
+  }, {
+    "id" : "E35",
+    "publisher" : "台灣微軟",
+    "title" : "2024 年工作趨勢指數（台灣版新聞）",
+    "date" : "2024-06-20",
+    "quote" : [ {
+      "text" : "「台灣有高達 84% 的知識型工作者積極使用生成式 AI 輔助日常工作」",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "頁面沒寫台灣樣本數與調查方法。這不是專門調查「員工未經核准使用 AI」的數字；查核檔中台灣本地這類數字（iThome 2024 CIO 大調查 12.3%）核不到，已刪。",
+    "url" : "https://news.microsoft.com/zh-tw/ms-wti-ai/"
+  }, {
+    "id" : "E36",
+    "publisher" : "台灣微軟",
+    "title" : "2024 年工作趨勢指數（台灣版新聞）",
+    "date" : "2024-06-20",
+    "quote" : [ {
+      "text" : "「運用自身 AI 工具工作（BYOAI）的 AI 使用者將近八成，亦高於全球工作者比例」",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "頁面沒寫台灣樣本數與調查方法。這不是專門調查「員工未經核准使用 AI」的數字；查核檔中台灣本地這類數字（iThome 2024 CIO 大調查 12.3%）核不到，已刪。",
+    "url" : "https://news.microsoft.com/zh-tw/ms-wti-ai/"
+  }, {
+    "id" : "E37",
+    "publisher" : "趨勢科技（TrendAI）",
+    "title" : "新聞稿（2026-03-26）",
+    "date" : "2026-03-26",
+    "quote" : [ {
+      "text" : "「共訪問全球3,700位、台灣200位於中大型企業服務的業務與IT決策者」",
+      "translation" : false
+    }, {
+      "text" : "「全球67%、台灣更有74％的受訪者曾在存在安全疑慮的情況下，仍被迫批准AI導入」",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "中大型企業的業務與 IT 決策者。執行單位與調查期間頁面沒寫。出版者販售資安產品。同 E35：不是專門調查員工未經核准使用 AI。",
+    "url" : "https://www.trendmicro.com/zh_tw/about/newsroom/press-releases/2026/2026-03-26.html"
+  }, {
+    "id" : "E38",
+    "publisher" : "行政院",
+    "title" : "使用生成式 AI 參考指引（政策頁）；〈政院通過「使用生成式AI參考指引（草案）」報告〉",
+    "date" : "2023-08-31（112-08-31）",
+    "quote" : [ {
+      "text" : "「揭示各行政機關(構)使用生成式AI時，應秉持負責任及可信賴之態度，以及安全性、隱私性與資料治理、問責等原則，並掌握自主權與控制權。」",
+      "translation" : false
+    }, {
+      "text" : "院會新聞標題：「政院通過「使用生成式AI參考指引（草案）」報告」",
+      "translation" : false
+    }, {
+      "text" : "院會新聞：「行政院長陳建仁今（31）日在行政院會聽取國家科學及技術委員會「行政院及所屬機關（構）使用生成式AI參考指引（草案）」報告後表示，請國科會觀察全球AI發展趨勢持續滾動修正本指引，並函頒各機關參考」",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "院會新聞的逐字原文是 2026-11-06 重新打開同一頁取得（查核檔只記了摘要）。行政院自稱「草案」並要求「滾動修正」；正式函頒版本與文號沒有找到。十點條文內容只有媒體報導，不收。適用對象：行政院及所屬機關（構）。",
+    "url" : "政策頁 https://www.ey.gov.tw/Page/448DE008087A1971/40c1a925-121d-4b6b-8f40-7e9e1a5401f2 ；院會新聞 https://www.ey.gov.tw/Page/9277F759E41CCD91/e63572a7-fb79-4c02-9ea3-b731e7c06a56"
+  }, {
+    "id" : "E39",
+    "publisher" : "行政院",
+    "title" : "卓揆：公務機關全面禁用Deepseek AI 服務",
+    "date" : "2025-02-03（114-02-03）",
+    "quote" : [ {
+      "text" : "「公務機關原則全面禁用Deepseek AI 服務」",
+      "translation" : false
+    }, {
+      "text" : "「公立大學及研究機構如果有使用需求，則在依規定程序報准核可後，即得使用」",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "適用對象：公務機關。數位部 2025-01-31 的原始公告沒有找到。",
+    "url" : "https://www.ey.gov.tw/Page/9277F759E41CCD91/3ce9fe8f-2f5f-4d1d-8176-6fa4cf622b82"
+  }, {
+    "id" : "E40",
+    "publisher" : "法務部全國法規資料庫",
+    "title" : "資通安全管理法 第 11 條",
+    "date" : "2025-09-24（修正公布全文）；2025-12-01 施行",
+    "quote" : [ {
+      "text" : "第 1 項：「公務機關不得下載、安裝或使用危害國家資通安全產品；……但因業務需求且無其他替代方案者，經該機關資通安全長及依第十四條規定收受其實施情形之機關資通安全長核可，函報主管機關核定後，得以專案方式使用，並列冊管理。」",
+      "translation" : false
+    }, {
+      "text" : "沿革：「中華民國一百十四年十二月一日行政院院臺安字第 1141033966 號令發布定自一百十四年十二月一日施行」",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "適用對象：公務機關。條文本身沒有點名 DeepSeek 或任何 AI。",
+    "url" : "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=A0030297&flno=11"
+  }, {
+    "id" : "E41",
+    "publisher" : "總統府（總統府公報第 7837 號）",
+    "title" : "人工智慧基本法",
+    "date" : "2026-01-14（115-01-14 制定公布）",
+    "quote" : [ {
+      "text" : "第十九條：「政府使用人工智慧執行業務或提供服務，應進行風險評估，規劃風險因應措施。政府應依使用人工智慧之業務性質，訂定使用規範或內控管理機制。」",
+      "translation" : false
+    }, {
+      "text" : "第二十條：「本法自公布之日起施行。」",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "第 19 條的對象是政府，不是民間企業。",
+    "url" : "https://www.president.gov.tw/File/Doc/d961e5b2-f8c4-424b-8993-4a52702ae8c7"
+  }, {
+    "id" : "E42",
+    "publisher" : "金融監督管理委員會",
+    "title" : "金融業運用人工智慧(AI)指引 新聞稿",
+    "date" : "2024-06-20",
+    "quote" : [ {
+      "text" : "「本指引主要提供金融業者於導入及使用AI 時可注意的事項，是屬於行政指導性質。」",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "適用對象：金融業者。到 2026-10-26 查不到修訂。",
+    "url" : "https://www.fsc.gov.tw/ch/home.jsp?id=96&parentpath=0,2&mcustomize=news_view.jsp&dataserno=202406200001&dtable=News"
+  }, {
+    "id" : "E43",
+    "publisher" : "金融監督管理委員會",
+    "title" : "金融業運用人工智慧(AI)指引（指引本文 PDF）",
+    "date" : "2024-06-20",
+    "quote" : [ {
+      "text" : "「以生成式 AI 之運用為例，在無適當管控機制下，金融機構人員不得向生成式 AI 提供未經客戶同意提供之資訊。前稱適當管控機制，例如採用封閉型部署之生成式 AI 模型、確認系統環境安全性等。如不涉及個人資料、無法直接或間接辨識特定個人之客戶行為者，則不在此限。」",
+      "translation" : false
+    } ],
+    "note" : "第三章，印刷頁 15",
+    "qualifiers" : "適用對象：金融業者。到 2026-10-26 查不到修訂。",
+    "url" : "https://www.fsc.gov.tw/uploaddowndoc?file=news/202406201527520.pdf&filedisplay=%E9%99%84%E4%BB%B6_%E9%87%91%E8%9E%8D%E6%A5%AD%E9%81%8B%E7%94%A8AI%E6%8C%87%E5%BC%95.pdf&flag=doc"
+  }, {
+    "id" : "E44",
+    "publisher" : "金融監督管理委員會",
+    "title" : "金融業運用人工智慧(AI)指引（指引本文 PDF）",
+    "date" : "2024-06-20",
+    "quote" : [ {
+      "text" : "「3.建立模型清單：金融機構宜建立並維護 AI 模型清單，包括每個……」",
+      "translation" : false
+    } ],
+    "note" : "第一章，印刷頁 7",
+    "qualifiers" : "適用對象：金融業者。到 2026-10-26 查不到修訂。用字是「宜」，是建議。",
+    "url" : "https://www.fsc.gov.tw/uploaddowndoc?file=news/202406201527520.pdf&filedisplay=%E9%99%84%E4%BB%B6_%E9%87%91%E8%9E%8D%E6%A5%AD%E9%81%8B%E7%94%A8AI%E6%8C%87%E5%BC%95.pdf&flag=doc"
+  }, {
+    "id" : "E45",
+    "publisher" : "金融監督管理委員會",
+    "title" : "金融業運用人工智慧(AI)指引（指引本文 PDF）",
+    "date" : "2024-06-20",
+    "quote" : [ {
+      "text" : "「本會業於112年4月以問卷形式完成相關調查……另有95家金融機構及周邊單位針對內部員工使用生成式AI進行管制，包括設置防火牆以阻擋公司內網連結至ChatGPT網站、依機構內部規範控管以防止客戶個人資料外洩等。」",
+      "translation" : false
+    } ],
+    "note" : "附錄印刷頁 10",
+    "qualifiers" : "適用對象：金融業者。到 2026-10-26 查不到修訂。95 家是「進行管制」，防火牆擋 ChatGPT 只是舉例之一。資料是 2023-04 問卷，不是 2024 現況。主語是「金融機構及周邊單位」。",
+    "url" : "https://www.fsc.gov.tw/uploaddowndoc?file=news/202406201527520.pdf&filedisplay=%E9%99%84%E4%BB%B6_%E9%87%91%E8%9E%8D%E6%A5%AD%E9%81%8B%E7%94%A8AI%E6%8C%87%E5%BC%95.pdf&flag=doc"
+  }, {
+    "id" : "E46",
+    "publisher" : "司法院裁判書查詢（臺灣桃園地方法院，法官孫健智）",
+    "title" : "臺灣桃園地方法院 115 年度訴字第 867 號民事判決",
+    "date" : "2026-07-24（裁判日期）",
+    "quote" : [ {
+      "text" : "「本院的建議是，拿到判決後，請找個律師問清楚，當然，是活生生的、有血有肉有執照的律師。不要問AI，不要用AI寫上訴狀，更不要以為人家看不出是AI寫的。」",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "案由：確認買賣關係不存在；原告之訴駁回。判決本身沒有說哪份書狀是 AI 寫的，只是建議。07-31 是媒體報導日，不是判決日。",
+    "url" : "https://judgment.judicial.gov.tw/FJUD/data.aspx?ty=JD&id=TYDV,115,訴,867,20260724,1"
+  }, {
+    "id" : "E47",
+    "publisher" : "法務部全國法規資料庫",
+    "title" : "個人資料保護法",
+    "date" : "2025-11-11（修正公布）",
+    "quote" : [ {
+      "text" : "修正日期與生效狀態：「修正日期： 民國 114 年 11 月 11 日」；「※本法規部分或全部條文尚未生效，最後生效日期：未定」",
+      "translation" : false
+    }, {
+      "text" : "頁首說明：「2.一百十四年十一月十一日修正第 1-1、12、18、21、22～26、41、47～49、52、53、55 條條文；……施行日期，由行政院定之。」",
+      "translation" : false
+    }, {
+      "text" : "第 12 條第 1 項：「公務機關或非公務機關知悉所保有之個人資料被竊取、竄改、毀損、滅失或洩漏時，應通知當事人。」",
+      "translation" : false
+    }, {
+      "text" : "第 2 項：「前項情形符合一定通報範圍者，公務機關或非公務機關應通報下列機關：……」",
+      "translation" : false
+    }, {
+      "text" : "第 3 項：「第一項情形，公務機關或非公務機關應採取即時有效之應變措施，防止事故之擴大，及記載相關事實、影響、已採取之因應措施，並保存相關紀錄，以備主管機關查驗。」",
+      "translation" : false
+    } ],
+    "note" : null,
+    "qualifiers" : "到 2026-11-06 重新打開，施行日仍未定。總統令文號（華總一經字第 11400114521 號）在同一資料庫的沿革頁 https://law.moj.gov.tw/LawClass/LawHistory.aspx?pcode=I0050021 ，不在本筆網址那一頁。72 小時、萬筆門檻等細節在子法草案，沒有核。",
+    "url" : "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021"
+  } ]
+}
