@@ -23,13 +23,13 @@
   display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 28px;
   background: var(--bg-0); border-bottom: 1px solid var(--line-soft); }
 .cv-crumb { display: flex; gap: 8px; align-items: center; min-width: 0; font-size: 13px; color: var(--fg-2); }
+/* the top-right corner belongs to the view switch (AC3 fixes it under the site bar, same on both views): the crumbs stop short of it */
+.cv-crumb { max-width: calc(100% - var(--cv-switch-room, 280px)); }
 .cv-crumb button { all: unset; cursor: pointer; color: var(--fg-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46ch; }
 .cv-crumb button:hover, .cv-crumb button:focus-visible { color: var(--accent); }
 .cv-crumb b { font-weight: 500; color: var(--fg-0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46ch; }
 .cv-crumb .sep { color: var(--fg-3); }
 .cv-bar .cv-switch { margin: 0; flex: none; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2); white-space: nowrap; }
-.cv-bar .cv-switch a { color: var(--fg-1); border: 1px solid var(--line); padding: 5px 10px; background: var(--bg-1); text-decoration: none; }
-.cv-bar .cv-switch a:hover { border-color: var(--accent-line); color: var(--fg-0); }
 
 /* ---------------- bottom bar: navigation ---------------- */
 .cv-ctl { position: fixed; z-index: 45; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: stretch; gap: 1px;
@@ -153,7 +153,7 @@
    Layer 0 is one vertical path you scroll; a tap opens a layer; layers 1 and 2 fill the screen between the bars.
    Swipe left / right walks the path (canvas.js); a sideways swipe inside a wide table scrolls the table instead. */
 @media (max-width: 640px) {
-  .cv-js { --cv-bar: 44px; --cv-ctl: 60px; --cv-col: 100%; }
+  .cv-js { --cv-bar: 44px; --cv-ctl: 60px; --cv-col: 100%; --cv-switch-room: 132px; }
   html.cv-js, html.cv-js body { overscroll-behavior-x: none; }
 
   .cv-bar { padding: 0 12px; gap: 10px; }
@@ -161,9 +161,8 @@
   .cv-crumb { overflow: hidden; font-size: 12.5px; }
   .cv-crumb button, .cv-crumb .sep { display: none; }
   .cv-crumb b { max-width: none; }
-  .cv-bar .cv-switch > span { display: none; } /* the "· see the whole" label: you are already on it */
   .cv-bar .cv-switch { font-size: 11px; }
-  .cv-bar .cv-switch a { padding: 5px 8px; }
+  .cv-bar .cv-switch > * { padding: 5px 8px; } /* both sides stay (B3), a little tighter */
 
   /* bottom bar: full width; home, up, previous as icons; next with where it goes, the position under it */
   .cv-ctl { left: 0; right: 0; bottom: 0; transform: none; max-width: none; height: var(--cv-ctl); box-shadow: none; border-width: 1px 0 0;

@@ -513,7 +513,7 @@
     $$('sup.cite[data-fact]', main).forEach(function (x) { x.classList.toggle('is-seen', seen.has('F:' + x.dataset.fact)); });
     main.dataset.cvLayer = layer(cur);
     var tid = topicOf(cur);
-    if (tid) main.dataset.cvTopic = tid; else delete main.dataset.cvTopic;
+    if (tid) main.dataset.cvTopic = tid; else delete main.dataset.cvTopic; // AC3 reads data-cv-topic: the H2 id the switch carries (B4, F5)
     main.dispatchEvent(new CustomEvent('cv:change', { detail: { state: cur, layer: layer(cur), topic: tid } }));
   }
 

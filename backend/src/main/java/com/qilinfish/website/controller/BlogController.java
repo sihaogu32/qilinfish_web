@@ -2,6 +2,7 @@ package com.qilinfish.website.controller;
 
 import com.qilinfish.website.config.LangLocaleResolver;
 import com.qilinfish.website.config.LangPathFilter;
+import com.qilinfish.website.model.ArticleMapModel;
 import com.qilinfish.website.model.ArticlePackageModel;
 import com.qilinfish.website.repository.ArticlePackageRepository;
 import com.qilinfish.website.repository.ArticlePairRepository;
@@ -86,7 +87,6 @@ public class BlogController {
         __model.addAttribute("activeNav", "blog");
         renderArticle(article, vb, __model);
         vb.setMap(articles.findMap(article.getSlug()).orElseThrow());
-        vb.setLinearUrl((article.isEn() ? LangPathFilter.EN_PREFIX : "") + "/blog/" + article.getSlug());
         if (pairs.findCounterpart(article.getSlug()).isPresent()) {
             __model.addAttribute("zhUrl", __model.getAttribute("zhUrl") + "/map");
             __model.addAttribute("enUrl", __model.getAttribute("enUrl") + "/map");
@@ -99,6 +99,7 @@ public class BlogController {
      * Language switch: to the counterpart when the article is paired (article-pairs.txt), and then both hreflang links;
      * otherwise to the other language's list, with no hreflang (an article is not translated).
      * og:image, canonical and hreflang are absolute, built from this request's scheme and host.
+     * Both views get each other's URL; the view switch shows only when the article has a fact point (B3, B20).
      */
     private String renderArticle(ArticlePackageModel __article, BlogViewBinder __vb, Model __model) {
         String self = "/blog/" + __article.getSlug();
@@ -107,6 +108,9 @@ public class BlogController {
         __vb.setHeroImageUrl(ArticlePackageRepository.mediaUrl(__article, __article.getHero().getImage()));
         __vb.setHeroVideoUrl(ArticlePackageRepository.mediaUrl(__article, __article.getHero().getVideo()));
         __vb.setPageUrl(site + (__article.isEn() ? LangPathFilter.EN_PREFIX : "") + self);
+        __vb.setLinearUrl((__article.isEn() ? LangPathFilter.EN_PREFIX : "") + self);
+        __vb.setMapUrl(__vb.getLinearUrl() + "/map");
+        __vb.setSwitchable(articles.findMap(__article.getSlug()).map(ArticleMapModel::hasFacts).orElse(false));
         __vb.setImageUrl(site + __vb.getHeroImageUrl());
         Optional<String> counterpart = pairs.findCounterpart(__article.getSlug());
         String other = counterpart.map(c -> "/blog/" + c).orElse("/blog");

@@ -795,6 +795,49 @@
     })(t0);
   }
 
+  /**
+   * article-canvas B4: the view switch ([data-cv-switch]) carries the reader's place, to H2 level. Its link is the other
+   * view's URL from the server; right before it is followed, this adds "#<h2 id>":
+   * - linear page: the last H2 whose top is above the reading line (the H2's scroll-margin-top, so a jump from the canvas
+   *   page lands exactly on that line). Above every H2, or under the references (h2#refs, not a topic circle, P2): no #.
+   * - canvas page: main[data-cv-topic], which canvas.js sets on layer 1 and 2 (the H2 id) and removes on layer 0 (F5);
+   *   without it, no # (layer 0 goes to the top of the linear page, B4).
+   * Nothing is remembered between pages (B5).
+   */
+  function initViewSwitch() {
+    var sw = document.querySelector('[data-cv-switch]');
+    var go = sw && sw.querySelector('a[data-cv-to]');
+    if (!go) return;
+    var base = go.getAttribute('href');
+
+    // the id of the last of __els whose top is above the reading line (its scroll-margin-top); "" when above them all
+    function lastAbove(__els, __idOf) {
+      var at = '';
+      __els.forEach(function (el) {
+        var line = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+        if (el.getBoundingClientRect().top <= line + 1) at = __idOf(el);
+      });
+      return at;
+    }
+
+    function linearPlace() {
+      var at = lastAbove(document.querySelectorAll('article.bl-post h2[id]'), function (h) { return h.id; });
+      return at === 'refs' ? '' : at;
+    }
+
+    // the canvas (canvas.js) keeps the topic circle of layer 1 or 2 in main[data-cv-topic] and removes it on layer 0
+    function mapPlace() {
+      var page = document.querySelector('main.cv-page');
+      return (page && page.getAttribute('data-cv-topic')) || '';
+    }
+
+    function aim() {
+      var at = sw.getAttribute('data-cv-switch') === 'map' ? mapPlace() : linearPlace();
+      go.setAttribute('href', base + (at ? '#' + encodeURIComponent(at) : ''));
+    }
+    ['pointerdown', 'focus', 'click', 'mouseenter'].forEach(function (ev) { go.addEventListener(ev, aim); });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initReveal();
     initTypewriter();
@@ -806,5 +849,6 @@
     initProductsLens();
     initEvidenceMarks();
     initLangSwitcher();
+    initViewSwitch();
   });
 })();

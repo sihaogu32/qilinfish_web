@@ -17,7 +17,16 @@
     <th:block th:replace="~{fragments/layout :: assets}"></th:block>
     <!--/* outline only (AC1); the canvas styles go to static/css/canvas.css (P1) */-->
     <style>
-        .cv-switch { margin: 0 0 16px; font-family: var(--font-mono); font-size: 13px; color: var(--fg-2); }
+        /* article-canvas B3: the view switch, the same on both views; it stays under the navbar while the reader scrolls (B4) */
+        .cv-switchbar { position: sticky; top: 64px; z-index: 40; height: 0; }
+        .cv-switchbar > .cv-switch { position: absolute; top: 12px; left: 24px; }
+        .cv-switch { display: flex; border: 1px solid var(--line); background: rgba(10,10,12,0.82);
+                     -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; }
+        .cv-switch > * { padding: 7px 12px; color: var(--fg-2); text-decoration: none; white-space: nowrap; }
+        .cv-switch a:hover, .cv-switch a:focus-visible { color: var(--fg-0); }
+        .cv-switch__on { color: var(--fg-0); background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
+        @media (max-width: 640px) { .cv-switchbar > .cv-switch { left: 16px; } }
+        .cv-topic, .cv-layer0, .cv-refs, .cv-cards { scroll-margin-top: 128px; }
         .cv-toc ol { margin: 24px 0 0; padding-left: 1.4em; }
         .cv-toc li { margin: 4px 0; }
         .cv-count, .cv-topic__k { font-family: var(--font-mono); font-size: 12px; color: var(--fg-2); }
@@ -42,10 +51,17 @@
 <nav th:replace="~{fragments/layout :: navbar('blog')}"></nav>
 
 <main class="qf-page cv-page" th:with="a=${vb.article},m=${vb.map}" th:attr="data-slug=${a.slug},data-hero=${vb.heroImageUrl},data-ai-note=#{blog.aiNote}">
+<!--/* B3, B20: the same view switch as the linear page, only when the article has a fact point.
+       The script adds the topic circle the reader is in (B4) from main[data-cv-topic], set by canvas.js (F5).
+       canvas.js moves .cv-switch into its top bar: keep that class on the frame. */-->
+<div class="cv-switchbar" th:if="${vb.switchable}">
+    <nav class="cv-switch" data-cv-switch="map" th:attr="aria-label=#{blog.map.switch}">
+        <a class="cv-switch__go cv-linear" data-cv-to="linear" th:href="${vb.linearUrl}" href="/blog/solo-trust" th:text="#{blog.map.linear}">逐段閱讀</a>
+        <span class="cv-switch__on cv-here" aria-current="page" th:text="#{blog.map.name}">全貌閱讀</span>
+    </nav>
+</div>
 <div class="bl-post cv-outline">
     <header class="cv-head bl-prose">
-        <p class="cv-switch"><a class="cv-linear" th:href="${vb.linearUrl}" href="/blog/solo-trust" th:text="#{blog.map.linear}">逐段閱讀</a>
-            <span aria-hidden="true">·</span> <span class="cv-here" th:text="#{blog.map.name}">全貌閱讀</span></p>
         <h1 th:text="${a.title}">文章標題</h1>
         <p class="st-lede" th:text="${a.lede}">導言</p>
         <nav class="cv-toc" th:attr="aria-label=#{blog.map.toc}">
@@ -102,5 +118,7 @@
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <script th:src="@{/js/canvas.js(v='20261106-canvas')}" src="/js/canvas.js"></script>
+<!--/* the view switch's position (B4); the outline above reads the same without it (B17) */-->
+<script th:if="${vb.switchable}" th:src="@{/js/qilinfish.js(v='20261106-canvas')}" src="/js/qilinfish.js"></script>
 </body>
 </html>

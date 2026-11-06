@@ -47,9 +47,13 @@ public class BlogViewBinder {
     private String zhAlternateUrl;         // absolute hreflang links; both null when the article has no counterpart
     private String enAlternateUrl;
 
+    // both views of one article (article-canvas)
+    private String linearUrl;              // site-relative, the same article's linear page
+    private String mapUrl;                 // site-relative, the same article's canvas page
+    private boolean switchable;            // the article has a fact point: both views show the view switch (B3, B20)
+
     // canvas page only (article-canvas)
     private ArticleMapModel map;           // the structure, built once when the packages loaded
-    private String linearUrl;              // site-relative, the same article's linear page
 
     public BlogViewBinder() { }
 
@@ -85,6 +89,12 @@ public class BlogViewBinder {
 
     public String getLinearUrl() { return linearUrl; }
     public void setLinearUrl(String __url) { this.linearUrl = __url; }
+
+    public String getMapUrl() { return mapUrl; }
+    public void setMapUrl(String __url) { this.mapUrl = __url; }
+
+    public boolean isSwitchable() { return switchable; }
+    public void setSwitchable(boolean __switchable) { this.switchable = __switchable; }
 
     /** True when the article is paired with one in the other language: hreflang links go in the head. */
     public boolean hasCounterpart() { return zhAlternateUrl != null; }

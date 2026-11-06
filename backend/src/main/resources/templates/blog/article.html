@@ -32,12 +32,32 @@
     }
     </script>
     <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <style th:if="${vb.switchable}">
+        /* article-canvas B3: the view switch, the same on both views; it stays under the navbar while the reader scrolls (B4) */
+        .cv-switchbar { position: sticky; top: 64px; z-index: 40; height: 0; }
+        .cv-switchbar > .cv-switch { position: absolute; top: 12px; left: 24px; }
+        .cv-switch { display: flex; border: 1px solid var(--line); background: rgba(10,10,12,0.82);
+                     -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; }
+        .cv-switch > * { padding: 7px 12px; color: var(--fg-2); text-decoration: none; white-space: nowrap; }
+        .cv-switch a:hover, .cv-switch a:focus-visible { color: var(--fg-0); }
+        .cv-switch__on { color: var(--fg-0); background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
+        @media (max-width: 640px) { .cv-switchbar > .cv-switch { left: 16px; } }
+        /* a jump to /blog/{slug}#<h2 id> lands the H2 below the switch; the switch reads the same line (B4) */
+        .bl-post h2[id] { scroll-margin-top: 128px; }
+    </style>
 </head>
 <body>
 <div th:replace="~{fragments/layout :: background}"></div>
 <nav th:replace="~{fragments/layout :: navbar('blog')}"></nav>
 
 <main class="qf-page" th:with="a=${vb.article}">
+    <!--/* article-canvas B3, B20: the view switch, only when the article has a fact point; the script adds the H2 the reader is under (B4) */-->
+    <div class="cv-switchbar" th:if="${vb.switchable}">
+        <nav class="cv-switch" data-cv-switch="linear" th:attr="aria-label=#{blog.map.switch}">
+            <span class="cv-switch__on" aria-current="page" th:text="#{blog.map.linear}">逐段閱讀</span>
+            <a class="cv-switch__go" data-cv-to="map" th:href="${vb.mapUrl}" href="/blog/solo-trust/map" th:text="#{blog.map.name}">全貌閱讀</a>
+        </nav>
+    </div>
     <!-- page header: the picture always; with a clip, the picture shows until the clip plays -->
     <header class="ab-hero">
         <video th:if="${vb.heroVideoUrl != null}" class="ab-hero__video" th:src="${vb.heroVideoUrl}" th:poster="${vb.heroImageUrl}"
@@ -64,6 +84,6 @@
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
-<script th:src="@{/js/qilinfish.js(v='20261105-evidence')}" src="/js/qilinfish.js"></script>
+<script th:src="@{/js/qilinfish.js(v='20261106-canvas')}" src="/js/qilinfish.js"></script>
 </body>
 </html>

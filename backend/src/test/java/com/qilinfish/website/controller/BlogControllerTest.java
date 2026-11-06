@@ -120,7 +120,7 @@ class BlogControllerTest {
         // article-evidence B9–B13: the evidence is on the page in <template> (shown by qilinfish.js); [n] still goes to #r1
         String zh = ok("/blog/test-zh-solo");
         assertThat(zh).contains("<article class=\"bl-post\" data-ev-marks=\"這段話的出處\">",
-            "<sup class=\"cite\" data-e=\"E1\"><a href=\"#r1\">[1]</a></sup>", "/js/qilinfish.js?v=20261105-evidence");
+            "<sup class=\"cite\" data-e=\"E1\"><a href=\"#r1\">[1]</a></sup>", "/js/qilinfish.js?v=20261106-canvas");
         assertThat(zh).containsSubsequence("<template data-ev-src=\"E1\">", "<b>測試出版者</b>", "<span>測試報告 2026</span>",
             "<time>2026-11-02</time>", ">原文引句<", "<p class=\"ev-line\">&quot;This is a test quote.&quot;</p>",
             "<p class=\"ev-tr\">這是測試用的引句。</p>", ">限定條件<", "測試用的限定條件：只代表測試資料。", ">原始網址<",
@@ -189,10 +189,11 @@ class BlogControllerTest {
     @Test
     void canvasPageIsAnOutlineWithoutJavaScript() {
         // B17: topic → block → fact point → its E-number link; each card once at the foot, linking back.
-        // The only scripts are the canvas (AC2): the outline is all server HTML, so with JavaScript off nothing is missing
+        // The only scripts are the canvas (AC2) and the view switch (AC3): the outline is all server HTML, so with JavaScript off nothing is missing
         String en = ok("/en/blog/test-en-image/map");
-        assertThat(en.split("<script", -1)).hasSize(3);
-        assertThat(en).contains("<script>document.documentElement.classList.add('cv-js');", "<script src=\"/js/canvas.js?v=").contains("<html lang=\"en\"", ">Read in order</a>", "See the whole",
+        assertThat(en.split("<script", -1)).hasSize(4);
+        assertThat(en).doesNotContain("application/ld+json")
+            .contains("<script>document.documentElement.classList.add('cv-js');", "<script src=\"/js/canvas.js?v=", "/js/qilinfish.js").contains("<html lang=\"en\"", ">Read in order</a>", "See the whole",
             "href=\"/en/blog/test-en-image\"");
         assertThat(en).containsSubsequence("class=\"cv-layer0\"",
             "<sup class=\"cite\" data-e=\"E1\" id=\"fact-1\" data-fact=\"1\" data-step=\"1\"><a href=\"#r1\">[1]</a></sup><span class=\"cv-elinks\"><a class=\"cv-elink\" href=\"#ev-E1\">E1</a></span>",
@@ -218,6 +219,45 @@ class BlogControllerTest {
             "/css/qilinfish.css?v=", "data-hero=\"/articles/test-zh-video/media/", "data-ai-note=\"示意畫面 · AI 生成\"");
         assertThat(ok("/css/canvas.css")).contains(".cv-js .cv-topic");
         assertThat(ok("/js/canvas.js")).contains("cv-ready");
+    }
+
+    @Test
+    void articleWithFactPointsHasTheViewSwitchOnTop() {
+        // article-canvas B3: both labels, this view marked; the link is the canvas page (the script adds #<h2 id>, B4)
+        assertThat(ok("/blog/test-zh-solo")).contains("<nav class=\"cv-switch\" data-cv-switch=\"linear\" aria-label=\"閱讀方式\">")
+            .containsSubsequence("<span class=\"cv-switch__on\" aria-current=\"page\">逐段閱讀</span>",
+                "<a class=\"cv-switch__go\" data-cv-to=\"map\" href=\"/blog/test-zh-solo/map\">全貌閱讀</a>", "<header class=\"ab-hero\">")
+            .containsOnlyOnce("data-cv-switch=");
+        assertThat(ok("/en/blog/test-en-image")).contains("aria-label=\"Reading view\"")
+            .containsSubsequence("aria-current=\"page\">Read in order</span>", "data-cv-to=\"map\" href=\"/en/blog/test-en-image/map\">See the whole</a>");
+    }
+
+    @Test
+    void canvasPageHasTheSameSwitchPointingAtTheLinearPage() {
+        // B3: the same switch, the canvas side marked; B4: its link is the linear page, the script adds the topic circle
+        assertThat(ok("/blog/test-zh-solo/map")).contains("data-cv-switch=\"map\" aria-label=\"閱讀方式\"")
+            .containsSubsequence("<a class=\"cv-switch__go cv-linear\" data-cv-to=\"linear\" href=\"/blog/test-zh-solo\">逐段閱讀</a>",
+                "<span class=\"cv-switch__on cv-here\" aria-current=\"page\">全貌閱讀</span>", "<h1>")
+            .contains("src=\"/js/qilinfish.js?v=20261106-canvas\"");
+        assertThat(ok("/en/blog/test-en-image/map"))
+            .containsSubsequence("data-cv-to=\"linear\" href=\"/en/blog/test-en-image\">Read in order</a>", "aria-current=\"page\">See the whole</span>");
+    }
+
+    @Test
+    void articleWithoutFactPointsHasNoViewSwitch() {
+        // B20, D16: no switch on either view; /map still opens
+        assertThat(ok("/blog/test-zh-video")).doesNotContain("cv-switchbar\"", "data-cv-switch", "class=\"cv-switch");
+        assertThat(ok("/blog/test-zh-video/map")).doesNotContain("cv-switchbar\"", "data-cv-switch", "class=\"cv-switch", "/js/qilinfish.js");
+    }
+
+    @Test
+    void theViewIsNotRemembered() {
+        // B5: nothing stored, nothing read; the list still links the linear page
+        assertThat(ok("/blog")).contains("href=\"/blog/test-zh-solo\"").doesNotContain("/map\"");
+        assertThat(http.getForEntity("/blog/test-zh-solo", String.class).getHeaders().get("Set-Cookie")).isNull();
+        String js = ok("/js/qilinfish.js");
+        String viewSwitch = js.substring(js.indexOf("function initViewSwitch()"), js.indexOf("document.addEventListener('DOMContentLoaded'"));
+        assertThat(viewSwitch).contains("data-cv-switch").doesNotContain("localStorage", "sessionStorage", "document.cookie");
     }
 
     private String ok(String __path) {
