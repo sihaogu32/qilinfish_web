@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Controller for the blog: /blog, /blog/{slug} (and the same under /en).
+ * Controller for the blog: /blog, /blog/{slug}, /blog/{slug}/map (and the same under /en).
  * Every article is an article package from CompanyofOne (content/articles/<slug>/), shown through blog/article.html.
  * An article lives in its own language only: the other language's URL is a 404.
  */
@@ -64,6 +64,34 @@ public class BlogController {
         __model.addAttribute("vb", vb);
         __model.addAttribute("activeNav", "blog");
         return renderArticle(article, vb, __model);
+    }
+
+    /**
+     * The canvas page (article-canvas B1, CONTEXT.md 畫布版): the same article package, as topic circles and fact points.
+     * Without JavaScript it is a nested outline with the evidence cards at its foot (B17). 404 like the linear page;
+     * canonical and hreflang are the linear page's (B2, P8); the language switch goes to the counterpart's canvas page.
+     * The structure was built when the packages loaded (P9).
+     */
+    @GetMapping("/blog/{slug}/map")
+    public String renderMap(@PathVariable("slug") String __slug, HttpServletRequest __request, Model __model) {
+        BlogViewBinder vb = buildBlogBinder(__request);
+        if (vb.isEn() && EN_MOVED.containsKey(__slug)) {
+            __request.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.MOVED_PERMANENTLY);
+            return "redirect:" + LangPathFilter.EN_PREFIX + "/blog/" + EN_MOVED.get(__slug) + "/map";
+        }
+        ArticlePackageModel article = articles.findBySlug(__slug)
+            .filter(a -> a.isEn() == vb.isEn())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        __model.addAttribute("vb", vb);
+        __model.addAttribute("activeNav", "blog");
+        renderArticle(article, vb, __model);
+        vb.setMap(articles.findMap(article.getSlug()).orElseThrow());
+        vb.setLinearUrl((article.isEn() ? LangPathFilter.EN_PREFIX : "") + "/blog/" + article.getSlug());
+        if (pairs.findCounterpart(article.getSlug()).isPresent()) {
+            __model.addAttribute("zhUrl", __model.getAttribute("zhUrl") + "/map");
+            __model.addAttribute("enUrl", __model.getAttribute("enUrl") + "/map");
+        }
+        return "blog/map";
     }
 
     /**

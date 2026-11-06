@@ -1,5 +1,6 @@
 package com.qilinfish.website.vb;
 
+import com.qilinfish.website.model.ArticleMapModel;
 import com.qilinfish.website.model.ArticlePackageModel;
 
 import java.util.List;
@@ -46,6 +47,10 @@ public class BlogViewBinder {
     private String zhAlternateUrl;         // absolute hreflang links; both null when the article has no counterpart
     private String enAlternateUrl;
 
+    // canvas page only (article-canvas)
+    private ArticleMapModel map;           // the structure, built once when the packages loaded
+    private String linearUrl;              // site-relative, the same article's linear page
+
     public BlogViewBinder() { }
 
     public boolean isEn() { return en; }
@@ -74,6 +79,12 @@ public class BlogViewBinder {
 
     public String getEnAlternateUrl() { return enAlternateUrl; }
     public void setEnAlternateUrl(String __url) { this.enAlternateUrl = __url; }
+
+    public ArticleMapModel getMap() { return map; }
+    public void setMap(ArticleMapModel __map) { this.map = __map; }
+
+    public String getLinearUrl() { return linearUrl; }
+    public void setLinearUrl(String __url) { this.linearUrl = __url; }
 
     /** True when the article is paired with one in the other language: hreflang links go in the head. */
     public boolean hasCounterpart() { return zhAlternateUrl != null; }

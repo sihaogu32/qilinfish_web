@@ -155,6 +155,59 @@ class BlogControllerTest {
         assertThat(status("/articles/no-such-article/media/hero.jpg")).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
+    @Test
+    void canvasPageOpensForEveryArticleInItsOwnLanguageOnly() {
+        // article-canvas B1: /map beside every linear page; 404 like the linear page
+        assertThat(status("/blog/test-zh-solo/map")).isEqualTo(HttpStatus.OK);
+        assertThat(status("/blog/test-zh-video/map")).isEqualTo(HttpStatus.OK);
+        assertThat(status("/en/blog/test-en-image/map")).isEqualTo(HttpStatus.OK);
+        assertThat(status("/blog/no-such-article/map")).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(status("/en/blog/no-such-article/map")).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(status("/en/blog/test-zh-solo/map")).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(status("/blog/test-en-image/map")).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void canvasPagePointsSearchEnginesAtTheLinearPage() {
+        // B2: canonical is the linear page; P8: the same hreflang links as the linear page
+        String zh = ok("/blog/test-zh-video/map");
+        String linear = ok("/blog/test-zh-video");
+        String canonical = "<link rel=\"canonical\" href=\"http://localhost:" + port + "/blog/test-zh-video\">";
+        String zhAlt = "<link rel=\"alternate\" hreflang=\"zh-Hant-TW\" href=\"http://localhost:" + port + "/blog/test-zh-video\">";
+        String enAlt = "<link rel=\"alternate\" hreflang=\"en\" href=\"http://localhost:" + port + "/en/blog/test-en-image\">";
+        assertThat(zh).contains(canonical, zhAlt, enAlt);
+        assertThat(linear).contains(canonical, zhAlt, enAlt);
+        assertThat(ok("/en/blog/test-en-image/map")).contains(
+            "<link rel=\"canonical\" href=\"http://localhost:" + port + "/en/blog/test-en-image\">", zhAlt, enAlt,
+            "<a data-lang=\"zh\" href=\"/blog/test-zh-video/map\"");
+        // unpaired: no hreflang, like its linear page; the language switch goes to the other list
+        assertThat(ok("/blog/test-zh-solo/map"))
+            .contains("<link rel=\"canonical\" href=\"http://localhost:" + port + "/blog/test-zh-solo\">", "<a data-lang=\"en\" href=\"/en/blog\"")
+            .doesNotContain("rel=\"alternate\"");
+    }
+
+    @Test
+    void canvasPageIsAnOutlineWithoutJavaScript() {
+        // B17: topic → block → fact point → its E-number link; each card once at the foot, linking back; no script at all
+        String en = ok("/en/blog/test-en-image/map");
+        assertThat(en).doesNotContain("<script").contains("<html lang=\"en\"", ">Read in order</a>", "See the whole",
+            "href=\"/en/blog/test-en-image\"");
+        assertThat(en).containsSubsequence("class=\"cv-layer0\"",
+            "<sup class=\"cite\" data-e=\"E1\" id=\"fact-1\" data-fact=\"1\" data-step=\"1\"><a href=\"#r1\">[1]</a></sup><span class=\"cv-elinks\"><a class=\"cv-elink\" href=\"#ev-E1\">E1</a></span>",
+            "<section class=\"cv-topic\" id=\"one\" data-topic=\"one\" data-step=\"2\" data-facts=\"0\">", ">01 · 0 fact points<",
+            "data-topic=\"two\" data-step=\"3\"", "<h2 id=\"refs\"", "<article class=\"cv-card ev-item\" id=\"ev-E1\" data-e=\"E1\">",
+            ">E1<", "<b>Test Publisher</b>", ">Qualifiers<", "Cited at", "<a class=\"cv-back\" href=\"#fact-1\">↩ 1</a>");
+        assertThat(en).containsOnlyOnce("id=\"ev-E1\"").doesNotContain("data-reveal", "<h2 id=\"one\"");
+        // the references are not a topic circle (P2); a <sup class="cite"> without data-e is not a fact point
+        assertThat(en).doesNotContain("data-topic=\"refs\"").containsOnlyOnce("data-fact=");
+        // no H2 at all: everything is layer 0; the survey button stays at the end of the .bl-invite box
+        String zh = ok("/blog/test-zh-solo/map");
+        assertThat(zh).contains(">逐段閱讀</a>", "全貌閱讀", "id=\"fact-1\"", "id=\"ev-E1\"", "引用處 <a class=\"cv-back\" href=\"#fact-1\">↩ 1</a>").doesNotContain("cv-topic\"");
+        assertThat(zh).containsPattern("<p>這篇也有提問框。</p>\\s*<a class=\"qf-btn qf-btn--primary\" href=\"/survey/verify\">填寫問卷 <span class=\"arr\">→</span></a>\\s*</div>");
+        // no evidence marks: the page still opens, with no cards
+        assertThat(ok("/blog/test-zh-video/map")).contains("data-topic=\"one\"").doesNotContain("class=\"cv-card", "data-fact=");
+    }
+
     private String ok(String __path) {
         ResponseEntity<String> r = http.getForEntity(__path, String.class);
         assertThat(r.getStatusCode()).as(__path).isEqualTo(HttpStatus.OK);

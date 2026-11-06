@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
+import com.qilinfish.website.model.ArticleMapModel;
 import com.qilinfish.website.model.ArticlePackageModel;
 import com.qilinfish.website.model.EvidenceModel;
 import org.jsoup.Jsoup;
@@ -13,6 +14,8 @@ import org.jsoup.nodes.Node;
 import org.jsoup.nodes.Range;
 import org.jsoup.parser.Parser;
 import org.jsoup.select.Elements;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
@@ -54,9 +57,12 @@ public class ArticlePackageRepository {
     private static final Pattern FRAME_TAG = Pattern.compile("<\\s*(html|head|style)[\\s>/]", Pattern.CASE_INSENSITIVE);
     private static final Pattern MEDIA_ATTR = Pattern.compile("(\\s(?:src|poster|href)\\s*=\\s*\")media/([^\"#?]*)");
 
+    private static final Logger LOG = LoggerFactory.getLogger(ArticlePackageRepository.class);
+
     private final Path dir;
     private final ObjectMapper mapper = new ObjectMapper().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
     private final Map<String, ArticlePackageModel> bySlug = new LinkedHashMap<>();   // newest first
+    private final Map<String, ArticleMapModel> maps = new LinkedHashMap<>();         // canvas structure, built once at load (P9)
 
     public ArticlePackageRepository(@Value("${qilinfish.articles.dir}") String __dir) throws IOException {
         this.dir = Path.of(__dir).toAbsolutePath().normalize();
@@ -66,6 +72,9 @@ public class ArticlePackageRepository {
     public Path getDir() { return dir; }
 
     public Optional<ArticlePackageModel> findBySlug(String __slug) { return Optional.ofNullable(bySlug.get(__slug)); }
+
+    /** The package's canvas structure (article-canvas B18), built when the packages loaded (P9); empty for an unknown slug. */
+    public Optional<ArticleMapModel> findMap(String __slug) { return Optional.ofNullable(maps.get(__slug)); }
 
     /** Every package slug, newest first. */
     public List<String> findAllSlugs() { return List.copyOf(bySlug.keySet()); }
@@ -142,6 +151,12 @@ public class ArticlePackageRepository {
         }
         found.sort(Comparator.comparing(ArticlePackageModel::getDate).reversed().thenComparing(ArticlePackageModel::getSlug));
         found.forEach(a -> bySlug.put(a.getSlug(), a));
+        for (ArticlePackageModel a : found) {
+            ArticleMapModel map = ArticleMapBuilder.build(a);
+            // the canvas page still opens; the anomaly names what the structure could not place (spec stop condition)
+            map.anomalies().forEach(why -> LOG.warn("Article package {}: canvas structure: {}", a.getSlug(), why));
+            maps.put(a.getSlug(), map);
+        }
     }
 
     /** Returns the package, or null after adding what is wrong with it to __problems. */

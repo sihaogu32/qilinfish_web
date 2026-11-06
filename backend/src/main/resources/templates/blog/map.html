@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html th:lang="${htmlLang}" lang="zh-Hant-TW" xmlns:th="http://www.thymeleaf.org">
+<!--/* article-canvas: the canvas page (畫布版) of one article package. The structure comes from the server (B18,
+       ArticleMapModel); without JavaScript this page is a nested outline (B17):
+       topic circle (section.cv-topic[data-topic]) → sub-circle (section.cv-sub) → block (.cv-block, the package's HTML)
+       → fact point (sup.cite[data-fact][data-e][data-step], followed by its E-number links).
+       Layer 0 is section.cv-layer0. The evidence cards sit at the foot, once per E number (article.cv-card#ev-E10),
+       each linking back to the fact points that cite it (D17, P10). canonical and hreflang are the linear page's (B2, P8). */-->
+<head th:with="a=${vb.article}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${a.title} + ' — ' + #{blog.map.name} + ' — ' + #{site.name}">文章標題 — 全貌閱讀 — 麒麟魚 Qilinfish Studio</title>
+    <meta name="description" th:content="${a.summary}">
+    <link rel="canonical" th:href="${vb.pageUrl}">
+    <link th:if="${vb.hasCounterpart()}" rel="alternate" hreflang="zh-Hant-TW" th:href="${vb.zhAlternateUrl}">
+    <link th:if="${vb.hasCounterpart()}" rel="alternate" hreflang="en" th:href="${vb.enAlternateUrl}">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <!--/* outline only (AC1); the canvas styles go to static/css/canvas.css (P1) */-->
+    <style>
+        .cv-switch { margin: 0 0 16px; font-family: var(--font-mono); font-size: 13px; color: var(--fg-2); }
+        .cv-toc ol { margin: 24px 0 0; padding-left: 1.4em; }
+        .cv-toc li { margin: 4px 0; }
+        .cv-count, .cv-topic__k { font-family: var(--font-mono); font-size: 12px; color: var(--fg-2); }
+        .cv-count { margin-left: 8px; }
+        .cv-topic, .cv-layer0 { margin: 0 0 56px; }
+        .cv-sub { margin: 0 0 0 4px; padding-left: 20px; border-left: 1px solid var(--line, #333); }
+        .cv-elinks { margin-left: 4px; font-family: var(--font-mono); font-size: 11px; }
+        .cv-elink + .cv-elink { margin-left: 2px; }
+        .cv-cards { max-width: 46em; margin: 56px auto 0; }
+        .cv-card { margin: 0 0 16px; scroll-margin-top: 96px; }
+        .cv-card__id { font-family: var(--font-mono); font-size: 13px; color: var(--fg-0); }
+        .cv-card__back { font-size: 13px; color: var(--fg-2); }
+        sup.cite[data-fact] { scroll-margin-top: 40vh; }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/layout :: background}"></div>
+<nav th:replace="~{fragments/layout :: navbar('blog')}"></nav>
+
+<main class="qf-page cv-page" th:with="a=${vb.article},m=${vb.map}" th:attr="data-slug=${a.slug}">
+<div class="bl-post cv-outline">
+    <header class="cv-head bl-prose">
+        <p class="cv-switch"><a class="cv-linear" th:href="${vb.linearUrl}" href="/blog/solo-trust" th:text="#{blog.map.linear}">逐段閱讀</a>
+            <span aria-hidden="true">·</span> <span class="cv-here" th:text="#{blog.map.name}">全貌閱讀</span></p>
+        <h1 th:text="${a.title}">文章標題</h1>
+        <p class="st-lede" th:text="${a.lede}">導言</p>
+        <nav class="cv-toc" th:attr="aria-label=#{blog.map.toc}">
+            <ol>
+                <li th:each="c : ${m.circles}"><a th:href="'#' + ${c.id}" href="#want" th:text="${c.title}">主題</a><span class="cv-count" th:text="#{blog.map.facts(${c.factCount()})}">事實點 16</span></li>
+            </ol>
+        </nav>
+    </header>
+
+    <div class="bl-prose">
+        <!--/* one block of the package: its HTML; the .bl-invite box gets the survey button at its end, as on the linear page */-->
+        <th:block th:if="${false}"><th:block th:fragment="block(b)"><th:block th:utext="${b.html}"></th:block><th:block th:if="${b.hasCta()}"><a class="qf-btn qf-btn--primary" th:href="${lp + '/survey/verify'}" href="/survey/verify">[[#{blog.cta.button}]] <span class="arr">→</span></a><th:block th:utext="${b.htmlAfterCta}"></th:block></th:block></th:block></th:block>
+
+        <section class="cv-layer0" data-layer0 th:if="${!m.preface.isEmpty()}" th:attr="data-facts=${m.prefaceFactCount()}">
+            <th:block th:each="b : ${m.preface}"><th:block th:replace="~{:: block(${b})}"></th:block></th:block>
+        </section>
+
+        <section class="cv-topic" th:each="c : ${m.circles}" th:id="${c.id}"
+                 th:attr="data-topic=${c.id},data-step=${c.step},data-facts=${c.factCount()}">
+            <div class="cv-topic__k" th:text="(${c.eyebrow != null} ? ${c.eyebrow} + ' · ' : '') + #{blog.map.facts(${c.factCount()})}">01 · 事實點 16</div>
+            <h2 class="cv-topic__title" th:text="${c.title}">主題</h2>
+            <th:block th:each="b : ${c.blocks}"><th:block th:replace="~{:: block(${b})}"></th:block></th:block>
+            <section class="cv-sub" th:each="s : ${c.subs}" th:id="${s.id}" th:attr="data-sub=${s.id},data-facts=${s.factCount()}">
+                <h3 class="cv-sub__title" th:text="${s.title}">子主題</h3>
+                <th:block th:each="b : ${s.blocks}"><th:block th:replace="~{:: block(${b})}"></th:block></th:block>
+            </section>
+        </section>
+
+        <section class="cv-refs" th:if="${!m.refs.isEmpty()}">
+            <th:block th:each="b : ${m.refs}"><th:block th:replace="~{:: block(${b})}"></th:block></th:block>
+        </section>
+    </div>
+
+    <!--/* B17, D17, P10: every piece of evidence once, by E number, linking back to each fact point that cites it */-->
+    <section class="cv-cards" th:if="${!m.cards.isEmpty()}" aria-labelledby="cv-evidence">
+        <h2 id="cv-evidence" th:text="#{blog.map.cards}">證據</h2>
+        <article class="cv-card ev-item" th:each="card : ${m.cards}" th:id="'ev-' + ${card.id}" th:attr="data-e=${card.id}"
+                 th:with="e=${card.evidence}">
+            <div class="cv-card__id" th:text="${card.id}">E10</div>
+            <div class="ev-item__src"><b th:if="${e.publisher != null}" th:text="${e.publisher}">Ipsos</b><span th:if="${e.title != null}" th:text="${e.title}">Ipsos AI Monitor 2025</span><time th:if="${e.date != null}" th:text="${e.date}">2025-06-06</time></div>
+            <div class="ev-k" th:text="#{blog.ev.quote}">原文引句</div>
+            <div class="ev-q"><p th:each="l : ${e.quote}" th:class="${l.translation} ? 'ev-tr' : 'ev-line'" th:text="${l.shown}">"Seventy-nine percent agree …"</p></div>
+            <div class="ev-k" th:text="#{blog.ev.qual}">限定條件</div>
+            <p class="ev-qual" th:text="${e.qualifiers}">限定條件全文</p>
+            <div class="ev-k" th:text="#{blog.ev.url}">原始網址</div>
+            <p class="ev-url"><th:block th:each="part : ${e.urlParts}"><a th:if="${part.link}" th:href="${part.text}" th:text="${part.text}" rel="noopener" target="_blank">https://…</a><th:block th:unless="${part.link}" th:text="${part.text}"></th:block></th:block></p>
+            <p class="cv-card__back"><th:block th:text="#{blog.map.citedBy}">引用處</th:block><th:block th:each="n : ${card.citedBy}"> <a class="cv-back" th:href="'#fact-' + ${n}" href="#fact-1" th:text="'↩ ' + ${n}">↩ 1</a></th:block></p>
+        </article>
+    </section>
+
+    <p class="bl-sourced" th:if="${a.evidenceMarked}"><a th:href="${lp + '/products/content'}" href="/products/content">[[#{blog.sourced}]] <span class="arr">→</span></a></p>
+</div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
