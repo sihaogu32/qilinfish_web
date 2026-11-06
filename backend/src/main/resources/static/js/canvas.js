@@ -1,6 +1,8 @@
 /* article-canvas: the canvas page (畫布版). The server built the structure (B18, map.html); this script only zooms.
    Layer 0 the whole (B6), layer 1 one topic circle (B7), layer 2 one fact point with its evidence cards (B8).
    The path is the reading order, data-step on the page (B11, D18); the seen marks live in localStorage, per slug (B10).
+   Narrow screens (≤ 640px, B15): layer 0 is a vertical path, layers open by a tap, layers 1 and 2 fill the screen,
+   a swipe left is the next step and a swipe right the previous one.
    States: 'L0', 'T:<topic id>', 'F:<fact number>'. No third-party code (B14): CSS transforms driven by Web Animations.
    Without JavaScript none of this runs and the page stays AC1's nested outline (B17). */
 (function () {
@@ -13,13 +15,15 @@
   var en = (html.lang || '').indexOf('en') === 0;
   var T = en
     ? { home: 'Overview', up: 'Up one level', fact: 'Fact', of: '/', intro: 'Introduction', claim: 'Claim', facts: function (n) { return n + (n === 1 ? ' fact' : ' facts'); },
-        prev: 'Previous', next: 'Next', end: 'Back to overview', seen: 'seen', colon: ': ', off: 'off path',
+        prev: 'Previous', next: 'Next', end: 'Back to overview', seen: 'seen', colon: ': ', off: 'off path', topics: 'Topics',
         subFacts: function (n, k) { return 'seen ' + k + ' / ' + n; } }
     : { home: '全貌', up: '退一層', fact: '事實', of: '/', intro: '前言', claim: '事實說法', facts: function (n) { return n + ' 個事實點'; },
-        prev: '上一步', next: '下一步', end: '回到全貌', seen: '看過', colon: '：', off: '路徑外',
+        prev: '上一步', next: '下一步', end: '回到全貌', seen: '看過', colon: '：', off: '路徑外', topics: '主題',
         subFacts: function (n, k) { return '看過 ' + k + ' / ' + n; } };
   var D_ZOOM = 650, D_FACT = 420, D_FADE = 200, D_SLIDE = 180; // ms (P6)
 
+  var narrow = window.matchMedia('(max-width: 640px)');
+  var mobile = function () { return narrow.matches; };
   var mk = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
@@ -76,6 +80,7 @@
   world.appendChild(l0);
   var svgNS = 'http://www.w3.org/2000/svg';
   var svg = document.createElementNS(svgNS, 'svg'); svg.setAttribute('class', 'cv-path'); svg.setAttribute('aria-hidden', 'true'); world.appendChild(svg);
+  world.appendChild(mk('h2', 'cv-pathhead', T.topics));
   var nodes = topics.map(function (t) {
     var b = mk('button', 'cv-node'); b.type = 'button'; b.dataset.topic = t.id;
     b.append(mk('span', 'cv-node__n', t.n), mk('span', 'cv-node__t', t.title), mk('span', 'cv-node__c', T.facts(t.facts.length)), mk('span', 'cv-node__seen'));
@@ -117,9 +122,15 @@
   var l2 = mk('section', 'cv-l2'); l2.setAttribute('aria-live', 'polite'); var l2in = mk('div', 'cv-l2__in'); l2.appendChild(l2in);
   main.appendChild(l2);
   var ctl = mk('nav', 'cv-ctl');
-  var bHome = mk('button', 'cv-home', '⌂ ' + T.home), bUp = mk('button', 'cv-up', '↑ ' + T.up);
-  var bPrev = mk('button', 'cv-prev'), pos = mk('span', 'cv-pos'), bNext = mk('button', 'cv-next');
-  bHome.type = bUp.type = bPrev.type = bNext.type = 'button';
+  var btn = function (cls, ico, lab, icoLast) {
+    var b = mk('button', cls); b.type = 'button';
+    var i = mk('span', 'cv-ico', ico), l = mk('span', 'cv-lab', lab);
+    if (icoLast) b.append(l, i); else b.append(i, l);
+    return b;
+  };
+  var bHome = btn('cv-home', '⌂', T.home), bUp = btn('cv-up', '↑', T.up);
+  bHome.setAttribute('aria-label', T.home); bUp.setAttribute('aria-label', T.up);
+  var bPrev = btn('cv-prev', '←', T.prev), pos = mk('span', 'cv-pos'), bNext = btn('cv-next', '→', T.next, true);
   ctl.append(bHome, bUp, bPrev, pos, bNext); main.appendChild(ctl);
   bHome.addEventListener('click', function () { go('L0'); });
   bUp.addEventListener('click', function () { up(); });
@@ -129,6 +140,10 @@
   // ---------- layer 0 layout: the circles on a snake path, 2 rows × 3 columns (P4) ----------
   var W, H, geo = [];
   function layout() {
+    if (mobile()) { // the vertical path is plain CSS flow
+      world.removeAttribute('style'); nodes.forEach(function (b) { b.removeAttribute('style'); }); svg.innerHTML = '';
+      return;
+    }
     W = stage.clientWidth; H = stage.clientHeight;
     world.style.width = W + 'px'; world.style.height = H + 'px';
     var N = topics.length; if (!N) return;
@@ -155,6 +170,7 @@
   }
   layout();
   addEventListener('resize', function () { setNav(); if (cur === 'L0') layout(); });
+  narrow.addEventListener('change', function () { if (cur === 'L0') layout(); });
 
   // ---------- states ----------
   var cur = 'L0', busy = false, pathIdx = 0;
@@ -181,9 +197,12 @@
     };
   }
   function center(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  // transform-origin is relative to the element's own box
+  function originIn(el, c) { var r = el.getBoundingClientRect(); return (c.x - r.left) + 'px ' + (c.y - r.top) + 'px'; }
 
   // layer 0 → layer 1: the world zooms into the circle until it covers the screen, then the topic fades in
   function zoomIn(tid, sp) {
+    if (mobile()) return openIn(tid, sp);
     var i = tIndex[tid], g = geo[i], t = topics[i];
     var s = Math.hypot(W, H) / g.d * 1.05, tx = W / 2 - g.cx * s, ty = H / 2 - g.cy * s;
     zoomState = { s: s, tx: tx, ty: ty };
@@ -199,6 +218,7 @@
   }
   // layer 1 → layer 0
   function zoomOut(tid, sp) {
+    if (mobile()) return openOut(tid, sp);
     var i = tIndex[tid], t = topics[i];
     stage.style.visibility = '';
     var stop = meter('L1→L0');
@@ -209,6 +229,23 @@
       return wait(world.animate([{ transform: 'translate(' + z.tx + 'px,' + z.ty + 'px) scale(' + z.s + ')' }, { transform: 'translate(0px,0px) scale(1)' }],
         { duration: D_ZOOM * sp, easing: 'cubic-bezier(.55,0,.3,1)' }));
     }).then(function () { zoomState = null; stop(); });
+  }
+  // narrow screens: the topic grows out of its circle on the path and fills the screen (a tap, no pinch: B15)
+  function openIn(tid, sp) {
+    var i = tIndex[tid], t = topics[i], c = center(nodes[i].querySelector('.cv-node__n'));
+    var stop = meter('L0→L1');
+    t.sec.scrollTop = 0; t.sec.classList.add('is-open'); t.sec.style.transformOrigin = originIn(t.sec, c);
+    return wait(t.sec.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }], { duration: D_ZOOM * 0.6 * sp, easing: 'cubic-bezier(.2,.7,.2,1)' }))
+      .then(function () { stage.style.visibility = 'hidden'; t.sec.style.transformOrigin = ''; stop(); });
+  }
+  function openOut(tid, sp) {
+    var i = tIndex[tid], t = topics[i];
+    stage.style.visibility = '';
+    nodes[i].scrollIntoView({ block: 'nearest' });
+    t.sec.style.transformOrigin = originIn(t.sec, center(nodes[i].querySelector('.cv-node__n')));
+    var stop = meter('L1→L0');
+    return wait(t.sec.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.4)' }], { duration: D_ZOOM * 0.5 * sp, easing: 'cubic-bezier(.5,0,.8,.3)', fill: 'forwards' }))
+      .then(function () { t.sec.classList.remove('is-open'); t.sec.getAnimations().forEach(function (a) { a.cancel(); }); t.sec.style.transformOrigin = ''; stop(); });
   }
   function hostOf(fid) { var tid = factTopic[fid]; return tid ? topics[tIndex[tid]].sec : stage; }
   function here(s) { $$('sup.cite.is-here', main).forEach(function (x) { x.classList.remove('is-here'); }); s.classList.add('is-here'); }
@@ -221,12 +258,12 @@
   function factIn(fid, sp) {
     var host = hostOf(fid), s = supOf(fid);
     bringIntoView(s, host); here(s);
-    var c = center(s), origin = c.x + 'px ' + c.y + 'px';
+    var c = center(s);
     fillL2(fid);
     var stop = meter('→L2');
-    host.style.transformOrigin = origin;
+    host.style.transformOrigin = originIn(host, c);
     factAnim = host.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(4)', opacity: 0 }], { duration: D_FACT * sp, easing: 'cubic-bezier(.5,0,.8,.3)', fill: 'forwards' });
-    l2.classList.add('is-open'); l2.scrollTop = 0; l2.style.transformOrigin = origin;
+    l2.classList.add('is-open'); l2.scrollTop = 0; l2.style.transformOrigin = originIn(l2, c);
     var b = l2.animate([{ transform: 'scale(.12)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: D_FACT * sp, delay: D_FACT * 0.35 * sp, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
     return Promise.all([wait(factAnim), wait(b)]).then(stop);
   }
@@ -252,7 +289,7 @@
       if (factAnim) factAnim.cancel();
       if (host !== stage) s.scrollIntoView({ block: 'center' }); // the topic underneath follows, so going up lands here
       here(s);
-      var c = center(s); host.style.transformOrigin = l2.style.transformOrigin = c.x + 'px ' + c.y + 'px';
+      var c = center(s); host.style.transformOrigin = originIn(host, c); l2.style.transformOrigin = originIn(l2, c);
       factAnim = host.animate([{ transform: 'scale(4)', opacity: 0 }], { duration: 1, fill: 'forwards' });
       fillL2(to); l2.scrollTop = 0;
       l2in.getAnimations().forEach(function (x) { x.cancel(); });
@@ -418,6 +455,24 @@
     }
   });
 
+  // swipes (B12, B15): left = next step, right = previous step. A swipe that starts inside a container that scrolls
+  // sideways (a wide table) belongs to that container.
+  var SWIPE = { dist: 60, ratio: 1.5, ms: 800 }, t0 = null;
+  function sideScroll(el) {
+    for (; el && el !== document.body; el = el.parentElement) {
+      if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+    }
+    return false;
+  }
+  document.addEventListener('touchstart', function (e) {
+    t0 = e.touches.length === 1 && !sideScroll(e.target) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (!t0) return;
+    var c = e.changedTouches[0], dx = c.clientX - t0.x, dy = c.clientY - t0.y, dt = Date.now() - t0.t; t0 = null;
+    if (Math.abs(dx) >= SWIPE.dist && Math.abs(dx) > SWIPE.ratio * Math.abs(dy) && dt <= SWIPE.ms) (dx < 0 ? next : prev)();
+  }, { passive: true });
+
   // ---------- crumbs and buttons ----------
   function label(k) {
     if (k === 'L0') return T.home;
@@ -439,8 +494,9 @@
     pos.textContent = i < 0 ? T.off : i === 0 || i === last ? T.home : i + ' ' + T.of + ' ' + (last - 1);
     var ni = i < 0 ? 1 : i + 1, pi = i - 1;
     bNext.disabled = ni > last; bPrev.disabled = pi < 0;
-    bNext.textContent = bNext.disabled ? T.next + ' →' : T.next + T.colon + (ni === last ? T.end : label(seq[ni])) + ' →';
-    bPrev.textContent = bPrev.disabled ? '← ' + T.prev : '← ' + T.prev + T.colon + label(seq[pi]);
+    bNext.lastChild.previousSibling.textContent = bNext.disabled ? T.next : T.next + T.colon + (ni === last ? T.end : label(seq[ni]));
+    bPrev.lastChild.textContent = bPrev.disabled ? T.prev : T.prev + T.colon + label(seq[pi]);
+    bNext.setAttribute('aria-label', bNext.lastChild.previousSibling.textContent); bPrev.setAttribute('aria-label', bPrev.lastChild.textContent);
     // seen marks on layer 0 and layer 1 (B10)
     topics.forEach(function (t, k) {
       var n = nodes[k], sf = t.facts.filter(function (f) { return seen.has('F:' + f); }).length;
