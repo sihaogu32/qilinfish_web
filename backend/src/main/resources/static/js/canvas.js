@@ -1,5 +1,6 @@
 /* article-canvas: the canvas page (畫布版). The server built the structure (B18, map.html); this script only zooms.
    Layer 0 the whole (B6), layer 1 one topic circle (B7), layer 2 one fact point with its evidence cards (B8).
+   The path is the reading order, data-step on the page (B11, D18); the seen marks live in localStorage, per slug (B10).
    States: 'L0', 'T:<topic id>', 'F:<fact number>'. No third-party code (B14): CSS transforms driven by Web Animations.
    Without JavaScript none of this runs and the page stays AC1's nested outline (B17). */
 (function () {
@@ -11,8 +12,12 @@
 
   var en = (html.lang || '').indexOf('en') === 0;
   var T = en
-    ? { home: 'Overview', up: 'Up one level', fact: 'Fact', of: '/', intro: 'Introduction', claim: 'Claim', facts: function (n) { return n + (n === 1 ? ' fact' : ' facts'); } }
-    : { home: '全貌', up: '退一層', fact: '事實', of: '/', intro: '前言', claim: '事實說法', facts: function (n) { return n + ' 個事實點'; } };
+    ? { home: 'Overview', up: 'Up one level', fact: 'Fact', of: '/', intro: 'Introduction', claim: 'Claim', facts: function (n) { return n + (n === 1 ? ' fact' : ' facts'); },
+        prev: 'Previous', next: 'Next', end: 'Back to overview', seen: 'seen', colon: ': ', off: 'off path',
+        subFacts: function (n, k) { return 'seen ' + k + ' / ' + n; } }
+    : { home: '全貌', up: '退一層', fact: '事實', of: '/', intro: '前言', claim: '事實說法', facts: function (n) { return n + ' 個事實點'; },
+        prev: '上一步', next: '下一步', end: '回到全貌', seen: '看過', colon: '：', off: '路徑外',
+        subFacts: function (n, k) { return '看過 ' + k + ' / ' + n; } };
   var D_ZOOM = 650, D_FACT = 420, D_FADE = 200, D_SLIDE = 180; // ms (P6)
 
   var mk = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -34,6 +39,21 @@
   introFacts.forEach(function (f) { factTopic[f] = null; });
   topics.forEach(function (t) { t.facts.forEach(function (f) { factTopic[f] = t.id; }); });
   var supOf = function (fid) { return main.querySelector('sup.cite[data-fact="' + fid + '"]'); };
+
+  // the path (B11, D18): layer 0 → the introduction's facts → circle 1 → its facts → … → back to layer 0, in data-step order
+  var seq = ['L0'].concat($$('[data-step]', main).sort(function (a, b) { return a.dataset.step - b.dataset.step; }).map(function (e) {
+    return e.matches('section.cv-topic') ? 'T:' + e.dataset.topic : 'F:' + e.dataset.fact;
+  }), ['L0']);
+
+  // seen marks (B10): which circles and facts this browser has opened, per article; nothing goes to the server
+  var KEY = 'qf-canvas-seen:' + (main.dataset.slug || location.pathname);
+  var seen;
+  try { seen = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) { seen = new Set(); }
+  function markSeen(k) {
+    if (k === 'L0' || seen.has(k)) return;
+    seen.add(k);
+    try { localStorage.setItem(KEY, JSON.stringify(Array.from(seen))); } catch (e) { /* private mode or full: the marks last this visit only */ }
+  }
 
   // ---------- build the canvas ----------
   var nav = document.querySelector('.qf-nav');
@@ -58,7 +78,7 @@
   var svg = document.createElementNS(svgNS, 'svg'); svg.setAttribute('class', 'cv-path'); svg.setAttribute('aria-hidden', 'true'); world.appendChild(svg);
   var nodes = topics.map(function (t) {
     var b = mk('button', 'cv-node'); b.type = 'button'; b.dataset.topic = t.id;
-    b.append(mk('span', 'cv-node__n', t.n), mk('span', 'cv-node__t', t.title), mk('span', 'cv-node__c', T.facts(t.facts.length)));
+    b.append(mk('span', 'cv-node__n', t.n), mk('span', 'cv-node__t', t.title), mk('span', 'cv-node__c', T.facts(t.facts.length)), mk('span', 'cv-node__seen'));
     b.addEventListener('click', function () { go('T:' + t.id); });
     world.appendChild(b); return b;
   });
@@ -98,10 +118,13 @@
   main.appendChild(l2);
   var ctl = mk('nav', 'cv-ctl');
   var bHome = mk('button', 'cv-home', '⌂ ' + T.home), bUp = mk('button', 'cv-up', '↑ ' + T.up);
-  bHome.type = bUp.type = 'button';
-  ctl.append(bHome, bUp); main.appendChild(ctl);
+  var bPrev = mk('button', 'cv-prev'), pos = mk('span', 'cv-pos'), bNext = mk('button', 'cv-next');
+  bHome.type = bUp.type = bPrev.type = bNext.type = 'button';
+  ctl.append(bHome, bUp, bPrev, pos, bNext); main.appendChild(ctl);
   bHome.addEventListener('click', function () { go('L0'); });
   bUp.addEventListener('click', function () { up(); });
+  bPrev.addEventListener('click', function () { prev(); });
+  bNext.addEventListener('click', function () { next(); });
 
   // ---------- layer 0 layout: the circles on a snake path, 2 rows × 3 columns (P4) ----------
   var W, H, geo = [];
@@ -134,7 +157,7 @@
   addEventListener('resize', function () { setNav(); if (cur === 'L0') layout(); });
 
   // ---------- states ----------
-  var cur = 'L0', busy = false;
+  var cur = 'L0', busy = false, pathIdx = 0;
   var layer = function (k) { return k === 'L0' ? 0 : k.charAt(0) === 'T' ? 1 : 2; };
   var parentOf = function (k) {
     if (k === 'L0') return null;
@@ -367,10 +390,33 @@
       for (var j = k; j < b.length; j++) plan.push(b[j]);
     }
     var sp = opts.instant ? 0.001 : plan.length > 1 ? 0.6 : 1;
-    var run = plan.reduce(function (p, s) { return p.then(function () { return step(s, sp); }).then(function () { if (opts.each) opts.each(s); }); }, Promise.resolve());
-    return run.then(function () { busy = false; paint(); }, function (e) { busy = false; paint(); throw e; });
+    var run = plan.reduce(function (p, s) { return p.then(function () { return step(s, sp); }).then(function () { markSeen(s); if (opts.each) opts.each(s); }); }, Promise.resolve());
+    return run.then(function () {
+      // off the path by a click (B13): the position jumps there. Going up from a fact keeps the fact as the position (D18)
+      if (!opts.path && !isAncestor(cur, seq[pathIdx])) { var i = seq.indexOf(cur); if (i >= 0) pathIdx = i; }
+      busy = false; paint();
+    }, function (e) { busy = false; paint(); throw e; });
   }
   function up() { var p = parentOf(cur); return p ? go(p) : Promise.resolve(); }
+  function isAncestor(a, k) { if (!k) return false; var p = parentOf(k); while (p) { if (p === a) return true; p = parentOf(p); } return false; }
+  // where on the path we are: the remembered position while we stand on it or above it, else where we stand
+  function idxNow() { return seq[pathIdx] === cur || isAncestor(cur, seq[pathIdx]) ? pathIdx : seq.indexOf(cur); }
+  function next() { if (busy) return Promise.resolve(); var i = Math.max(0, idxNow()); if (i >= seq.length - 1) return Promise.resolve(); pathIdx = i + 1; return go(seq[i + 1], { path: true }); }
+  function prev() { if (busy) return Promise.resolve(); var i = idxNow(); if (i <= 0) return Promise.resolve(); pathIdx = i - 1; return go(seq[i - 1], { path: true }); }
+
+  // keys (B12): ←/→ walk the path, ↓/↑ scroll, Esc up one level, Home the whole
+  function scroller() { return layer(cur) === 2 ? l2 : layer(cur) === 1 ? topics[tIndex[cur.slice(2)]].sec : l0; }
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+    else if (e.key === 'Escape') { e.preventDefault(); up(); }
+    else if (e.key === 'Home') { e.preventDefault(); go('L0'); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      var sc = scroller();
+      if (!sc.contains(document.activeElement)) { e.preventDefault(); sc.scrollBy({ top: e.key === 'ArrowDown' ? 40 : -40 }); }
+    }
+  });
 
   // ---------- crumbs and buttons ----------
   function label(k) {
@@ -388,6 +434,27 @@
       else { var b = mk('button', '', label(k)); b.type = 'button'; b.addEventListener('click', function () { go(k); }); crumb.appendChild(b); }
     });
     bUp.disabled = bHome.disabled = cur === 'L0';
+    // the bottom bar says where the previous and next steps go (B12)
+    var i = idxNow(), last = seq.length - 1;
+    pos.textContent = i < 0 ? T.off : i === 0 || i === last ? T.home : i + ' ' + T.of + ' ' + (last - 1);
+    var ni = i < 0 ? 1 : i + 1, pi = i - 1;
+    bNext.disabled = ni > last; bPrev.disabled = pi < 0;
+    bNext.textContent = bNext.disabled ? T.next + ' →' : T.next + T.colon + (ni === last ? T.end : label(seq[ni])) + ' →';
+    bPrev.textContent = bPrev.disabled ? '← ' + T.prev : '← ' + T.prev + T.colon + label(seq[pi]);
+    // seen marks on layer 0 and layer 1 (B10)
+    topics.forEach(function (t, k) {
+      var n = nodes[k], sf = t.facts.filter(function (f) { return seen.has('F:' + f); }).length;
+      n.classList.toggle('is-seen', seen.has('T:' + t.id));
+      n.querySelector('.cv-node__seen').textContent = T.seen + ' ' + sf + ' ' + T.of + ' ' + t.facts.length;
+      n.classList.toggle('is-next', cur === 'L0' && seq[ni] === 'T:' + t.id);
+      $$('.cv-subc', t.sec).forEach(function (b) {
+        var fs = $$('sup.cite[data-fact]', document.getElementById(b.dataset.sub)).map(function (x) { return x.dataset.fact; });
+        var kk = fs.filter(function (f) { return seen.has('F:' + f); }).length;
+        b.classList.toggle('is-seen', fs.length > 0 && kk === fs.length);
+        b.querySelector('.cv-subc__c').textContent = T.subFacts(fs.length, kk);
+      });
+    });
+    $$('sup.cite[data-fact]', main).forEach(function (x) { x.classList.toggle('is-seen', seen.has('F:' + x.dataset.fact)); });
     main.dataset.cvLayer = layer(cur);
     var tid = topicOf(cur);
     if (tid) main.dataset.cvTopic = tid; else delete main.dataset.cvTopic;
@@ -412,7 +479,9 @@
   // for the screenshots and measurements (evidence), not used by the page itself
   window.cv = {
     go: go, up: up, home: function () { return go('L0'); },
-    get cur() { return cur; }, get busy() { return busy; }, frames: frames,
+    next: next, prev: prev, seq: seq,
+    get cur() { return cur; }, get busy() { return busy; }, get pathIdx() { return pathIdx; }, frames: frames,
+    seen: function () { return Array.from(seen); }, resetSeen: function () { seen = new Set(); try { localStorage.removeItem(KEY); } catch (e) {} paint(); },
     topics: topics.map(function (t) { return { id: t.id, facts: t.facts.slice() }; }), introFacts: introFacts
   };
 })();

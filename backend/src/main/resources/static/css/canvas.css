@@ -128,3 +128,21 @@
 .cv-l2 .cv-card { margin: 0; border: 1px solid var(--line); border-top: 2px solid var(--accent); overflow-wrap: anywhere; }
 .cv-l2 .cv-card__id { font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
 .cv-l2 .cv-card__back { display: none; }
+
+/* ---------------- the path and the seen marks (AC4: B10–B13) ---------------- */
+.cv-ctl .cv-prev { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.cv-ctl .cv-next { max-width: 360px; overflow: hidden; text-overflow: ellipsis; color: var(--fg-0); background: var(--accent-soft); }
+.cv-ctl .cv-next:disabled { background: var(--bg-1); }
+.cv-ctl .cv-pos { padding: 10px 14px; background: var(--bg-1); font-family: var(--font-mono); font-size: 12px; color: var(--fg-2); display: flex; align-items: center; white-space: nowrap; }
+/* layer 0: a circle opened gets an accent ring, a tick and "seen k / n"; the next circle on the path glows */
+.cv-node__seen { display: none; font-family: var(--font-mono); font-size: 10.5px; color: var(--accent); }
+.cv-node.is-seen { border: 2px solid var(--accent); }
+.cv-node.is-seen .cv-node__seen { display: block; }
+.cv-node.is-seen::after { content: "✓"; position: absolute; right: 9%; top: 9%; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; }
+.cv-node.is-next { box-shadow: 0 0 0 6px var(--accent-soft); }
+/* layer 0 and layer 1: a fact opened goes quiet and gets a tick; a sub-circle whose facts are all seen gets the accent ring */
+.cv-js sup.cite[data-fact].is-seen { background: transparent; border-color: var(--line); }
+.cv-js sup.cite[data-fact].is-seen > a { color: var(--fg-2); }
+.cv-js sup.cite[data-fact].is-seen::before { content: "✓ "; color: var(--accent); }
+.cv-subc.is-seen { border-color: var(--accent); }
