@@ -107,7 +107,7 @@
             <div class="ev-k" th:text="#{blog.ev.qual}">限定條件</div>
             <p class="ev-qual" th:text="${e.qualifiers}">限定條件全文</p>
             <div class="ev-k" th:text="#{blog.ev.url}">原始網址</div>
-            <p class="ev-url"><th:block th:each="part : ${e.urlParts}"><a th:if="${part.link}" th:href="${part.text}" th:text="${part.text}" rel="noopener" target="_blank">https://…</a><th:block th:unless="${part.link}" th:text="${part.text}"></th:block></th:block></p>
+            <p class="ev-url"><th:block th:each="part : ${e.urlParts}"><a th:if="${part.link}" th:href="${part.text}" th:text="${part.text}" rel="noopener" target="_blank">https://…</a><th:block th:if="${part.failure != null}"> · <span class="ev-dead" th:text="#{${part.failureKey}(${part.failureStatus})}">查核時網站連不上</span></th:block><th:block th:unless="${part.link}" th:text="${part.text}"></th:block></th:block></p>
             <p class="cv-card__back"><th:block th:text="#{blog.map.citedBy}">引用處</th:block><th:block th:each="n : ${card.citedBy}"> <a class="cv-back" th:href="'#fact-' + ${n}" href="#fact-1" th:text="'↩ ' + ${n}">↩ 1</a></th:block></p>
         </article>
     </section>

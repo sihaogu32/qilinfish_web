@@ -273,6 +273,11 @@ public class ArticlePackageRepository {
             }
             if (e.getQualifiers() == null || e.getQualifiers().isBlank()) missing.add("qualifiers");
             if (!e.hasUrl()) missing.add("url");
+            if (e.getFailures() != null) {
+                // source-excerpts D23: a failure names a link of the URL field, or the panel could not show it
+                List<String> links = e.getUrlParts().stream().filter(EvidenceModel.UrlPart::link).map(EvidenceModel.UrlPart::text).toList();
+                e.getFailures().keySet().forEach(u -> { if (!links.contains(u)) missing.add("URL " + u + " for its failure"); });
+            }
             if (!missing.isEmpty()) incomplete.put(id, missing);
         }
         if (!notFound.isEmpty()) {

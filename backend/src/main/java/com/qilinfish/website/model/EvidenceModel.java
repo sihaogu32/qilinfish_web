@@ -2,6 +2,8 @@ package com.qilinfish.website.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -50,6 +52,7 @@ public class EvidenceModel {
     private String note;        // optional, never shown (F2)
     private String qualifiers;  // required
     private String url;         // required: the URL field as written, at least one http(s) URL
+    private Map<String, String> failures; // optional (source-excerpts D23): a URL of the URL field -> why it could not be opened, as a code
 
     public String getId() { return id; }
     public void setId(String __id) { this.id = __id; }
@@ -75,8 +78,38 @@ public class EvidenceModel {
     public String getUrl() { return url; }
     public void setUrl(String __url) { this.url = __url; }
 
-    /** One piece of the URL field: a link (opens in a new tab) or the words around it. */
-    public record UrlPart(String text, boolean link) { }
+    public Map<String, String> getFailures() { return failures; }
+    public void setFailures(Map<String, String> __failures) { this.failures = __failures; }
+
+    /**
+     * The failure codes with their own blog.ev.fail.<code> text (source-excerpts D13, D24; the codes are in
+     * CompanyofOne design/features/source-excerpts/tickets.md, SE4). server-error-<HTTP status> is the sixth kind.
+     */
+    public static final Set<String> FAILURE_CODES = Set.of("site-gone", "page-removed", "unknown-404", "refused", "unreachable", "unknown");
+    private static final Pattern SERVER_ERROR = Pattern.compile("server-error-(\\d{3})");
+
+    /**
+     * One piece of the URL field: a link (opens in a new tab) or the words around it.
+     * failure is the failure code of a link that could not be opened, or null.
+     */
+    public record UrlPart(String text, boolean link, String failure) {
+        public UrlPart(String __text, boolean __link) { this(__text, __link, null); }
+
+        /** The i18n key of the failure text. A code the site does not know reads as blog.ev.fail.unknown (Cannot tell). */
+        public String getFailureKey() {
+            if (failure == null) return null;
+            if (FAILURE_CODES.contains(failure)) return "blog.ev.fail." + failure;
+            if (SERVER_ERROR.matcher(failure).matches()) return "blog.ev.fail.server-error";
+            return "blog.ev.fail.unknown";
+        }
+
+        /** The HTTP status that goes into the server-error text ({0}); null for the other codes. */
+        public String getFailureStatus() {
+            if (failure == null) return null;
+            Matcher m = SERVER_ERROR.matcher(failure);
+            return m.matches() ? m.group(1) : null;
+        }
+    }
 
     private static final Pattern URL = Pattern.compile("https?://[^\\s<>\"（）()，。；、]+");
 
@@ -91,7 +124,7 @@ public class EvidenceModel {
             // a sentence's full stop or comma right after a URL is not part of it
             while (!link.isEmpty() && ".,;:".indexOf(link.charAt(link.length() - 1)) >= 0) link = link.substring(0, link.length() - 1);
             if (m.start() > at) out.add(new UrlPart(url.substring(at, m.start()), false));
-            out.add(new UrlPart(link, true));
+            out.add(new UrlPart(link, true, failures == null ? null : failures.get(link)));
             at = m.start() + link.length();
         }
         if (at < url.length()) out.add(new UrlPart(url.substring(at), false));
