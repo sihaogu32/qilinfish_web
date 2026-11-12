@@ -710,6 +710,28 @@
    * One panel at a time; the same mark again closes it; Enter and Space work on a focused [n] (D7).
    * Without JavaScript the [n] links keep going to the reference list (B13).
    */
+  /**
+   * sentence-markers D5, D7: a sentence mark (data-q="E25-S9 E34-S40") cites sentences, not whole pieces of evidence.
+   * Returns { E25: [9], E34: [40] }, or null for a mark without data-q (then the panel shows every line, as before).
+   */
+  function citedSentences(__mark) {
+    if (!__mark.hasAttribute('data-q')) return null;
+    var out = {};
+    __mark.getAttribute('data-q').trim().split(/\s+/).forEach(function (q) {
+      var m = /^(E\d+)-S(\d+)$/.exec(q);
+      if (m) (out[m[1]] = out[m[1]] || []).push(+m[2]);
+    });
+    return out;
+  }
+
+  /** A quote line's data-s ("S9" or "S39–S41") is cited when a cited number is that sentence or inside the range (D7). */
+  function lineCited(__s, __nums) {
+    var m = /^S(\d+)(?:\s*[–-]\s*S?(\d+))?$/.exec((__s || '').trim());
+    if (!m) return false;
+    var lo = +m[1], hi = m[2] ? +m[2] : lo;
+    return __nums.some(function (n) { return n >= lo && n <= hi; });
+  }
+
   function initEvidenceMarks() {
     document.querySelectorAll('[data-ev-marks]').forEach(function (box, k) {
       var store = {};
@@ -754,8 +776,16 @@
           panel.id = panelId;
           panel.setAttribute('role', 'region');
           panel.setAttribute('aria-label', box.getAttribute('data-ev-marks') || '');
+          var cited = citedSentences(__mark);
           __mark.getAttribute('data-e').trim().split(/\s+/).forEach(function (id) {
-            if (store[id]) panel.appendChild(store[id].content.cloneNode(true));
+            if (!store[id]) return;
+            var piece = store[id].content.cloneNode(true);
+            if (cited) {
+              piece.querySelectorAll('.ev-q p[data-s]').forEach(function (p) {
+                if (!lineCited(p.getAttribute('data-s'), cited[id] || [])) p.remove();
+              });
+            }
+            panel.appendChild(piece);
           });
           place(__mark, panel);
           setLinks(__mark, true);

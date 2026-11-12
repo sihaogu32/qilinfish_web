@@ -124,6 +124,33 @@ class ArticlePackageRepositoryTest {
     }
 
     @Test
+    void evidenceWithSentenceIdsNeedsNoQualifiers() throws IOException {
+        // sentence-markers D7, D9: program-cut evidence, lines carry s ("S9", "S39–S41"), no qualifiers field
+        Files.writeString(dir.resolve("test-zh-solo/evidence.json"), "{\"evidence\":[{\"id\":\"E1\",\"publisher\":\"example.com\","
+            + "\"title\":\"測試報告 2026\",\"date\":\"2026-11-02\",\"quote\":[{\"s\":\"S9\",\"text\":\"One.\",\"translation\":false},"
+            + "{\"s\":\"S39–S41\",\"text\":\"Two. Three. Four.\",\"translation\":false}],\"note\":null,\"url\":\"https://example.com/a\"}]}",
+            StandardCharsets.UTF_8);
+        EvidenceModel e = new ArticlePackageRepository(dir.toString()).findBySlug("test-zh-solo").orElseThrow().getEvidence().get("E1");
+        assertThat(e.getQualifiers()).isNull();
+        assertThat(e.hasQualifiers()).isFalse();
+        assertThat(e.hasSentenceIds()).isTrue();
+        assertThat(e.getQuote()).extracting(EvidenceModel.Line::getS).containsExactly("S9", "S39–S41");
+        // "qualifiers": null is accepted the same way as no key
+        evidence("test-zh-solo", "\"note\":null,", "\"note\":null,\"qualifiers\":null,");
+        assertThat(new ArticlePackageRepository(dir.toString()).findBySlug("test-zh-solo").orElseThrow().getEvidence().get("E1").hasQualifiers()).isFalse();
+    }
+
+    @Test
+    void evidenceWithoutSentenceIdsStillNeedsQualifiers() throws IOException {
+        // an old-format package (no s on any line) keeps the qualifiers rule, field left out or blank
+        evidence("test-zh-solo", ",\"qualifiers\":\"測試用的限定條件：只代表測試資料。\"", "");
+        fails("test-zh-solo: evidence E1 in evidence.json has no qualifiers");
+        EvidenceModel en = new ArticlePackageRepository(FIXTURES.toString()).findBySlug("test-en-image").orElseThrow().getEvidence().get("E1");
+        assertThat(en.hasSentenceIds()).isFalse();
+        assertThat(en.getQuote()).extracting(EvidenceModel.Line::getS).containsOnlyNulls();
+    }
+
+    @Test
     void badEvidenceJson() throws IOException {
         Files.writeString(dir.resolve("test-zh-solo/evidence.json"), "{ \"evidence\": [", StandardCharsets.UTF_8);
         fails("test-zh-solo: evidence.json is not valid");

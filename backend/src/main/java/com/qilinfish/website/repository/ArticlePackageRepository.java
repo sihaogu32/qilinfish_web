@@ -271,7 +271,8 @@ public class ArticlePackageRepository {
             if (e.getQuote() == null || e.getQuote().stream().noneMatch(l -> l != null && l.getText() != null && !l.getText().isBlank())) {
                 missing.add("quote");
             }
-            if (e.getQualifiers() == null || e.getQualifiers().isBlank()) missing.add("qualifiers");
+            // sentence-markers D9: evidence with sentence ids on its quote lines has no qualifiers
+            if (!e.hasSentenceIds() && !e.hasQualifiers()) missing.add("qualifiers");
             if (!e.hasUrl()) missing.add("url");
             if (e.getFailures() != null) {
                 // source-excerpts D23: a failure names a link of the URL field, or the panel could not show it

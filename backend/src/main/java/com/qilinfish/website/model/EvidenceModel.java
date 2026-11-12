@@ -28,6 +28,10 @@ public class EvidenceModel {
 
         private String text;
         private boolean translation;
+        private String s;   // sentence-markers D7: the line's sentence ids, "S9" or "S39–S41"; null in older packages
+
+        public String getS() { return s; }
+        public void setS(String __s) { this.s = __s; }
 
         public String getText() { return text; }
         public void setText(String __text) { this.text = __text; }
@@ -50,7 +54,7 @@ public class EvidenceModel {
     private String date;        // as written, not always yyyy-MM-dd
     private List<Line> quote;   // required: at least one line
     private String note;        // optional, never shown (F2)
-    private String qualifiers;  // required
+    private String qualifiers;  // required, except in evidence whose quote lines carry sentence ids (sentence-markers D9)
     private String url;         // required: the URL field as written, at least one http(s) URL
     private Map<String, String> failures; // optional (source-excerpts D23): a URL of the URL field -> why it could not be opened, as a code
 
@@ -130,6 +134,12 @@ public class EvidenceModel {
         if (at < url.length()) out.add(new UrlPart(url.substring(at), false));
         return out;
     }
+
+    /** Quote lines carry sentence ids (s): evidence whose quotes the program cut (sentence-markers D9). */
+    public boolean hasSentenceIds() { return quote != null && quote.stream().anyMatch(l -> l != null && l.getS() != null); }
+
+    /** The 限定條件 row shows only when there is something in it (sentence-markers D9). */
+    public boolean hasQualifiers() { return qualifiers != null && !qualifiers.isBlank(); }
 
     /** Has at least one http(s) URL (a required field, tickets.md). */
     public boolean hasUrl() { return url != null && URL.matcher(url).find(); }

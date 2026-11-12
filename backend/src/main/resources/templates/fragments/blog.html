@@ -15,9 +15,9 @@
 <template th:each="e : ${list}" th:attr="data-ev-src=${e.id}"><section class="ev-item">
     <div class="ev-item__src"><b th:if="${e.publisher != null}" th:text="${e.publisher}">Ipsos</b><span th:if="${e.title != null}" th:text="${e.title}">Ipsos AI Monitor 2025</span><time th:if="${e.date != null}" th:text="${e.date}">2025-06-06</time></div>
     <div class="ev-k" th:text="#{blog.ev.quote}">原文引句</div>
-    <div class="ev-q"><p th:each="l : ${e.quote}" th:class="${l.translation} ? 'ev-tr' : 'ev-line'" th:text="${l.shown}">"Seventy-nine percent agree …"</p></div>
-    <div class="ev-k" th:text="#{blog.ev.qual}">限定條件</div>
-    <p class="ev-qual" th:text="${e.qualifiers}">限定條件全文</p>
+    <div class="ev-q"><p th:each="l : ${e.quote}" th:class="${l.translation} ? 'ev-tr' : 'ev-line'" th:attr="data-s=${l.s}" th:text="${l.shown}">"Seventy-nine percent agree …"</p></div>
+    <div class="ev-k" th:if="${e.hasQualifiers()}" th:text="#{blog.ev.qual}">限定條件</div>
+    <p class="ev-qual" th:if="${e.hasQualifiers()}" th:text="${e.qualifiers}">限定條件全文</p>
     <div class="ev-k" th:text="#{blog.ev.url}">原始網址</div>
     <p class="ev-url"><th:block th:each="part : ${e.urlParts}"><a th:if="${part.link}" th:href="${part.text}" th:text="${part.text}" rel="noopener" target="_blank">https://…</a><th:block th:if="${part.failure != null}"> · <span class="ev-dead" th:text="#{${part.failureKey}(${part.failureStatus})}">查核時網站連不上</span></th:block><th:block th:unless="${part.link}" th:text="${part.text}"></th:block></th:block></p>
 </section></template>
