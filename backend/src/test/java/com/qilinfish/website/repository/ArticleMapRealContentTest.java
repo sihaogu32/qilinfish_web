@@ -35,7 +35,7 @@ class ArticleMapRealContentTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"solo-trust", "ai-handover", "shadow-ai", "shadow-ai-en"})
+    @ValueSource(strings = {"58896b5f", "09df222c", "45eae31e", "51193b5b"})
     void structureMatchesTheArticlePackage(String __slug) throws Exception {
         ArticleMapModel map = repo.findMap(__slug).orElseThrow();
         Path pkg = CONTENT.resolve(__slug);

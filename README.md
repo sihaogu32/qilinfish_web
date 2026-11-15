@@ -42,7 +42,7 @@ backend/
 │   │   ├── ResourcesController.java
 │   │   ├── SurveyController.java                   # 查核問卷 /survey/verify；舊網址 GET /survey 301 過去（帶整段 query），POST /survey 照收
 │   │   ├── SurveyContentController.java            # 文章 app 問卷 /survey/content，答案存 survey_content 表
-│   │   └── BlogController.java                     # /blog、/blog/{slug}；清單從文章包產生；/en/blog/shadow-ai 301 到 shadow-ai-en
+│   │   └── BlogController.java                     # /blog、/blog/{slug}；清單從文章包產生；{slug} 是 8 碼文章代號
 │   ├── model/                                      # 純資料 Model
 │   │   ├── ScenarioModel.java                      # 產品頁情境卡
 │   │   ├── CaseModel.java
@@ -117,7 +117,7 @@ content/articles/<slug>/
 一行一對，`#` 開頭是註解：
 
 ```
-solo-trust = solo-trust-en
+45eae31e = 51193b5b
 ```
 
 - 有配對：文章頁的語言切換鍵互相指向對方，`<head>` 輸出兩語的 hreflang（完整網址）。

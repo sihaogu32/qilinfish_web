@@ -12,6 +12,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -136,12 +137,14 @@ class BlogControllerTest {
     }
 
     @Test
-    void oldEnglishShadowAiUrlMovedForGood() throws Exception {
-        HttpResponse<Void> r = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build().send(
-            HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/en/blog/shadow-ai")).GET().build(),
-            HttpResponse.BodyHandlers.discarding());
-        assertThat(r.statusCode()).isEqualTo(301);
-        assertThat(r.headers().firstValue("Location")).hasValueSatisfying(l -> assertThat(l).endsWith("/en/blog/shadow-ai-en"));
+    void oldEnglishShadowAiUrlIsGone() throws Exception {
+        // article-id D2: old names became article ids with no redirect, so the old English URL is a 404, not a 301
+        for (String path : List.of("/en/blog/shadow-ai", "/en/blog/shadow-ai/map")) {
+            HttpResponse<Void> r = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build().send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).GET().build(),
+                HttpResponse.BodyHandlers.discarding());
+            assertThat(r.statusCode()).as(path).isEqualTo(404);
+        }
     }
 
     @Test

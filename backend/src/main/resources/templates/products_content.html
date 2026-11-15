@@ -13,7 +13,7 @@
     <section class="sv-section pc-open">
         <div class="sv-eb" th:text="#{pc.eyebrow}">PRODUCT // every fact, with its limits</div>
         <h1 class="sc-title" th:text="#{pc.title}">每個事實都附原文，也附上它的限度</h1>
-        <!--/* article-evidence B14–B15: a real paragraph from an article package (Chinese solo-trust, English ai-handover,
+        <!--/* article-evidence B14–B15: a real paragraph from an article package (Chinese 58896b5f, English 09df222c,
                application.yml qilinfish.demo); its [n] open the same panel as the article page (D5, D7), one at a time.
                Without JavaScript the [n] go to the article's reference list (F7). */-->
         <div class="pc-demo-wrap" th:if="${vb.demoHtml != null}" th:attr="data-ev-marks=#{blog.ev.panel}">
@@ -49,7 +49,7 @@
         <div class="sv-eb" th:text="#{pc.cases.eyebrow}">CASES // made this way</div>
         <h2 class="pd-h2" th:text="#{pc.cases.title}">實際案例</h2>
         <div class="bl-list">
-            <a class="bl-card" th:each="c : ${vb.cases}" th:href="${lp + '/blog/' + c.slug}" href="/blog/solo-trust">
+            <a class="bl-card" th:each="c : ${vb.cases}" th:href="${lp + '/blog/' + c.slug}" href="/blog/58896b5f">
                 <div class="bl-card__img"><div th:replace="~{fragments/blog :: cardCover(${c.coverUrl})}"></div></div>
                 <div class="bl-card__tx">
                     <time class="bl-date" th:datetime="${c.date}" th:text="${c.date}">2026-10-28</time>

@@ -10,7 +10,7 @@
         <div class="sv-eb" th:text="#{blog.subtitle}">NOTES // what we have been reading</div>
         <h1 class="pd-h2" th:text="#{blog.title}">文章</h1>
         <div class="bl-list">
-            <a class="bl-card" th:each="c : ${vb.cards}" th:href="${lp + '/blog/' + c.slug}" href="/blog/shadow-ai">
+            <a class="bl-card" th:each="c : ${vb.cards}" th:href="${lp + '/blog/' + c.slug}" href="/blog/45eae31e">
                 <div class="bl-card__img"><div th:replace="~{fragments/blog :: cardCover(${c.coverUrl})}"></div></div>
                 <div class="bl-card__tx">
                     <time class="bl-date" th:datetime="${c.date}" th:text="${c.date}">2026-10-26</time>

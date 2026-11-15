@@ -14,11 +14,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.View;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -28,12 +26,6 @@ import java.util.Optional;
  */
 @Controller
 public class BlogController {
-
-    /**
-     * English URLs that moved for good (301), old slug -> new slug. One slug is one article (SP6):
-     * shadow-ai used to answer in both languages; the English article is now shadow-ai-en.
-     */
-    private static final Map<String, String> EN_MOVED = Map.of("shadow-ai", "shadow-ai-en");
 
     private final ArticlePackageRepository articles;
     private final ArticlePairRepository pairs;
@@ -55,10 +47,6 @@ public class BlogController {
     @GetMapping("/blog/{slug}")
     public String renderPost(@PathVariable("slug") String __slug, HttpServletRequest __request, Model __model) {
         BlogViewBinder vb = buildBlogBinder(__request);
-        if (vb.isEn() && EN_MOVED.containsKey(__slug)) {
-            __request.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.MOVED_PERMANENTLY);
-            return "redirect:" + LangPathFilter.EN_PREFIX + "/blog/" + EN_MOVED.get(__slug);
-        }
         ArticlePackageModel article = articles.findBySlug(__slug)
             .filter(a -> a.isEn() == vb.isEn())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -76,10 +64,6 @@ public class BlogController {
     @GetMapping("/blog/{slug}/map")
     public String renderMap(@PathVariable("slug") String __slug, HttpServletRequest __request, Model __model) {
         BlogViewBinder vb = buildBlogBinder(__request);
-        if (vb.isEn() && EN_MOVED.containsKey(__slug)) {
-            __request.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.MOVED_PERMANENTLY);
-            return "redirect:" + LangPathFilter.EN_PREFIX + "/blog/" + EN_MOVED.get(__slug) + "/map";
-        }
         ArticlePackageModel article = articles.findBySlug(__slug)
             .filter(a -> a.isEn() == vb.isEn())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

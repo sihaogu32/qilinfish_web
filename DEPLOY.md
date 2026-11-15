@@ -106,7 +106,7 @@ docker compose logs -f cloudflared
 所以上線文章不用重建 image。
 
 1. **匯入文章包**：在 CompanyofOne 匯出，文章包會直接寫進這個 repo 的 `content/articles/<slug>/`（整包覆蓋）。
-   要配成中英對應文章，就在 `content/article-pairs.txt` 加一行，例如 `solo-trust = solo-trust-en`。
+   要配成中英對應文章，就在 `content/article-pairs.txt` 加一行，例如 `45eae31e = 51193b5b`（兩邊都是文章代號）。
 2. **本機確認**：`backend/` 下啟動網站，看 `/blog`、`/en/blog` 和文章頁；文章包或配對有錯，網站會拒絕啟動並指出哪一篇、哪裡錯。
 3. **提交**：看過 `git diff` 後提交、push。
 4. **伺服器**：

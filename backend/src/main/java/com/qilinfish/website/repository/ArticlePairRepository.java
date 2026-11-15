@@ -16,7 +16,7 @@ import java.util.Optional;
 /**
  * Counterparts: a Chinese and an English article on the same topic (not translations of each other).
  * The site decides the pairs; they live in article-pairs.txt next to the articles folder (content/article-pairs.txt),
- * one pair per line, e.g. "solo-trust = solo-trust-en". Blank lines and lines starting with # are ignored.
+ * one pair per line, e.g. "45eae31e = 51193b5b" (article ids). Blank lines and lines starting with # are ignored.
  * No file means no pairs.
  *
  * Fail fast: a pair naming a missing article, two articles in the same language, or an article in more than one pair

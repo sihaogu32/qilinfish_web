@@ -10,7 +10,7 @@ never edited by hand: when the site changes, start the site and run this again.
 How it works
 - Loads every top-level page in both languages, then follows same-site page links (articles).
 - Each page is kept as a full HTML document and shown in one iframe (srcdoc), so the
-  page's own CSS and JS run as on the site. The address is a hash: preview.html#/blog/solo-trust
+  page's own CSS and JS run as on the site. The address is a hash: preview.html#/blog/58896b5f
 - CSS, JS and media are not copied: links point at the real files in this repo
   (backend/src/main/resources/static/..., content/articles/<slug>/media/...),
   so preview.html must stay at the repo root.
