@@ -1,2 +1,2 @@
-shadow-ai = shadow-ai-en
-solo-trust = ai-handover
+45eae31e = 51193b5b
+58896b5f = 09df222c
