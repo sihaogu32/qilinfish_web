@@ -967,6 +967,11 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
     linear-gradient(90deg, rgba(10,10,12,0.9) 0%, rgba(10,10,12,0.5) 45%, rgba(10,10,12,0.05) 100%),
     linear-gradient(0deg, var(--bg-0) 0%, transparent 40%);
 }
+/* 頁首沒有圖或影片（不做素材）時不留全螢幕高的空區塊（media-optional MO14） */
+.ab-hero:not(:has(.ab-hero__video)) {
+  min-height: 0;
+  padding-top: clamp(56px, 10vh, 112px);
+}
 .ab-hero__inner {
   position: relative; z-index: 2;
   width: 100%; max-width: 1200px;
