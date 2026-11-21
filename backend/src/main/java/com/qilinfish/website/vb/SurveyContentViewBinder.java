@@ -37,7 +37,7 @@ public class SurveyContentViewBinder {
     private List<Choice> formats;
     private List<Choice> blindOptions;
     private List<Choice> revealBuy;
-    private List<Choice> revealRenew;
+    private List<Choice> revealByoAi;
     private List<Choice> trial;
 
     public SurveyContentViewBinder() { }
@@ -75,8 +75,8 @@ public class SurveyContentViewBinder {
     public List<Choice> getRevealBuy() { return revealBuy; }
     public void setRevealBuy(List<Choice> __revealBuy) { this.revealBuy = __revealBuy; }
 
-    public List<Choice> getRevealRenew() { return revealRenew; }
-    public void setRevealRenew(List<Choice> __revealRenew) { this.revealRenew = __revealRenew; }
+    public List<Choice> getRevealByoAi() { return revealByoAi; }
+    public void setRevealByoAi(List<Choice> __revealByoAi) { this.revealByoAi = __revealByoAi; }
 
     public List<Choice> getTrial() { return trial; }
     public void setTrial(List<Choice> __trial) { this.trial = __trial; }

@@ -16,8 +16,6 @@
                     <span class="bl-ai" th:if="${c.aiImage}" th:text="#{pe.ai}">示意畫面 · AI 生成</span></span>
                 <span class="pd-scene__tx">
                     <b th:text="${c.title}">AI 說「做完了」</b>
-                    <span class="pe-card__text" th:text="${c.text}">交出去之前，找出錯在哪裡</span>
-                    <span class="pe-card__for"><span class="k" th:text="#{pe.for}">給誰</span><th:block th:text="${c.forWhom}">律師、工程師、稽核</th:block></span>
                     <span class="pd-scene__go"><th:block th:text="#{pe.go}">看這個產品</th:block> <span class="arr">→</span></span>
                 </span>
             </a>

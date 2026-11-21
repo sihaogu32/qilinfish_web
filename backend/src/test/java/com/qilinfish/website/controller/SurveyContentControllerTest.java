@@ -44,11 +44,12 @@ class SurveyContentControllerTest {
                 "data-q=\"role\"", "data-q=\"teamSize\"", "data-q=\"monthlyPieces\"", "data-q=\"lastPiece\"",
                 "data-q=\"howChecked\"", "data-q=\"checkHours\"", "data-q=\"afterDelivery\"", "data-q=\"afterDeliveryCost\"",
                 "data-q=\"tools\"", "data-q=\"toolCount\"", "data-q=\"moveHours\"", "data-q=\"formats\"",
-                "data-q=\"blind\"", "data-q=\"revealBuy\"", "data-q=\"revealRenew\"",
+                "data-q=\"blind\"", "data-q=\"revealBuy\"", "data-q=\"revealByoAi\"",
                 "data-q=\"name\"", "data-q=\"contact\"", "data-q=\"trial\"",
                 // choice values are the Chinese option text on both pages
-                "value=\"研究型創作者（部落格、電子報、YouTube…）\"", "value=\"有人指出錯誤\"", "value=\"看當時的更新內容\"",
-                "US$150", "US$30");
+                "value=\"研究型創作者（部落格、電子報、YouTube…）\"", "value=\"有人指出錯誤\"", "value=\"要另外準備，但可以接受\"", "value=\"會訂閱\"",
+                "US$5");
+            assertThat(page).as(path).doesNotContain("US$150", "US$30", "買斷", "維護合約", "Maintenance Agreement");
         }
         // one <head> each: the page with a description (fragments/head.html) and an old page (layout :: head)
         assertThat(get("/survey/content").body()).containsOnlyOnce("<head>");
@@ -67,17 +68,33 @@ class SurveyContentControllerTest {
         HttpResponse<String> r = post("/survey/content", zh);
         assertThat(r.body()).contains("qf-form-status ok");
         assertThat(lastRow()).containsExactly("zh", "研究型創作者（部落格、電子報、YouTube…）", "Claude、Perplexity、其他：Notion AI",
-            "電子報、短影音、影片腳本", "US$120", "會考慮", "看當時的更新內容", "有人指出錯誤", "要重做一份", "1.5", "0", "中文填答");
+            "電子報、短影音、影片腳本", "US$12", "會考慮", "要另外準備，但可以接受", "有人指出錯誤", "要重做一份", "1.5", "0", "中文填答");
 
         Map<String, Object> en = fullAnswers();
         en.put("name", "English answer");
         r = post("/en/survey/content", en);
         assertThat(r.body()).contains("qf-form-status ok");
         assertThat(lastRow()).containsExactly("en", "研究型創作者（部落格、電子報、YouTube…）", "Claude、Perplexity、其他：Notion AI",
-            "電子報、短影音、影片腳本", "US$120", "會考慮", "看當時的更新內容", "有人指出錯誤", "要重做一份", "1.5", "0", "English answer");
+            "電子報、短影音、影片腳本", "US$12", "會考慮", "要另外準備，但可以接受", "有人指出錯誤", "要重做一份", "1.5", "0", "English answer");
 
         assertThat(SurveyControllerTest.count("survey_content")).isEqualTo(before + 2);
         assertThat(SurveyControllerTest.count("survey")).isEqualTo(survey);
+    }
+
+    @Test
+    void aTableFromBeforeTheSubscriptionGetsItsRenewColumnRenamed() throws Exception {
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + SurveyControllerTest.DB);
+             Statement st = c.createStatement()) {
+            st.execute("DROP TABLE IF EXISTS survey_content");
+            st.execute("CREATE TABLE survey_content (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL,"
+                + " lang TEXT, role TEXT, team_size TEXT, monthly_pieces TEXT, last_piece TEXT, how_checked TEXT,"
+                + " check_hours TEXT, after_delivery TEXT, after_delivery_cost TEXT, tools TEXT, tool_count TEXT,"
+                + " move_hours TEXT, formats TEXT, blind_price TEXT, reveal_buy TEXT, reveal_renew TEXT,"
+                + " name TEXT, contact TEXT, trial TEXT, blind_locked INTEGER NOT NULL DEFAULT 0)");
+        }
+        HttpResponse<String> r = post("/survey/content", requiredOnly());
+        assertThat(r.body()).contains("qf-form-status ok");
+        assertThat(lastColumn("reveal_byo_ai")).isEqualTo("已經有 API key 或本機模型");
     }
 
     @Test
@@ -92,7 +109,7 @@ class SurveyContentControllerTest {
     void eachMissingRequiredAnswerIsPointedOut() throws Exception {
         String[][] cases = {
             { "role", "role" }, { "teamSize", "teamSize" }, { "monthlyPieces", "monthlyPieces" },
-            { "blindUsd", "blind" }, { "revealBuy", "revealBuy" }, { "revealRenew", "revealRenew" },
+            { "blindUsd", "blind" }, { "revealBuy", "revealBuy" }, { "revealByoAi", "revealByoAi" },
             { "name", "name" }, { "contact", "contact" } };
         for (String[] c : cases) {
             long before = SurveyControllerTest.count("survey_content");
@@ -182,9 +199,9 @@ class SurveyContentControllerTest {
         f.put("role", "行銷／內容工作室");
         f.put("teamSize", "1 人");
         f.put("monthlyPieces", "4–10");
-        f.put("blindUsd", "80");
-        f.put("revealBuy", "會買");
-        f.put("revealRenew", "會");
+        f.put("blindUsd", "8");
+        f.put("revealBuy", "會訂閱");
+        f.put("revealByoAi", "已經有 API key 或本機模型");
         f.put("name", "測試");
         f.put("contact", "test@example.com");
         return f;
@@ -205,16 +222,16 @@ class SurveyContentControllerTest {
         f.put("toolCount", "3–4");
         f.put("moveHours", "2");
         f.put("formats", List.of("電子報", "短影音、影片腳本"));
-        f.put("blindUsd", "120");
+        f.put("blindUsd", "12");
         f.put("revealBuy", "會考慮");
-        f.put("revealRenew", "看當時的更新內容");
+        f.put("revealByoAi", "要另外準備，但可以接受");
         f.put("contact", "+886 912 345 678");
         f.put("trial", "願意");
         return f;
     }
 
     List<String> lastRow() throws Exception {
-        return row("SELECT lang, role, tools, formats, blind_price, reveal_buy, reveal_renew, after_delivery,"
+        return row("SELECT lang, role, tools, formats, blind_price, reveal_buy, reveal_byo_ai, after_delivery,"
             + " after_delivery_cost, check_hours, blind_locked, name FROM survey_content ORDER BY id DESC LIMIT 1");
     }
 

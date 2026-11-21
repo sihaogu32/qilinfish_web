@@ -1127,9 +1127,6 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
 .pe-card .pd-scene__img { position: relative; }
 .pe-card .pd-scene__img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1s ease; }
 .pe-card:hover .pd-scene__img img { transform: scale(1.04); }
-.pe-card__text { font-size: 15px; color: var(--fg-0); line-height: 1.6; }
-.pe-card__for { display: grid; gap: 2px; font-size: 13.5px; line-height: 1.65; color: var(--fg-1); }
-.pe-card__for .k { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-2); }
 
 .pd-stage {
   display: grid; justify-items: start; gap: 22px;

@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.Statement;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -68,14 +69,14 @@ public class SurveyRepository {
       + " role TEXT, team_size TEXT, monthly_pieces TEXT,"
       + " last_piece TEXT, how_checked TEXT, check_hours TEXT, after_delivery TEXT, after_delivery_cost TEXT,"
       + " tools TEXT, tool_count TEXT, move_hours TEXT, formats TEXT,"
-      + " blind_price TEXT, reveal_buy TEXT, reveal_renew TEXT,"
+      + " blind_price TEXT, reveal_buy TEXT, reveal_byo_ai TEXT,"
       + " name TEXT, contact TEXT, trial TEXT,"
       + " blind_locked INTEGER NOT NULL DEFAULT 0)";
 
     private static final String INSERT_CONTENT =
         "INSERT INTO survey_content (created_at, lang, role, team_size, monthly_pieces,"
       + " last_piece, how_checked, check_hours, after_delivery, after_delivery_cost,"
-      + " tools, tool_count, move_hours, formats, blind_price, reveal_buy, reveal_renew,"
+      + " tools, tool_count, move_hours, formats, blind_price, reveal_buy, reveal_byo_ai,"
       + " name, contact, trial, blind_locked)"
       + " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 
@@ -154,6 +155,7 @@ public class SurveyRepository {
             try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbPath)) {
                 try (Statement st = conn.createStatement()) {
                     st.execute(CREATE_CONTENT_TABLE);
+                    renameByoAiColumn(st);
                 }
                 // List.of(...).contains(null) throws, so a blank answer is checked first
                 String after = __form.getAfterDelivery();
@@ -177,7 +179,7 @@ public class SurveyRepository {
                     ps.setString(i++, joinChoices(__form.getFormats(), __form.getFormatsOther()));
                     ps.setString(i++, blindLabel(__form.getBlindOption(), __form.getBlindUsd()));
                     ps.setString(i++, trim(__form.getRevealBuy()));
-                    ps.setString(i++, trim(__form.getRevealRenew()));
+                    ps.setString(i++, trim(__form.getRevealByoAi()));
                     ps.setString(i++, trim(__form.getName()));
                     ps.setString(i++, trim(__form.getContact()));
                     ps.setString(i++, trim(__form.getTrial()));
@@ -190,6 +192,22 @@ public class SurveyRepository {
         } catch (Exception ex) {
             log.error("Failed to save content survey to {}", dbPath, ex);
             return false;
+        }
+    }
+
+    /**
+     * A table created before the switch to a subscription still has reveal_renew (the old "renew the
+     * Maintenance Agreement?" question). No answers were collected under it, so it is renamed in place.
+     */
+    private void renameByoAiColumn(Statement __st) throws Exception {
+        boolean hasOld = false;
+        try (ResultSet rs = __st.executeQuery("PRAGMA table_info(survey_content)")) {
+            while (rs.next()) {
+                if ("reveal_renew".equals(rs.getString("name"))) hasOld = true;
+            }
+        }
+        if (hasOld) {
+            __st.execute("ALTER TABLE survey_content RENAME COLUMN reveal_renew TO reveal_byo_ai");
         }
     }
 

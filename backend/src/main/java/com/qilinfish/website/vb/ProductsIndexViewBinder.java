@@ -8,20 +8,16 @@ import java.util.List;
  */
 public class ProductsIndexViewBinder {
 
-    /** One product card: the whole card links to the product page. */
+    /** One product card: picture, title and "see this product"; the whole card links to the product page. */
     public static class Card {
         private final String title;
-        private final String text;
-        private final String forWhom;
         private final String image;        // under /media/
         private final String imageAlt;
         private final boolean aiImage;     // true: the picture is AI-generated and says so; the placeholder does not (D56)
         private final String path;         // site path without the language prefix, e.g. /products/verify
 
-        public Card(String __title, String __text, String __forWhom, String __image, String __imageAlt, boolean __aiImage, String __path) {
+        public Card(String __title, String __image, String __imageAlt, boolean __aiImage, String __path) {
             this.title = __title;
-            this.text = __text;
-            this.forWhom = __forWhom;
             this.image = __image;
             this.imageAlt = __imageAlt;
             this.aiImage = __aiImage;
@@ -29,8 +25,6 @@ public class ProductsIndexViewBinder {
         }
 
         public String getTitle() { return title; }
-        public String getText() { return text; }
-        public String getForWhom() { return forWhom; }
         public String getImage() { return image; }
         public String getImageAlt() { return imageAlt; }
         public boolean isAiImage() { return aiImage; }

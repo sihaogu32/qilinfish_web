@@ -128,9 +128,9 @@
         <div class="qf-survey__part" id="sc-p4" th:text="#{sc.part.4}">// 04 · 付費</div>
 
         <div class="qf-field" data-q="blind" data-required data-blind th:classappend="${#fields.hasErrors('blindUsd')} ? 'is-invalid' : ''">
-            <div class="qf-field__q"><th:block th:text="#{sc.q.blind}">這樣的工具，一次買斷您願意付多少？</th:block><span class="qf-field__req" th:text="#{sc.req}">必填</span></div>
+            <div class="qf-field__q"><th:block th:text="#{sc.q.blind}">這樣的工具，每月您願意付多少？</th:block><span class="qf-field__req" th:text="#{sc.req}">必填</span></div>
             <div class="qf-inline">
-                <span class="qf-inline__group">US$ <input id="sc-blind" type="text" inputmode="decimal" maxlength="24" th:aria-label="#{sc.aria.blind}" data-amount th:field="*{blindUsd}"></span>
+                <span class="qf-inline__group">US$ <input id="sc-blind" type="text" inputmode="decimal" maxlength="24" th:aria-label="#{sc.aria.blind}" data-amount th:field="*{blindUsd}"><span class="sc-unit" th:text="#{sc.unit.month}">／月</span></span>
             </div>
             <div class="qf-choices">
                 <label class="qf-choice" th:each="c : ${vb.blindOptions}"><input type="radio" th:field="*{blindOption}" th:value="${c.value}"><th:block th:text="${c.label}">不會付費</th:block></label>
@@ -145,17 +145,17 @@
 
         <div data-reveal-block>
             <div class="qf-field" data-q="revealBuy" data-required th:classappend="${#fields.hasErrors('revealBuy')} ? 'is-invalid' : ''">
-                <div class="qf-field__q"><th:block th:text="#{sc.q.buy}">實際定價是買斷 US$150，含 3 個月維護合約，之後每 3 個月 US$30。</th:block><span class="qf-field__req" th:text="#{sc.req}">必填</span></div>
+                <div class="qf-field__q"><th:block th:text="#{sc.q.buy}">實際定價是訂閱制，每月 US$5 起，依功能分級。AI 由您自備，可以用雲端（自己的 API key）或本機模型，AI 的費用不含在月費裡。</th:block><span class="qf-field__req" th:text="#{sc.req}">必填</span></div>
                 <div class="qf-choices">
-                    <label class="qf-choice" th:each="c : ${vb.revealBuy}"><input type="radio" th:field="*{revealBuy}" th:value="${c.value}"><th:block th:text="${c.label}">會買</th:block></label>
+                    <label class="qf-choice" th:each="c : ${vb.revealBuy}"><input type="radio" th:field="*{revealBuy}" th:value="${c.value}"><th:block th:text="${c.label}">會訂閱</th:block></label>
                 </div>
                 <div class="qf-field__err" th:text="#{sc.err.pick}">> 請選一項。</div>
             </div>
 
-            <div class="qf-field" data-q="revealRenew" data-required th:classappend="${#fields.hasErrors('revealRenew')} ? 'is-invalid' : ''">
-                <div class="qf-field__q"><th:block th:text="#{sc.q.renew}">維護合約到期，您會續嗎？</th:block><span class="qf-field__req" th:text="#{sc.req}">必填</span></div>
+            <div class="qf-field" data-q="revealByoAi" data-required th:classappend="${#fields.hasErrors('revealByoAi')} ? 'is-invalid' : ''">
+                <div class="qf-field__q"><th:block th:text="#{sc.q.byoAi}">AI 要自備，對您來說是？</th:block><span class="qf-field__req" th:text="#{sc.req}">必填</span></div>
                 <div class="qf-choices">
-                    <label class="qf-choice" th:each="c : ${vb.revealRenew}"><input type="radio" th:field="*{revealRenew}" th:value="${c.value}"><th:block th:text="${c.label}">會</th:block></label>
+                    <label class="qf-choice" th:each="c : ${vb.revealByoAi}"><input type="radio" th:field="*{revealByoAi}" th:value="${c.value}"><th:block th:text="${c.label}">已經有 API key 或本機模型</th:block></label>
                 </div>
                 <div class="qf-field__err" th:text="#{sc.err.pick}">> 請選一項。</div>
             </div>

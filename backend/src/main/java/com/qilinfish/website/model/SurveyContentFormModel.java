@@ -32,8 +32,8 @@ public class SurveyContentFormModel {
         "部落格文章／網站頁面", "WordPress 等網站後台的文章", "電子報", "社群貼文（圖文、輪播）", "短影音、影片腳本",
         "簡報", "研究報告、白皮書（PDF）", "產品介紹、型錄", OTHER);
     public static final List<String> BLIND_OPTIONS = List.of("不會付費", "不知道");
-    public static final List<String> REVEAL_BUY = List.of("會買", "會考慮", "太貴", "不需要");
-    public static final List<String> REVEAL_RENEW = List.of("會", "看當時的更新內容", "不會");
+    public static final List<String> REVEAL_BUY = List.of("會訂閱", "會考慮", "太貴", "不需要");
+    public static final List<String> REVEAL_BYO_AI = List.of("已經有 API key 或本機模型", "要另外準備，但可以接受", "這會讓我不想用");
     public static final List<String> TRIAL = List.of("願意", "不願意");
 
     // ---- 01 about you ----
@@ -74,7 +74,7 @@ public class SurveyContentFormModel {
     @NotBlank @Size(max = 16)
     private String revealBuy;
     @NotBlank @Size(max = 32)
-    private String revealRenew;
+    private String revealByoAi;
     /** "1" when the browser showed the reveal questions only after "Next" (CP4); anything else counts as 0. */
     private String blindLocked;
 
@@ -142,8 +142,8 @@ public class SurveyContentFormModel {
     public String getRevealBuy() { return revealBuy; }
     public void setRevealBuy(String __revealBuy) { this.revealBuy = __revealBuy; }
 
-    public String getRevealRenew() { return revealRenew; }
-    public void setRevealRenew(String __revealRenew) { this.revealRenew = __revealRenew; }
+    public String getRevealByoAi() { return revealByoAi; }
+    public void setRevealByoAi(String __revealByoAi) { this.revealByoAi = __revealByoAi; }
 
     public String getBlindLocked() { return blindLocked; }
     public void setBlindLocked(String __blindLocked) { this.blindLocked = __blindLocked; }

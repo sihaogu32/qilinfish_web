@@ -1,6 +1,6 @@
 # 文章 app 產品頁與問卷（content-product）票單
 
-狀態：CP1–CP11 已驗收（2026-11-04，a44f52b）。規格：`spec.md`（同目錄）。決策編號：規格未決第 N 項定案為 D(30+N)；拆票時的缺口定案為 D55–D61（見檔尾「已定案」）。
+狀態：CP1–CP11 已驗收（2026-11-04，a44f52b）。CP12、CP13 待驗收。規格：`spec.md`（同目錄）。決策編號：規格未決第 N 項定案為 D(30+N)；拆票時的缺口定案為 D55–D61（見檔尾「已定案」）。
 
 | 票單 | 行為 | 規格 | 相依 | 狀態 |
 |---|---|---|---|---|
@@ -15,6 +15,8 @@
 | CP9 | `/products` 改成入口頁（內容卡先用占位圖） | B1–B6 | CP1、CP5 | 已驗收 2026-11-04 a44f52b |
 | CP10 | 內容卡示意圖換上（完成才能上線，D56） | B4（圖） | CP9 | 已驗收 2026-11-04 a44f52b |
 | CP11 | `preview.html` 涵蓋新頁 | B32 | CP1–CP9 | 已驗收 2026-11-04 a44f52b |
+| CP12 | 定價改成訂閱制：問卷付費段與產品頁「怎麼付費」 | B13、B19、B21 | CP4、CP5 | 待驗收 |
+| CP13 | 入口頁卡片只留圖、標題、連結 | B3、B4 | CP9、CP10 | 待驗收 |
 
 B31（英文頁）不單獨開票。每一張票都交付中文頁與英文頁。
 
@@ -385,6 +387,43 @@ B31（英文頁）不單獨開票。每一張票都交付中文頁與英文頁�
   3. 在預覽的 `/survey/content` 按「下一步」。
 - 預期證據：命令輸出與結束碼 0；十頁截圖；「下一步」按下後揭曉題出現的截圖。
 - 停止條件：`build_preview.py` 中止，或有頁面在預覽裡打不開。
+
+## CP12 定價改成訂閱制
+
+- 交付的行為：B13、B19、B21（2026-11-18 改版）。問卷盲問改問月費；揭曉一是「每月 US$5 起，依功能分級」加上 AI 自備；揭曉二換成 AI 自備的接受度；產品頁「怎麼付費」改寫成訂閱制。
+- 範圍：
+  - `survey_content*.properties`、`survey_content.html`：盲問、揭曉兩題、選項；盲問輸入框後加「／月」。
+  - `SurveyContentFormModel`：`REVEAL_BUY` 第一項改成「會訂閱」；`REVEAL_RENEW` 改名 `REVEAL_BYO_AI`，選項換新。欄位 `revealRenew` 改名 `revealByoAi`（Controller、ViewBinder、模板、測試一起改）。
+  - `SurveyRepository`：欄 `reveal_renew` 改名 `reveal_byo_ai`；已經存在的舊表在寫入前用 `ALTER TABLE … RENAME COLUMN` 改名（沒有已收的答案，D71）。
+  - `products_content*.properties`、`products_content.html`：B13 新文字，兩條舊說明拿掉，換成一條 AI 自備。
+  - `CONTEXT.md`：「買斷」「維護合約」換成「訂閱」。
+- 依據的決策：D68–D73。
+- 驗收步驟：
+  1. `mvn test` 全綠。
+  2. 正式模式啟動，打開 `/survey/content`、`/en/survey/content`：核對第 04 段三題與附錄 A 逐字相同；按「下一步」後揭曉兩題出現。
+  3. 打開 `/products/content`、`/en/products/content`：核對「怎麼付費」；原始碼搜尋 D73 的金額字串，結果是 0。
+  4. 送一份中文問卷，`survey_content` 最新一列的 `reveal_byo_ai` 是所選的中文選項。
+  5. 重新產生 `preview.html`。
+- 預期證據：`mvn test` 輸出；四頁截圖；SQLite 查詢結果；`build_preview.py` 結束碼 0。
+
+### 英文對照
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 盲問 | 這樣的工具，每月您願意付多少？ | For a tool like this, how much would you pay per month? |
+| 盲問單位 | ／月 | per month |
+| 揭曉一 | 實際定價是訂閱制，每月 US$5 起，依功能分級。AI 由您自備，可以用雲端（自己的 API key）或本機模型，AI 的費用不含在月費裡。 | The actual price: a subscription from US$5 a month, tiered by features. You bring your own AI, either cloud (your own API key) or a local model; AI costs are not included. |
+| 揭曉一選項 1 | 會訂閱 | I would subscribe |
+| 揭曉二 | AI 要自備，對您來說是？ | You bring your own AI. For you, that is: |
+| 揭曉二選項 | 已經有 API key 或本機模型 · 要另外準備，但可以接受 · 這會讓我不想用 | I already have an API key or a local model · I would need to set one up, but that is fine · This would put me off using it |
+| 產品頁付費 | 訂閱制，按月付費；停止付費就不能再使用。方案依功能分級。 | A monthly subscription; stop paying and it stops working. Plans are tiered by features. |
+| 產品頁說明 | AI 由您自備，可以用雲端（自己的 API key）或本機模型；AI 的費用不含在訂閱裡。 | You bring your own AI, either cloud (your own API key) or a local model; AI costs are not included in the subscription. |
+
+## CP13 入口頁卡片只留圖、標題、連結
+
+- 交付的行為：B3、B4（2026-11-18 改版，D74）。`/products` 兩張卡拿掉說明與「給誰」，保留圖、「示意畫面 · AI 生成」、標題、「看這個產品 →」。
+- 範圍：`products_index.html`；`ProductsIndexViewBinder.Card` 拿掉 `text`、`forWhom`；`products_index*.properties` 拿掉 `pe.for`、`pe.*.text`、`pe.*.for`；`qilinfish.css` 拿掉 `.pe-card__text`、`.pe-card__for`，兩份 `qilinfish.css` 同步。
+- 驗收步驟：`mvn test` 全綠；打開 `/products`、`/en/products` 核對兩張卡；兩份 `qilinfish.css` `cmp` 沒有輸出。
 
 ---
 

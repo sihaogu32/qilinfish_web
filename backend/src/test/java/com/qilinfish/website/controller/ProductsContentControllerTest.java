@@ -39,10 +39,13 @@ class ProductsContentControllerTest {
             "為什麼平常做不到", ">查資料<", ">寫稿<", ">配圖<", ">排版<", ">上線<", "出處連結就斷一次",
             ">提問<", ">研究<", ">查核<", ">大綱<", ">製作<", ">驗收<", ">成品<",
             "實際案例", "怎麼付費",
-            "一次買斷，永久使用；之後可選擇加購維護合約，取得更新與修正。沒有維護合約也能繼續用，只是拿不到更新。",
-            "維護合約不含一對一技術支援。", "沒有維護合約，就拿不到任何更新，包括外部服務（AI API 等）改版造成的修正。",
+            "訂閱制，按月付費；停止付費就不能再使用。方案依功能分級。",
+            "AI 由您自備，可以用雲端（自己的 API key）或本機模型；AI 的費用不含在訂閱裡。",
             "這個產品還在打磨，還沒開放使用", "href=\"/survey/content\"");
         assertThat(zh).doesNotContain("pd-scenes", "class=\"pd-scene\"");   // no scenario cards
+        assertThat(zh).doesNotContain("買斷", "維護合約");
+        assertThat(ok("/en/products/content")).contains("A monthly subscription; stop paying and it stops working.")
+            .doesNotContain("Maintenance Agreement", "Buy it once");
         String en = ok("/en/products/content");
         assertThat(en).containsSubsequence("Every fact comes with its source — and its limits</h1>",
             "This paragraph is test content for checking paragraphs, line height and citation styles.", "[1]", "Why it usually can");
@@ -52,7 +55,7 @@ class ProductsContentControllerTest {
     void noPriceAnywhereAndNoUntranslatedKey() {
         for (String path : new String[] { "/products/content", "/en/products/content" }) {
             String page = ok(path);
-            assertThat(page).as(path).doesNotContain("US$", "$150", "$30", "150 美元", "30 美元");
+            assertThat(page).as(path).doesNotContain("US$", "$150", "$30", "$5", "150 美元", "30 美元", "5 美元");
             assertThat(page).as(path).doesNotContainPattern("[#>\"\\s]pc\\.[a-z]");
         }
     }

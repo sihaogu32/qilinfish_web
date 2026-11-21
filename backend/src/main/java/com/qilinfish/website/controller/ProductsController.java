@@ -66,15 +66,15 @@ public class ProductsController {
         });
     }
 
-    /** The entry page (spec B1–B6): two still cards, both AI-made pictures that say so (D63). */
+    /** The entry page (spec B1–B6): two still cards (picture, title, link), both AI-made pictures that say so (D63). */
     @GetMapping("/products")
     public String renderProductsIndex(Model __model, Locale __locale) {
         ProductsIndexViewBinder vb = new ProductsIndexViewBinder();
         vb.setCards(List.of(
-            new ProductsIndexViewBinder.Card(msg("pe.verify.title", __locale), msg("pe.verify.text", __locale),
-                msg("pe.verify.for", __locale), "report_clean.jpg", msg("pe.verify.alt", __locale), true, "/products/verify"),
-            new ProductsIndexViewBinder.Card(msg("pe.content.title", __locale), msg("pe.content.text", __locale),
-                msg("pe.content.for", __locale), "content_clean.jpg", msg("pe.content.alt", __locale), true, "/products/content")
+            new ProductsIndexViewBinder.Card(msg("pe.verify.title", __locale),
+                "report_clean.jpg", msg("pe.verify.alt", __locale), true, "/products/verify"),
+            new ProductsIndexViewBinder.Card(msg("pe.content.title", __locale),
+                "content_clean.jpg", msg("pe.content.alt", __locale), true, "/products/content")
         ));
         __model.addAttribute("vb", vb);
         return "products_index";

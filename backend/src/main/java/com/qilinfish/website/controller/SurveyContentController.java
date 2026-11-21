@@ -92,7 +92,7 @@ public class SurveyContentController {
         checkAll(__bindingResult, "formats", __form.getFormats(), SurveyContentFormModel.FORMATS);
         checkBlind(__form, __bindingResult);
         checkOne(__bindingResult, "revealBuy", __form.getRevealBuy(), SurveyContentFormModel.REVEAL_BUY);
-        checkOne(__bindingResult, "revealRenew", __form.getRevealRenew(), SurveyContentFormModel.REVEAL_RENEW);
+        checkOne(__bindingResult, "revealByoAi", __form.getRevealByoAi(), SurveyContentFormModel.REVEAL_BYO_AI);
         String contact = __form.getContact() == null ? "" : __form.getContact().trim();
         if (!contact.isEmpty() && !SurveyFormModel.isValidContact(contact)) {
             __bindingResult.rejectValue("contact", "invalid");
@@ -170,7 +170,7 @@ public class SurveyContentController {
         vb.setFormats(choices("formats", SurveyContentFormModel.FORMATS));
         vb.setBlindOptions(choices("blind", SurveyContentFormModel.BLIND_OPTIONS));
         vb.setRevealBuy(choices("buy", SurveyContentFormModel.REVEAL_BUY));
-        vb.setRevealRenew(choices("renew", SurveyContentFormModel.REVEAL_RENEW));
+        vb.setRevealByoAi(choices("byoAi", SurveyContentFormModel.REVEAL_BYO_AI));
         vb.setTrial(choices("trial", SurveyContentFormModel.TRIAL));
         return vb;
     }
