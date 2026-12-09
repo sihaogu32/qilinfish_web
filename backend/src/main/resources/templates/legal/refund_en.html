@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html th:lang="${htmlLang}" lang="en" xmlns:th="http://www.thymeleaf.org">
+<!--/* paddle-live behaviour 19 (D10): eight sections; the heading ids are the same in refund_zh.html and are checked by LegalPagesTest */-->
+<head><th:block th:replace="~{legal/fragments :: legalHead('Refund Policy')}"></th:block></head>
+<body>
+<div th:replace="~{fragments/layout :: background}"></div>
+<nav th:replace="~{fragments/layout :: navbar('')}"></nav>
+
+<main class="qf-page">
+<article class="lg-doc">
+    <div class="qf-eyebrow">REFUND POLICY // Trunifact</div>
+    <h1 class="qf-title">Refund Policy</h1>
+    <p class="lg-meta">
+        Provider: <span th:text="${legalName} + ', operating as Qilinfish Studio'">(legal name), operating as Qilinfish Studio</span><br>
+        Last updated: <span th:text="${legalUpdated}">2026-12-09</span>
+    </p>
+    <p class="qf-lede">This policy explains how refunds work for a Trunifact subscription. In short: within 14 days after any charge, you can get the full amount of that charge back, and you do not have to give a reason.</p>
+
+    <h2 id="refund-window">1. Full refund within 14 days of each charge</h2>
+    <p>A Trunifact subscription is charged once a month. Within 14 days after each charge, you can ask for the full amount of that charge back. You do not have to tell us why.</p>
+    <p>This applies to your first payment and to every renewal payment after it. The 14 days start on the date of that charge.</p>
+    <p>Example: your subscription renews and you are charged on 3 March. You can ask for a refund of that charge until 17 March. The charge on 3 February is a separate charge; its 14 days ended on 17 February.</p>
+
+    <h2 id="refund-after-14-days">2. After 14 days</h2>
+    <p>When more than 14 days have passed since a charge, we do not refund that charge, except in these cases:</p>
+    <ul>
+        <li>The law where you live gives you a wider right to a refund. Then the law applies.</li>
+        <li>The charge was a mistake, for example you were charged twice for the same period, the amount was wrong, or you were charged after you had cancelled. The 14-day limit does not apply to these mistakes. Please write to us.</li>
+    </ul>
+
+    <h2 id="refund-how">3. How to ask for a refund</h2>
+    <p>Use either of these:</p>
+    <ul>
+        <li>Go to <a href="https://paddle.net" rel="noopener">paddle.net</a>, find the order with the email address you used at checkout, and ask for a refund there.</li>
+        <li>Write to <a href="mailto:qilinfish@qilinfish.com">qilinfish@qilinfish.com</a> and include the email address you used at checkout. We will then ask Paddle to refund you.</li>
+    </ul>
+
+    <h2 id="refund-paddle">4. Paddle processes the refund</h2>
+    <p>Paddle is our online reseller and the Merchant of Record for all our orders. Paddle therefore processes the refund, and the money goes back to the payment method you used, for example the same card.</p>
+    <p>How long it takes to reach your account depends on Paddle and on your bank or card issuer.</p>
+
+    <h2 id="refund-cancels">5. A refund cancels the subscription immediately</h2>
+    <p>When we refund a charge, we cancel that subscription at the same time. Trunifact then stops working and there are no more charges. If you want to use Trunifact again later, you subscribe again.</p>
+
+    <h2 id="refund-cancel-vs-refund">6. Cancelling is not the same as a refund</h2>
+    <p>Cancelling a subscription only stops future charges. After you cancel, you can keep using Trunifact until the end of the current billing period. Cancelling does not by itself give back the money for the current period.</p>
+    <p>If the current charge is still within its 14 days and you also want that money back, ask for a refund as described in section 3. How to cancel is described in the <a th:href="${lp + '/terms'} + '#terms-subscription'" href="/en/terms#terms-subscription">Terms of Service</a>.</p>
+
+    <h2 id="refund-rights">7. Your rights under the law</h2>
+    <p>This policy does not affect the rights you have under the law where you live. Where the law gives you more than this policy, the law applies.</p>
+
+    <h2 id="refund-updated">8. Last updated</h2>
+    <p>This policy was last updated on <span th:text="${legalUpdated}">2026-12-09</span>. When we change it, we update this date and tell current subscribers in advance, as described in <a th:href="${lp + '/terms'} + '#terms-changes'" href="/en/terms#terms-changes">section 10 of the Terms of Service</a>.</p>
+    <p>Questions: <a href="mailto:qilinfish@qilinfish.com">qilinfish@qilinfish.com</a>.</p>
+</article>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/qilinfish.js}" src="/js/qilinfish.js"></script>
+</body>
+</html>

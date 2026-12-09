@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html th:lang="${htmlLang}" lang="zh-Hant-TW" xmlns:th="http://www.thymeleaf.org">
+<!--/* paddle-live behaviour 21 (D22, D23): ten sections; every item traces to research-terms/2-data-inventory.md (see PL6 evidence).
+       The heading ids are the same in privacy_en.html and are checked by LegalPagesTest */-->
+<head><th:block th:replace="~{legal/fragments :: legalHead('隱私權政策')}"></th:block></head>
+<body>
+<div th:replace="~{fragments/layout :: background}"></div>
+<nav th:replace="~{fragments/layout :: navbar('')}"></nav>
+
+<main class="qf-page">
+<article class="lg-doc">
+    <div class="qf-eyebrow">PRIVACY POLICY // qilinfish.com · Trunifact</div>
+    <h1 class="qf-title">隱私權政策</h1>
+    <p class="lg-meta">
+        提供者：<span th:text="${legalName} + '（以麒麟魚 Qilinfish Studio 的名義經營）'">（法定名稱）（以麒麟魚 Qilinfish Studio 的名義經營）</span><br>
+        最後更新與生效日期：<span th:text="${legalUpdated}">2026-12-09</span>
+    </p>
+    <p class="qf-lede">這份政策說明我們在網站 qilinfish.com、訂閱伺服器 trunifact.qilinfish.com 和 Trunifact 程式裡，收集哪些個人資料、為什麼收集、給了誰、保存多久，以及你可以怎麼行使權利。這裡寫的是我們的程式實際做的事。</p>
+
+    <h2 id="privacy-who">1. 誰收集你的資料，怎麼聯絡</h2>
+    <p>收集和管理這些資料的是 <strong><span th:text="${legalName} + '（以麒麟魚 Qilinfish Studio 的名義經營）'">（法定名稱）（以麒麟魚 Qilinfish Studio 的名義經營）</span></strong>，以下稱「我們」。我們是這些資料的管理者（controller）。</p>
+    <p>任何和個人資料有關的問題或請求，請寫信到 <a href="mailto:qilinfish@qilinfish.com">qilinfish@qilinfish.com</a>。</p>
+
+    <h2 id="privacy-collect">2. 我們收集哪些資料</h2>
+    <p><strong>你訂閱 Trunifact 時</strong>（訂閱頁和結帳頁在 trunifact.qilinfish.com）：</p>
+    <ul>
+        <li>你的 email。你在訂閱頁填寫，或由 Paddle 提供。你填了 email 但沒有完成付款時，我們也會留下這筆結帳紀錄（結帳編號、email、時間）。</li>
+        <li>訂閱紀錄：我們的訂閱編號、授權碼、訂閱狀態、建立時間，以及 Paddle 的訂閱編號和狀態變更的時間。</li>
+        <li>Paddle 寄給我們的訂閱和付款通知，照收到的原樣保存。通知裡有你的 Paddle 客戶編號、訂閱和交易的編號與狀態，也可能有 Paddle 放進通知的其他購買資料。</li>
+    </ul>
+    <p><strong>你啟用和使用 Trunifact 時</strong>：</p>
+    <ul>
+        <li>安裝識別碼：Trunifact 第一次執行時隨機產生的一串字，不是從你電腦的硬體或網路卡算出來的。我們用它辨認哪一台電腦在使用這份訂閱。</li>
+        <li>啟用的時間和方式（授權碼或 email），以及換電腦之前用過的舊安裝識別碼。</li>
+        <li>用 email 啟用時，你的 email 和我們寄給你的驗證碼。</li>
+        <li>Trunifact 向訂閱伺服器確認訂閱的次數和最後一次的時間。</li>
+    </ul>
+    <p><strong>訂閱伺服器的紀錄檔</strong>：每一筆請求的時間和網址，以及處理訂閱時的 email、訂閱編號和安裝識別碼。</p>
+    <p><strong>網站 qilinfish.com</strong>：</p>
+    <ul>
+        <li>聯絡表單：你填的姓名、email、主旨、內容，以及頁面的語言。表單內容會變成一封寄給我們的 email。</li>
+        <li>問卷：你填的姓名、公司、聯絡方式（email 或電話）和你的答案，以及頁面的語言。</li>
+        <li>你寫信給我們時，信的內容和你的 email。</li>
+    </ul>
+    <p>cookie 和瀏覽器儲存，寫在第 10 段。</p>
+
+    <h2 id="privacy-not-collect">3. 我們不收集的資料</h2>
+    <ul>
+        <li>卡號和其他付款資料。付款在 Paddle 的結帳視窗裡完成，我們拿不到。</li>
+        <li>你的文章、brief、提示、上傳的檔案、研究和查核的紀錄。這些都存在你的電腦上，不會送給我們。</li>
+        <li>你的 AI 服務 API key。它存在你的電腦上，只送給對應的 AI 服務。</li>
+        <li>Trunifact 沒有使用統計、遙測或當機回報。它送給我們的只有：安裝識別碼、授權碼，或 email 加驗證碼。不送電腦名稱、作業系統或硬體資訊。</li>
+        <li>網站沒有分析工具和廣告追蹤。我們自己的程式（網站和訂閱伺服器）不記錄你的 IP 位址和瀏覽器資訊。替我們傳送網路流量的服務會處理你的 IP 位址，見第 5 段。</li>
+    </ul>
+
+    <h2 id="privacy-purposes">4. 用來做什麼，依據是什麼</h2>
+    <ul>
+        <li><strong>提供訂閱</strong>：寄授權碼和驗證碼、啟用、確認訂閱還有效、讓一份訂閱只在一台電腦使用。依據：履行我們和你之間的契約。</li>
+        <li><strong>處理退款、扣款問題和爭議</strong>，保存交易的紀錄。依據：我們的正當利益（能查證過去發生的事，並處理你的請求）。</li>
+        <li><strong>寄送和訂閱有關的通知</strong>：例如 Trunifact 的新版本、條款或這份政策的變更。依據：履行契約。我們不用你的 email 寄廣告。</li>
+        <li><strong>維護服務的安全</strong>：用紀錄檔找出錯誤和濫用。依據：我們的正當利益。</li>
+        <li><strong>回覆聯絡表單和來信</strong>。依據：你主動聯絡，我們回覆你的詢問；這是我們的正當利益，也可能是訂約前的步驟。</li>
+        <li><strong>問卷</strong>：了解問題和需求，改進產品。依據：你的同意（你自己選擇填寫）。你可以隨時撤回同意，請我們刪除你的答案。</li>
+        <li><strong>語言 cookie</strong>：記住你選的語言。依據：我們的正當利益（讓網站照你選的語言顯示）。</li>
+    </ul>
+    <p>沒有 email 我們就不能完成訂閱和寄出授權碼。聯絡表單和問卷都是自願填寫的。我們不用自動化的方式對你做出有法律效果的決定；Trunifact 只依訂閱的狀態，自動決定這台電腦能不能使用。</p>
+
+    <h2 id="privacy-recipients">5. 資料給了誰</h2>
+    <ul>
+        <li><strong>Paddle</strong>：我們的經銷商和所有訂單的賣方（Merchant of Record）。Paddle 以自己的身分，作為獨立的資料管理者，處理你在結帳時提供的資料（例如姓名、email、地址、付款資料）。Paddle 也是我們的資料來源：它把你的 email、客戶編號和訂閱狀態傳給我們。我們也會用你的 email 向 Paddle 查詢是否已經有訂閱。Paddle 怎麼處理資料，見 <a href="https://www.paddle.com/legal/privacy" rel="noopener">Paddle 的隱私權告知</a>。</li>
+        <li><strong>Cloudflare</strong>：網站和訂閱伺服器的網域、加密連線和連到主機的通道，所以你的 IP 位址和請求會經過 Cloudflare。我們也用 Cloudflare 把寄到 qilinfish@qilinfish.com 的信轉到我們的信箱、寄出授權碼信和驗證碼信（Cloudflare Email Sending）、存放安裝檔（download.qilinfish.com），以及存放加密的每日備份。</li>
+        <li><strong>Contabo</strong>：網站和訂閱伺服器所在的主機。上面寫的訂閱紀錄、紀錄檔和問卷資料存在這台主機上。</li>
+        <li><strong>Google</strong>：我們的信箱在 Gmail，聯絡表單的信經 Gmail 寄出，你寄給我們的信也存在 Gmail。網站的每一頁會從 Google Fonts 載入字型，所以 Google 會收到你的 IP 位址和瀏覽器資訊。</li>
+        <li>法律要求時，提供給有權要求的機關。</li>
+    </ul>
+    <p>我們不出售你的個人資料，也不把它用在廣告上。問卷資料只有我們看得到；我們會把問卷的資料庫複製到我們自己的電腦上閱讀。</p>
+
+    <h2 id="privacy-direct">6. 你的電腦直接連到的服務</h2>
+    <p>使用 Trunifact 時，你的電腦會直接連到下面的服務。我們不在中間，看不到傳送的內容。</p>
+    <ul>
+        <li>你選的 AI 服務：例如 Anthropic、OpenAI、你自己設定的相容服務，或 Parallel（搜尋和讀取網頁）。Trunifact 用你自己的 API key，把你的 brief、提示和文章內容送給它們。它們怎麼處理這些內容，依你和它們之間的條款。</li>
+        <li>查核時，Trunifact 會直接打開文章引用的來源網頁；來源打不開時，會到 web.archive.org 查存檔。這些網站會看到你的 IP 位址。</li>
+        <li>付款頁會從 Paddle 載入結帳程式；下載安裝檔時，你的電腦會連到 download.qilinfish.com（Cloudflare）。</li>
+    </ul>
+
+    <h2 id="privacy-transfer">7. 跨境傳輸</h2>
+    <p>我們在台灣。第 5 段的服務商在其他國家處理資料，所以你的資料可能會被傳送到你所在國家以外的地方，包括台灣，以及這些服務商營運的國家。你所在地的法律要求跨境傳輸要有保護措施時，我們依靠這些服務商提供給客戶的資料保護條款（例如歐盟的標準契約條款）。你可以寫信向我們詢問細節。</p>
+
+    <h2 id="privacy-retention">8. 保存多久</h2>
+    <ul>
+        <li>訂閱的資料：訂閱期間保存。訂閱結束後，為了處理退款和爭議，繼續保存，直到你要求刪除為止。</li>
+        <li>紀錄檔、沒有完成付款的結帳紀錄、聯絡表單的信、你寄來的信和問卷答案：保存到你要求刪除為止。</li>
+        <li>你寫信要求刪除，我們會在 30 天內處理。</li>
+        <li>訂閱還有效時刪除它的資料，Trunifact 就不能再確認訂閱，會停止運作。</li>
+        <li>訂閱紀錄每天會做一份加密的備份；資料刪除後，舊的備份裡可能還有副本。</li>
+        <li>Paddle 保存的交易資料，依 Paddle 自己的政策和法律規定保存。</li>
+    </ul>
+
+    <h2 id="privacy-rights">9. 你的權利和怎麼行使</h2>
+    <p>依台灣的個人資料保護法，你可以：</p>
+    <ul>
+        <li>查詢或請求閱覽你的資料；</li>
+        <li>請求製給複製本；</li>
+        <li>請求補充或更正；</li>
+        <li>請求停止蒐集、處理或利用；</li>
+        <li>請求刪除。</li>
+    </ul>
+    <p>如果你在歐盟或英國，你另外還可以請求限制處理、反對處理（包括反對我們依正當利益做的處理）、取得可攜帶的資料，以及隨時撤回你給過的同意。</p>
+    <p>行使權利：寫信到 <a href="mailto:qilinfish@qilinfish.com">qilinfish@qilinfish.com</a>。為了確認是你本人，我們可能請你從訂閱時用的 email 寄信。我們會在 30 天內回覆。</p>
+    <p>你也可以向你居住地或工作地的個人資料保護主管機關申訴。</p>
+
+    <h2 id="privacy-cookies-changes">10. cookie、政策的變更和生效日期</h2>
+    <p><strong>cookie 和瀏覽器儲存</strong>：</p>
+    <ul>
+        <li><code>qf_lang</code>：你在網站切換語言時設定，內容是 <code>zh</code> 或 <code>en</code>，保存一年，用來在你回到首頁時顯示你選的語言。</li>
+        <li>文章地圖頁會在你的瀏覽器（localStorage）記下你看過哪些節點，這個紀錄留在你的瀏覽器，不會送回我們。</li>
+        <li>訂閱伺服器的頁面不設定 cookie。Paddle 的結帳視窗可能設定它自己的 cookie，見 Paddle 的隱私權告知。</li>
+        <li>我們不做跨網站追蹤，所以不需要對瀏覽器的「Do Not Track」訊號做不同處理。</li>
+    </ul>
+    <p><strong>變更</strong>：我們修改這份政策時，會更新這裡的日期。重要的變更，會在生效之前用 email 通知訂閱中的買家。</p>
+    <p><strong>生效日期</strong>：這份政策自 <span th:text="${legalUpdated}">2026-12-09</span> 起生效。</p>
+</article>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/qilinfish.js}" src="/js/qilinfish.js"></script>
+</body>
+</html>

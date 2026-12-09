@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html th:lang="${htmlLang}" lang="en" xmlns:th="http://www.thymeleaf.org">
+<!--/* paddle-live behaviour 20 (D22): twelve sections; the heading ids are the same in terms_zh.html and are checked by LegalPagesTest */-->
+<head><th:block th:replace="~{legal/fragments :: legalHead('Terms of Service')}"></th:block></head>
+<body>
+<div th:replace="~{fragments/layout :: background}"></div>
+<nav th:replace="~{fragments/layout :: navbar('')}"></nav>
+
+<main class="qf-page">
+<article class="lg-doc">
+    <div class="qf-eyebrow">TERMS OF SERVICE // Trunifact</div>
+    <h1 class="qf-title">Terms of Service</h1>
+    <p class="lg-meta">
+        Provider: <span th:text="${legalName} + ', operating as Qilinfish Studio'">(legal name), operating as Qilinfish Studio</span><br>
+        Last updated: <span th:text="${legalUpdated}">2026-12-09</span>
+    </p>
+    <p class="qf-lede">These terms are the agreement between you and us when you use Trunifact. Please read them before you subscribe. By subscribing to or using Trunifact, you agree to these terms.</p>
+
+    <h2 id="terms-provider">1. Who provides Trunifact</h2>
+    <p>Trunifact is provided by <strong><span th:text="${legalName} + ', operating as Qilinfish Studio'">(legal name), operating as Qilinfish Studio</span></strong>. In these terms, "we" and "us" mean this provider, and "you" means the person who subscribes to or uses Trunifact.</p>
+    <p>Trunifact is a desktop program for Windows computers. Together with an AI service that you choose, it helps you research, write and check articles.</p>
+
+    <h2 id="terms-paddle">2. Paddle is our reseller</h2>
+    <blockquote class="lg-quote"><p>Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer service inquiries and handles returns.</p></blockquote>
+    <p>Payment, invoicing, tax, cancellation and refund transactions are also covered by <a href="https://www.paddle.com/legal/buyer-terms" rel="noopener">Paddle's Buyer Terms</a>. How you use Trunifact itself is covered by these terms.</p>
+
+    <h2 id="terms-license">3. What your subscription lets you do</h2>
+    <ul>
+        <li>While your subscription is active, we let you install and use Trunifact on one computer.</li>
+        <li>One subscription works on one computer. If you activate the same subscription on a new computer, the old computer stops working with it.</li>
+        <li>You may not resell, rent or transfer your subscription, and you may not give your license code to anyone else to use.</li>
+        <li>We own Trunifact and its intellectual property. Your subscription gives you a right to use it, not ownership of the program.</li>
+    </ul>
+
+    <h2 id="terms-subscription">4. Subscription, renewal and cancellation</h2>
+    <ul>
+        <li>The Early Access plan costs US$5 per month, charged by Paddle. The amount you actually pay, including any tax that applies where you live, is the amount shown at Paddle's checkout.</li>
+        <li>The subscription renews and is charged automatically every month until you cancel.</li>
+        <li>You can cancel at any time on Paddle's customer page. <a href="https://trunifact.qilinfish.com/billing" rel="noopener">trunifact.qilinfish.com/billing</a> takes you there; log in with the email address you subscribed with. You can also write to us and we will cancel it for you. After you cancel there are no more charges, and you can keep using Trunifact until the end of the current billing period.</li>
+        <li>About once a day, Trunifact connects to our subscription server to confirm that your subscription is still active, so your computer needs an internet connection.</li>
+        <li>If a payment fails, Trunifact stops working within one day. Once you update your payment method with Paddle and the payment goes through, you can use it again.</li>
+    </ul>
+
+    <h2 id="terms-refund">5. Refunds</h2>
+    <p>Within 14 days after any charge, you can ask for the full amount of that charge back, without giving a reason. When we refund a charge, that subscription is cancelled at the same time. The full rules are in the <a th:href="${lp + '/refund'}" href="/en/refund">Refund Policy</a>.</p>
+
+    <h2 id="terms-ai-keys">6. Your own AI service API keys and costs</h2>
+    <ul>
+        <li>Trunifact does not include an AI service. You use your own AI service account and API key (for example Anthropic or OpenAI, or a compatible service you set up yourself), or a local model on your own computer.</li>
+        <li>You pay the AI service directly. Its costs are not included in the subscription.</li>
+        <li>When you use an AI service, that service's own terms and privacy policy apply.</li>
+        <li>Your API keys are stored on your computer. Trunifact sends each key only to its AI service, never to us.</li>
+    </ul>
+
+    <h2 id="terms-ai-output">7. Content the AI produces</h2>
+    <ul>
+        <li>As between you and us, the articles and other content you produce with Trunifact are yours. We claim no rights in them.</li>
+        <li>AI output can contain mistakes, gaps or out-of-date information. Trunifact's checks can help you find some of these problems, but they cannot promise to find all of them.</li>
+        <li>Check the content yourself before you publish or use it. You are responsible for what you publish and use.</li>
+        <li>You must have the right to use the material you put into Trunifact, such as files you upload.</li>
+    </ul>
+
+    <h2 id="terms-prohibited">8. Uses that are not allowed</h2>
+    <p>When you use Trunifact, you may not:</p>
+    <ul>
+        <li>break the law;</li>
+        <li>commit fraud, send spam, or pretend to be someone else;</li>
+        <li>infringe anyone's copyright, trademark or other rights;</li>
+        <li>produce harassment, hate, sexual content made without the consent of the people shown, or other content that harms people;</li>
+        <li>get around or interfere with subscription checks and activation, or attack or probe our subscription server or website;</li>
+        <li>resell or share your subscription.</li>
+    </ul>
+    <p>If you seriously break this section, we may suspend or end your subscription, and we will tell you the reason by email.</p>
+
+    <h2 id="terms-warranty">9. No promise of uninterrupted service; warranty and liability limits</h2>
+    <ul>
+        <li>We work to keep Trunifact and the subscription server running, but we do not promise that they will never be interrupted or never have errors. If the subscription server, the internet or your AI service has a problem, Trunifact may be unavailable for a while.</li>
+        <li>We do not promise that AI output is correct or complete (see section 7).</li>
+        <li>To the extent the law allows, our total liability to you is limited to the subscription fees you paid for Trunifact in the 12 months before the event that caused the claim.</li>
+        <li>These limits do not apply to liability that the law does not allow us to limit, such as damage we cause on purpose or through gross negligence, or death or personal injury.</li>
+        <li>This section does not affect the rights you have under the consumer protection law where you live.</li>
+    </ul>
+
+    <h2 id="terms-changes">10. Changes to these terms and to prices</h2>
+    <ul>
+        <li>Before a change to these terms, the Refund Policy or the subscription price takes effect, we tell current subscribers by email and update the date on this page.</li>
+        <li>If you do not agree, you can cancel before the change takes effect, and you will not be charged again.</li>
+        <li>For changes that only fix typos or layout and do not affect your rights, we only update the date on this page.</li>
+    </ul>
+
+    <h2 id="terms-law">11. Governing law</h2>
+    <p>These terms are governed by the laws of Taiwan (Republic of China). This choice does not take away the protection that the consumer protection law of the place where you live gives you.</p>
+    <p>If there is a dispute, please write to us first, and we will try to solve it with you. You can also bring a claim in any court that has jurisdiction under the law.</p>
+
+    <h2 id="terms-contact">12. Contact and last updated</h2>
+    <p>For any question, write to <a href="mailto:qilinfish@qilinfish.com">qilinfish@qilinfish.com</a>. For questions about orders, payments and refunds, you can also contact Paddle directly (<a href="https://paddle.net" rel="noopener">paddle.net</a>).</p>
+    <p>These terms were last updated on <span th:text="${legalUpdated}">2026-12-09</span>. How we handle your personal data is described in the <a th:href="${lp + '/privacy'}" href="/en/privacy">Privacy Policy</a>.</p>
+</article>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/qilinfish.js}" src="/js/qilinfish.js"></script>
+</body>
+</html>

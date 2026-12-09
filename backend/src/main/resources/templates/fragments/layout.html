@@ -40,6 +40,12 @@
 <footer th:fragment="footer" class="qf-footer">
     <div class="qf-footer__inner">
         <span>© 2026 QILINFISH STUDIO  ·  qilinfish.com</span>
+        <!--/* paddle-live behaviour 18: only when the legal name is set (F9, LegalModelAdvice) */-->
+        <span class="qf-footer__legal" th:if="${legalLinks}">
+            <a th:href="${lp + '/terms'}" href="/terms" th:text="#{footer.terms}">服務條款</a>  ·
+            <a th:href="${lp + '/privacy'}" href="/privacy" th:text="#{footer.privacy}">隱私權政策</a>  ·
+            <a th:href="${lp + '/refund'}" href="/refund" th:text="#{footer.refund}">退款政策</a>
+        </span>
         <span class="right">deployed via cloudflare  ·  build 1.0.0</span>
     </div>
 </footer>

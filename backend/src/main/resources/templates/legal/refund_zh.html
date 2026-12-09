@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html th:lang="${htmlLang}" lang="zh-Hant-TW" xmlns:th="http://www.thymeleaf.org">
+<!--/* paddle-live behaviour 19 (D10): eight sections; the heading ids are the same in refund_en.html and are checked by LegalPagesTest */-->
+<head><th:block th:replace="~{legal/fragments :: legalHead('退款政策')}"></th:block></head>
+<body>
+<div th:replace="~{fragments/layout :: background}"></div>
+<nav th:replace="~{fragments/layout :: navbar('')}"></nav>
+
+<main class="qf-page">
+<article class="lg-doc">
+    <div class="qf-eyebrow">REFUND POLICY // Trunifact</div>
+    <h1 class="qf-title">退款政策</h1>
+    <p class="lg-meta">
+        提供者：<span th:text="${legalName} + '（以麒麟魚 Qilinfish Studio 的名義經營）'">（法定名稱）（以麒麟魚 Qilinfish Studio 的名義經營）</span><br>
+        最後更新：<span th:text="${legalUpdated}">2026-12-09</span>
+    </p>
+    <p class="qf-lede">這份政策說明 Trunifact 訂閱的錢怎麼退。重點只有一句：每一次扣款後的 14 天內，你都可以拿回那一次的全部金額，不需要說明原因。</p>
+
+    <h2 id="refund-window">1. 每次扣款後 14 天內，全額退款</h2>
+    <p>Trunifact 的訂閱每個月扣款一次。每一次扣款後的 14 天內，你都可以申請退回那一次扣款的全部金額，不需要說明原因。</p>
+    <p>第一次付款適用這個規則，之後每一次續訂的扣款也適用。14 天從那一次扣款的日期開始算。</p>
+    <p>舉例：你的訂閱在 3 月 3 日續訂扣款，這一次扣款可以申請退款到 3 月 17 日。2 月 3 日的扣款是另一次扣款，它的 14 天到 2 月 17 日就結束了。</p>
+
+    <h2 id="refund-after-14-days">2. 超過 14 天</h2>
+    <p>一次扣款超過 14 天之後，我們不退回那一次的扣款。以下情況除外：</p>
+    <ul>
+        <li>你所在地的法律給你更多的退款權利。這時依法律處理。</li>
+        <li>扣款有錯，例如同一期被扣了兩次、金額不對，或你已經取消訂閱之後還被扣款。這類錯誤不受 14 天限制，請寫信告訴我們。</li>
+    </ul>
+
+    <h2 id="refund-how">3. 怎麼申請</h2>
+    <p>用下面任何一個方法申請：</p>
+    <ul>
+        <li>到 <a href="https://paddle.net" rel="noopener">paddle.net</a>，用你付款時填的 email 找到這筆訂單，申請退款。</li>
+        <li>寫信到 <a href="mailto:qilinfish@qilinfish.com">qilinfish@qilinfish.com</a>，寫上你付款時用的 email。我們收到後，會向 Paddle 提出退款。</li>
+    </ul>
+
+    <h2 id="refund-paddle">4. 退款由 Paddle 處理</h2>
+    <p>Paddle 是我們的線上經銷商，也是所有訂單的賣方（Merchant of Record）。所以退款由 Paddle 處理，錢會退回你付款時用的方式，例如同一張信用卡。</p>
+    <p>錢多久回到你的帳戶，要看 Paddle 和你的銀行或發卡機構的作業時間。</p>
+
+    <h2 id="refund-cancels">5. 退款後，訂閱立刻取消</h2>
+    <p>我們退款時，會同時取消那一份訂閱。取消後 Trunifact 會停止運作，也不會再扣款。之後如果還想用，需要重新訂閱。</p>
+
+    <h2 id="refund-cancel-vs-refund">6. 取消訂閱不等於退款</h2>
+    <p>取消訂閱只會停止之後的扣款。取消後，你可以用到這一期結束；這一期已經付的錢，不會因為取消而退回。</p>
+    <p>如果這一期的扣款還在 14 天內，而你也想拿回這一期的錢，請照第 3 段另外申請退款。怎麼取消訂閱，寫在<a th:href="${lp + '/terms'} + '#terms-subscription'" href="/terms#terms-subscription">服務條款</a>。</p>
+
+    <h2 id="refund-rights">7. 你依法律享有的權利</h2>
+    <p>這份政策不影響你依所在地法律享有的權利。法律給你的權利比這份政策多時，依法律。</p>
+
+    <h2 id="refund-updated">8. 最後更新日期</h2>
+    <p>這份政策最後更新於 <span th:text="${legalUpdated}">2026-12-09</span>。我們修改這份政策時，會更新這個日期，並照<a th:href="${lp + '/terms'} + '#terms-changes'" href="/terms#terms-changes">服務條款第 10 段</a>事先通知訂閱中的買家。</p>
+    <p>有問題請寫信到 <a href="mailto:qilinfish@qilinfish.com">qilinfish@qilinfish.com</a>。</p>
+</article>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/qilinfish.js}" src="/js/qilinfish.js"></script>
+</body>
+</html>

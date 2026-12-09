@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html th:lang="${htmlLang}" lang="zh-Hant-TW" xmlns:th="http://www.thymeleaf.org">
+<!--/* paddle-live behaviour 20 (D22): twelve sections; the heading ids are the same in terms_en.html and are checked by LegalPagesTest */-->
+<head><th:block th:replace="~{legal/fragments :: legalHead('服務條款')}"></th:block></head>
+<body>
+<div th:replace="~{fragments/layout :: background}"></div>
+<nav th:replace="~{fragments/layout :: navbar('')}"></nav>
+
+<main class="qf-page">
+<article class="lg-doc">
+    <div class="qf-eyebrow">TERMS OF SERVICE // Trunifact</div>
+    <h1 class="qf-title">服務條款</h1>
+    <p class="lg-meta">
+        提供者：<span th:text="${legalName} + '（以麒麟魚 Qilinfish Studio 的名義經營）'">（法定名稱）（以麒麟魚 Qilinfish Studio 的名義經營）</span><br>
+        最後更新：<span th:text="${legalUpdated}">2026-12-09</span>
+    </p>
+    <p class="qf-lede">這份條款是你使用 Trunifact 時，你和我們之間的約定。請在訂閱之前讀完。訂閱或使用 Trunifact，就表示你同意這份條款。</p>
+
+    <h2 id="terms-provider">1. 提供者</h2>
+    <p>Trunifact 由 <strong><span th:text="${legalName} + '（以麒麟魚 Qilinfish Studio 的名義經營）'">（法定名稱）（以麒麟魚 Qilinfish Studio 的名義經營）</span></strong>提供。這份條款裡的「我們」指的就是這個提供者，「你」指訂閱或使用 Trunifact 的人。</p>
+    <p>Trunifact 是在 Windows 電腦上執行的桌面程式，搭配你自己選的 AI 服務，協助你研究、撰寫和查核文章。</p>
+
+    <h2 id="terms-paddle">2. Paddle 是我們的經銷商</h2>
+    <p>Paddle 指定的原文：</p>
+    <blockquote class="lg-quote" lang="en"><p>Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer service inquiries and handles returns.</p></blockquote>
+    <p>中文翻譯：我們的訂購流程由我們的線上經銷商 Paddle.com 執行。Paddle.com 是我們所有訂單的賣方（Merchant of Record）。所有客戶服務的詢問由 Paddle 提供，退貨也由 Paddle 處理。</p>
+    <p>付款、帳單、稅、取消和退款這些交易的部分，另外適用 <a href="https://www.paddle.com/legal/buyer-terms" rel="noopener">Paddle 的買家條款</a>。Trunifact 本身怎麼使用，適用這份條款。</p>
+
+    <h2 id="terms-license">3. 授權範圍</h2>
+    <ul>
+        <li>訂閱有效的期間，我們允許你在一台電腦上安裝和使用 Trunifact。</li>
+        <li>一份訂閱只能在一台電腦使用。換電腦時，在新的電腦啟用同一份訂閱，舊的那台電腦就會停止使用。</li>
+        <li>你不可以轉售、出租、轉讓這份訂閱，也不可以把授權碼交給別人使用。</li>
+        <li>Trunifact 程式和它的智慧財產權屬於我們。訂閱給你的是使用的權利，不是程式的所有權。</li>
+    </ul>
+
+    <h2 id="terms-subscription">4. 訂閱、續訂和取消</h2>
+    <ul>
+        <li>Early Access 方案每月 US$5，由 Paddle 向你扣款。實際要付的金額，包含依你所在地要加的稅，以 Paddle 結帳畫面顯示的為準。</li>
+        <li>訂閱每個月自動續訂，自動扣款，直到你取消。</li>
+        <li>你可以隨時取消：到 Paddle 的客戶頁面取消。<a href="https://trunifact.qilinfish.com/billing" rel="noopener">trunifact.qilinfish.com/billing</a> 會帶你到那一頁，用你訂閱時的 email 登入。你也可以寫信請我們幫你取消。取消後不會再扣款，你可以用到這一期結束。</li>
+        <li>Trunifact 大約每天會連到我們的訂閱伺服器一次，確認訂閱還有效。所以你的電腦需要能連上網路。</li>
+        <li>扣款失敗時，Trunifact 最晚在一天後停止運作。你在 Paddle 更新付款方式、扣款成功之後，就能繼續使用。</li>
+    </ul>
+
+    <h2 id="terms-refund">5. 退款</h2>
+    <p>每一次扣款後的 14 天內，你都可以申請退回那一次的全部金額，不需要說明原因。退款時，那一份訂閱會同時取消。完整的規則寫在<a th:href="${lp + '/refund'}" href="/refund">退款政策</a>。</p>
+
+    <h2 id="terms-ai-keys">6. 你自己的 AI 服務 API key 和費用</h2>
+    <ul>
+        <li>Trunifact 不包含 AI 服務。你要使用自己的 AI 服務帳號和 API key（例如 Anthropic 或 OpenAI，或你自己設定的相容服務），也可以用自己電腦上的本機模型。</li>
+        <li>AI 服務的費用由你直接付給那個服務，不包含在訂閱費用裡。</li>
+        <li>你使用 AI 服務時，適用那個服務自己的條款和隱私權政策。</li>
+        <li>你的 API key 存在你的電腦上，Trunifact 只把它送給對應的 AI 服務，不會送給我們。</li>
+    </ul>
+
+    <h2 id="terms-ai-output">7. AI 產出的內容</h2>
+    <ul>
+        <li>你用 Trunifact 產出的文章和其他內容，在你和我們之間歸你所有。我們不主張這些內容的權利。</li>
+        <li>AI 產出的內容可能有錯誤、遺漏或過時的資訊。Trunifact 的查核能幫你找出一部分問題，但不能保證找出全部。</li>
+        <li>發表或使用之前，請自己檢查內容。你要為你發表和使用的內容負責。</li>
+        <li>你放進 Trunifact 的資料（例如上傳的檔案），你要有權利使用。</li>
+    </ul>
+
+    <h2 id="terms-prohibited">8. 禁止的用途</h2>
+    <p>使用 Trunifact 時，你不可以：</p>
+    <ul>
+        <li>做違反法律的事；</li>
+        <li>詐騙、發送垃圾訊息，或冒充別人；</li>
+        <li>侵害別人的著作權、商標或其他權利；</li>
+        <li>產生騷擾、仇恨、未經當事人同意的性內容，或其他傷害別人的內容；</li>
+        <li>繞過或干擾訂閱的確認和啟用，或攻擊、探測我們的訂閱伺服器和網站；</li>
+        <li>轉售或分享你的訂閱。</li>
+    </ul>
+    <p>你嚴重違反這一段時，我們可以暫停或終止你的訂閱，並用 email 告訴你原因。</p>
+
+    <h2 id="terms-warranty">9. 不保證不中斷、擔保和責任的限制</h2>
+    <ul>
+        <li>我們會盡力讓 Trunifact 和訂閱伺服器正常運作，但不保證它們永遠不中斷、沒有錯誤。訂閱伺服器、網路或你的 AI 服務出問題時，Trunifact 可能暫時不能使用。</li>
+        <li>我們不保證 AI 產出的內容正確或完整（見第 7 段）。</li>
+        <li>在法律允許的範圍內，我們對你的賠償責任總額，以你在事情發生前 12 個月內為 Trunifact 付的訂閱費用為上限。</li>
+        <li>上面的限制不適用於法律規定不能限制的責任，例如我們故意或重大過失造成的損害，或造成人身傷亡的責任。</li>
+        <li>這一段不影響你依所在地的消費者保護法律享有的權利。</li>
+    </ul>
+
+    <h2 id="terms-changes">10. 條款和價格的變更</h2>
+    <ul>
+        <li>我們要修改這份條款、退款政策或訂閱價格時，會在生效之前用 email 通知訂閱中的買家，並在這裡更新日期。</li>
+        <li>你不同意時，可以在變更生效之前取消訂閱，之後就不會再扣款。</li>
+        <li>只改錯字或排版、不影響你權利的修改，我們只更新這裡的日期。</li>
+    </ul>
+
+    <h2 id="terms-law">11. 準據法</h2>
+    <p>這份條款適用中華民國（台灣）的法律。這個選擇不會讓你失去你居住地的消費者保護法律給你的保障。</p>
+    <p>發生爭議時，請先寫信給我們，我們會試著和你一起解決。你也可以向依法律有管轄權的法院提出訴訟。</p>
+
+    <h2 id="terms-contact">12. 聯絡方式和最後更新日期</h2>
+    <p>有任何問題，請寫信到 <a href="mailto:qilinfish@qilinfish.com">qilinfish@qilinfish.com</a>。訂單、付款和退款的問題，也可以直接聯絡 Paddle（<a href="https://paddle.net" rel="noopener">paddle.net</a>）。</p>
+    <p>這份條款最後更新於 <span th:text="${legalUpdated}">2026-12-09</span>。我們怎麼處理你的個人資料，寫在<a th:href="${lp + '/privacy'}" href="/privacy">隱私權政策</a>。</p>
+</article>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/qilinfish.js}" src="/js/qilinfish.js"></script>
+</body>
+</html>

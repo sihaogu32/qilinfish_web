@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<!--/* Page head for the three legal pages: the site head plus a reading layout kept here, so the shared qilinfish.css stays untouched */-->
+<th:block th:fragment="legalHead(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' — ' + #{site.name}">麒麟魚 Qilinfish Studio</title>
+    <link rel="alternate" hreflang="zh-Hant-TW" th:href="${zhUrl}">
+    <link rel="alternate" hreflang="en" th:href="${enUrl}">
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <style>
+        .lg-doc { max-width: 46em; margin: 0 auto; padding: 72px 40px 32px; }
+        .lg-meta { margin: 20px 0 0; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--fg-2); line-height: 1.8; }
+        .lg-doc h2 { margin: 48px 0 12px; font-size: clamp(19px, 2.2vw, 23px); line-height: 1.4; font-weight: 700; color: var(--fg-0); scroll-margin-top: 88px; }
+        .lg-doc p, .lg-doc li { color: var(--fg-1); font-size: 16px; line-height: 1.85; text-wrap: pretty; }
+        .lg-doc p { margin: 0 0 12px; }
+        .lg-doc ul { margin: 0 0 12px; padding-left: 1.3em; }
+        .lg-doc li { margin: 4px 0; }
+        .lg-doc a { color: var(--fg-0); text-decoration: underline; text-underline-offset: 3px; }
+        .lg-doc a:hover { color: var(--accent); }
+        .lg-doc strong { color: var(--fg-0); font-weight: 600; }
+        .lg-quote { margin: 0 0 12px; padding: 12px 16px; border-left: 2px solid var(--accent); background: var(--bg-1); }
+        .lg-quote p { margin: 0; }
+        .lg-toc { margin: 32px 0 0; padding: 16px 20px; border: 1px solid var(--line); }
+        .lg-toc ol { margin: 0; padding-left: 1.4em; }
+        .lg-toc li { font-size: 14px; margin: 2px 0; }
+        .lg-toc a { text-decoration: none; color: var(--fg-1); }
+        @media (max-width: 640px) { .lg-doc { padding: 48px 16px 24px; } }
+    </style>
+</th:block>
+</head>
+</html>
