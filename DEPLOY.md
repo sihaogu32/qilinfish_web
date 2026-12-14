@@ -86,6 +86,7 @@ vi .env
 #   MAIL_PASSWORD = (Step 3 拿到的 App Password)
 #   MAIL_TO       = qilinfish@qilinfish.com
 #   CLOUDFLARE_TUNNEL_TOKEN = (Step 4 拿到的 Token)
+#   LEGAL_NAME    = 服務提供者的法定名稱（空白時 /terms、/privacy、/refund 都是 404）
 
 # 3. 啟動
 docker compose up -d --build

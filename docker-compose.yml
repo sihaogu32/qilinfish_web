@@ -18,6 +18,8 @@ services:
       MAIL_TO:       ${MAIL_TO:-qilinfish@qilinfish.com}
       # Reserved DB port (not used yet)
       QILINFISH_DB_RESERVED_PORT: 3306
+      # Provider's legal name on /terms, /privacy, /refund; empty = those pages are 404 (paddle-live D22, F9)
+      LEGAL_NAME: ${LEGAL_NAME:-}
       # Article packages from CompanyofOne; the pairs file is the sibling /content/article-pairs.txt
       ARTICLES_DIR: /content/articles
     volumes:
