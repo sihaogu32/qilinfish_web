@@ -1,0 +1,110 @@
+# 訂閱伺服器在 VPS 上的 compose（paddle-live PL5，規格行為 1、D1、D3、D13、F6）。
+# 放在 VPS 的 ~/qilinfish_web/license-server/deploy/，和 ~/qilinfish_web/license-server/LicenseServer.java、~/qilinfish_web/license-server/assets/ 一起（OPERATIONS.md「上線部署」）。
+#
+# 對外：不開任何主機埠（沒有 ports:）。容器加入官網的 Docker 網路，官網原本的 cloudflared
+# （和 qilinfish-web 共用網路）用 http://trunifact:8080（主埠）和 http://trunifact:8081（通知埠）連進來。
+# 管理埠（127.0.0.1:18082）只在容器裡連得到：docker exec trunifact curl http://127.0.0.1:18082/admin/state
+#
+# 密鑰：server.env 和 backup.env 放在這個資料夾，不進版控（.gitignore），權限 600。範本是 *.env.example。
+# 不是密鑰的設定：.env（compose 自己讀，給下面的 ${...}），範本是 dot-env.example。
+name: trunifact
+
+services:
+  trunifact:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: trunifact-server:latest
+    container_name: trunifact
+    restart: unless-stopped
+    env_file: ./server.env            # PADDLE_API_KEY、PADDLE_CLIENT_TOKEN、PADDLE_WEBHOOK_SECRET、CF_ACCOUNT_ID、CF_EMAIL_API_TOKEN
+    command:
+      - --mode
+      - paddle
+      - --paddle-config
+      - /config/paddle-live.conf
+      - --admin-port
+      - "18082"
+      - --site-url
+      - https://qilinfish.com
+      - --public-url
+      - https://trunifact.qilinfish.com
+      - --release-url
+      - ${RELEASE_URL:?在 deploy/.env 設 RELEASE_URL（release.ps1 印出的網址）}
+      - --mail-from
+      - qilinfish@qilinfish.com
+      - --otp-min-gap-seconds
+      - "60"
+      - --otp-max-per-hour
+      - "5"
+    volumes:
+      - trunifact-data:/data                               # 狀態和金鑰對，在容器外
+      - ./paddle-live.conf:/config/paddle-live.conf:ro     # PRICE_ID、NTFSET_ID、PORTAL_URL（沒有密鑰）
+    expose:
+      - "8080"
+      - "8081"
+    networks:
+      - qilin-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # 每日備份：docker compose --profile tools run --rm backup（cron 一天一次，OPERATIONS.md）
+  backup:
+    image: trunifact-server:latest
+    profiles: [tools]
+    entrypoint: ["/app/backup.sh"]
+    env_file: ./backup.env            # R2_ENDPOINT、R2_BACKUP_BUCKET、R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY、BACKUP_PASSPHRASE
+    volumes:
+      - trunifact-data:/data:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  # 還原：先 docker compose stop trunifact，再 docker compose --profile tools run --rm restore <物件名稱|latest>
+  restore:
+    image: trunifact-server:latest
+    profiles: [tools]
+    entrypoint: ["/app/restore.sh"]
+    env_file: ./backup.env
+    volumes:
+      - trunifact-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  # 私鑰的加密副本：docker compose --profile tools run --rm keycopy make
+  # 放回私鑰：docker compose --profile tools run --rm keycopy restore /out/<檔名>
+  keycopy:
+    image: trunifact-server:latest
+    profiles: [tools]
+    entrypoint: ["/app/key-copy.sh"]
+    network_mode: none
+    volumes:
+      - trunifact-data:/data
+      - ./key-out:/out
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  trunifact-data:
+    name: trunifact-data
+
+networks:
+  qilin-net:
+    external: true
+    name: ${WEB_NETWORK:-qilinfish_web_qilin-net}   # 官網 compose 建的網路；名稱用 docker network ls 確認（上線時驗證（PL8））

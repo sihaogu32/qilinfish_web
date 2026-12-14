@@ -1,0 +1,523 @@
+# 訂閱伺服器的操作步驟
+
+規格：`design/features/paddle-live/spec.md`（行為 1、8、10、11、15、16、17、22、23、24）。
+部署用的檔案在這個 repo（`qilinfish_web`）的 `license-server/deploy/`，發版指令在旁邊 CompanyofOne repo 的 `tools/installer/release.ps1`。
+這份文件提到的 `design/`、`docs/tracking.md`、`tools/installer/`、`app/`、`.scratch/paddle-live/` 都在 CompanyofOne repo。
+
+標「上線時驗證（PL8）」的步驟，開賣前不能在本機驗證，第一次在 VPS 上做的時候確認。
+
+## 目錄
+
+1. 使用者要準備的事
+2. 上線部署
+3. Paddle 正式環境的設定
+4. 私鑰的加密副本
+5. 管理請求
+6. 發版和通知買家
+7. 每日備份
+8. 還原和還原演練
+9. 退款
+10. 兩個分頁產生兩份訂閱
+11. 手動刪除一位買家的資料
+12. 上線時驗證（PL8）的清單
+
+## 架構
+
+```
+買家、Paddle ──► Cloudflare ──► tunnel（官網原本那一個）
+                                   │  cloudflared 和 qilinfish-web 共用網路，也在 Docker 網路 qilin-net 上
+                                   ▼
+                     容器 trunifact（Docker 網路 qilin-net）
+                       socat 0.0.0.0:8080 ──► 127.0.0.1:18080 主埠（訂閱頁、結帳、完成頁、/download、app 的請求）
+                       socat 0.0.0.0:8081 ──► 127.0.0.1:18081 通知埠（只開 /webhooks/paddle）
+                       127.0.0.1:18082 管理埠（不轉出容器）
+                       volume trunifact-data ──► /data（狀態、金鑰對）
+```
+
+- 伺服器只綁 127.0.0.1。容器的啟動腳本用 socat 把主埠和通知埠轉到容器網路，管理埠不轉。
+  容器外連不到管理埠（2026-12-09 本機 Docker 實測：其他容器連 18082、18080 都是連線被拒）。
+- 伺服器或任一個 socat 結束時，整個容器結束，由 `restart: unless-stopped` 重啟。
+- 主機上不開任何埠（compose 沒有 `ports:`）。
+
+---
+
+## 1. 使用者要準備的事
+
+1. Paddle 正式帳號，通過帳號驗證和網域核准（`trunifact.qilinfish.com` 和 `qilinfish.com` 都送審，D2）。
+2. Paddle 正式環境的商品、價格、通知目的地、API key、client-side token（第 3 節）。
+3. Cloudflare：
+   1. Email Sending 付費方案，寄件網域 `qilinfish.com`，寄件人 `qilinfish@qilinfish.com`（D7、D11）。帳號 ID 和 API token。
+   2. 兩個 R2 貯體：安裝檔的**公開**貯體（自訂網域 `download.qilinfish.com`，D8、D9）、備份的**不公開**貯體（D20）。
+   3. 兩組 R2 API token：一組只能寫安裝檔的貯體（在自己的電腦用，發版），一組只能讀寫備份的貯體（放在 VPS，備份）。
+   4. 子網域 `trunifact.qilinfish.com` 接到官網原本的 tunnel（第 2 節第 9 步）。
+4. 法定名稱（官網三頁用，D22）。
+5. 備份的密語（`BACKUP_PASSPHRASE`）：長的隨機字串。另外抄一份存在 VPS 以外，否則備份解不開。
+6. 私鑰副本的密語：和備份的密語不同。保管私鑰的加密副本（第 4 節），存在 VPS 以外的兩個地方（D5、D20）。
+7. 用真的卡付款一次（第 2 節第 13 步）。
+
+---
+
+## 2. 上線部署
+
+在 VPS（Contabo，帳號 `sihaogu`）上做。連線方式看 `qilinfish_web` repo 的 `DEPLOY.md`「連進伺服器」（人用的金鑰）。
+部署金鑰只能執行官網的四個動作，不能用來部署訂閱伺服器。
+
+1. **確認官網的 Docker 網路名稱。**
+   ```bash
+   docker network ls | grep qilin
+   ```
+   預期 `qilinfish_web_qilin-net`。不一樣時，第 4 步的 `.env` 寫實際的名稱。上線時驗證（PL8）。
+
+2. **在 VPS 取得程式。** 程式在官網的 repo `~/qilinfish_web` 裡（取得方式看 `DEPLOY.md`「部署到伺服器」）。在 VPS：
+   ```bash
+   cd ~/qilinfish_web && git pull --ff-only
+   ```
+   本機的 `license-server\data\`（本機測試的資料和金鑰）不進版控，不會到 VPS。不要另外放上去。
+
+3. **填密鑰檔。** 在 VPS：
+   ```bash
+   cd ~/qilinfish_web/license-server/deploy
+   cp server.env.example server.env && cp backup.env.example backup.env
+   chmod 600 server.env backup.env
+   nano server.env    # PADDLE_API_KEY、PADDLE_CLIENT_TOKEN、PADDLE_WEBHOOK_SECRET、CF_ACCOUNT_ID、CF_EMAIL_API_TOKEN
+   nano backup.env    # R2_ENDPOINT、R2_BACKUP_BUCKET、R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY、BACKUP_PASSPHRASE
+   ```
+   值不貼進聊天、紀錄、截圖。這兩個檔不進版控（`deploy/.gitignore`）。
+
+4. **填不是密鑰的設定。**
+   ```bash
+   cp paddle-live.conf.example paddle-live.conf && nano paddle-live.conf   # PRICE_ID、NTFSET_ID、PORTAL_URL（第 3 節）
+   cp dot-env.example .env && nano .env                                     # RELEASE_URL（第 6 節）、WEB_NETWORK（第 1 步）
+   mkdir -p key-out && sudo chown 10001:10001 key-out && chmod 700 key-out  # 容器裡的使用者 uid 是 10001
+   ```
+
+5. **建映像。**
+   ```bash
+   docker compose build
+   ```
+
+6. **第一次啟動，產生金鑰對。** volume `trunifact-data` 是新的時候，伺服器第一次啟動會產生金鑰對（secp521r1）。
+   ```bash
+   docker compose up -d
+   docker compose logs --tail=30 trunifact   # 看到 KEYPAIR generated、SYNC ... startup、START mode=paddle
+   ```
+   換 VPS、或要沿用已經有的私鑰時，先做第 4 節「放回私鑰」，再啟動。私鑰不見時，已經發出去的每一個安裝檔都驗不過新的金鑰。
+
+7. **做私鑰的加密副本。** 照第 4 節做。開賣前一定要做完。
+
+8. **把公鑰拿回自己的電腦，做正式版安裝檔。** 公鑰不是密鑰。下面的指令在 CompanyofOne repo 的根目錄執行。
+   ```powershell
+   mkdir $env:USERPROFILE\trunifact-live\keys
+   ssh -i $env:USERPROFILE\.ssh\id_ed25519_contabo CONTABO "docker exec trunifact cat /data/keys/server-public.b64" | Out-File -Encoding ascii $env:USERPROFILE\trunifact-live\keys\server-public.b64
+   powershell -NoProfile -ExecutionPolicy Bypass -File tools\installer\build.ps1 -ServerUrl https://trunifact.qilinfish.com -ServerData $env:USERPROFILE\trunifact-live
+   ```
+   `-ServerData` 的資料夾裡只有公鑰。不要用本機測試的 `qilinfish_web\license-server\data`（那是另一把金鑰）。
+   `build.ps1` 會比對 jar 裡的公鑰和這個檔案相同。上線時驗證（PL8）。
+   接著照第 6 節發版，把 `.env` 的 `RELEASE_URL` 改成印出的網址，`docker compose up -d`。
+
+9. **在 Cloudflare 儀表板加 tunnel 的路由。** 官網的 tunnel 是儀表板管理的。上線時驗證（PL8）。
+   1. Zero Trust → Networks → Tunnels → 官網的 tunnel → Public Hostname → Add a public hostname。
+   2. 第一筆：Subdomain `trunifact`，Domain `qilinfish.com`，Path `^/webhooks/paddle$`，Service `HTTP`，URL `trunifact:8081`。
+   3. 第二筆：Subdomain `trunifact`，Domain `qilinfish.com`，Path 空白，Service `HTTP`，URL `trunifact:8080`。
+   4. 確認有 Path 的那一筆排在前面（規則由上往下比對）。儀表板能不能調整順序：未確認。
+   5. 不要加指向 `18082`、`18080`、`18081` 的路由。管理埠在容器外本來就連不到。
+   規則的對照寫法：`deploy/tunnel-ingress.example.yml`。
+
+10. **檢查對外。** 從自己的電腦：
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code}`n" https://trunifact.qilinfish.com/subscribe          # 200
+    curl.exe -s -o NUL -w "%{http_code}`n" https://trunifact.qilinfish.com/admin/state        # 404
+    curl.exe -s -o NUL -w "%{http_code}`n" -X POST https://trunifact.qilinfish.com/webhooks/paddle   # 401（沒有簽章）
+    curl.exe -s -o NUL -w "%{http_code}`n" https://trunifact.qilinfish.com/pay                # 200（default payment link 的那一頁）
+    curl.exe -s -o NUL -w "%{http_code}`n" https://trunifact.qilinfish.com/nothing            # 404
+    curl.exe -s -D - -o NUL https://trunifact.qilinfish.com/download                          # 302，Location 是 RELEASE_URL
+    ```
+    在 VPS：`docker exec trunifact curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18082/admin/state` → 200。
+    上線時驗證（PL8）。
+
+11. **Paddle 通知目的地。** 把正式環境的通知目的地網址設成 `https://trunifact.qilinfish.com/webhooks/paddle`，
+    從 Paddle 送一則測試通知。伺服器紀錄出現 `EVENT ... drop-simulation`（模擬器的通知不進流程）就代表通了。
+    ```bash
+    docker compose logs --tail=20 trunifact | grep EVENT
+    ```
+    上線時驗證（PL8）。
+
+12. **排每日備份。** 照第 7 節。
+
+13. **真卡驗證。** 照 Paddle 官方 go-live checklist 的 "Test and go live"：用 100% 折扣碼或真的付 US$5，
+    走完規格的展示方式（訂閱頁 → 結帳 → 完成頁 → 信 → 下載 → 安裝 → 啟用）。接著照第 9 節取消並退款，最後封存折扣碼。
+    上線時驗證（PL8）。
+
+### 改設定或更新伺服器
+
+- 改 `server.env`、`.env`、`paddle-live.conf`：`docker compose up -d`（compose 發現設定變了會重建容器）。
+  `docker compose restart` 不會重讀 env 檔。
+- 更新 `LicenseServer.java`：重新取得程式（第 2 步的 `git pull`），`docker compose build && docker compose up -d`。
+- 重建容器時，記憶體裡的驗證碼會不見（買家要重新要一次），訂閱和金鑰在 volume 裡不受影響。
+- 官網的 compose 整個 `down` 再 `up` 時，網路 `qilin-net` 會重建，這個容器也要 `docker compose up -d --force-recreate` 重新接上。
+
+---
+
+## 3. Paddle 正式環境的設定
+
+sandbox 和正式環境是兩個獨立的帳號，什麼都不共用，全部要在正式環境重建（Paddle go-live checklist）。
+清單對應 sandbox 的 paddle-checkout D8（一個商品、一個價格、一個通知目的地），多了正式環境才有的項目。
+選單名稱照 Paddle 官方文件；儀表板實際的位置上線時驗證（PL8）。
+
+| # | 項目 | 內容 | 填到哪裡 |
+|---|---|---|---|
+| 1 | 商品 | Trunifact Early Access | — |
+| 2 | 價格 | US$5／月，自動續訂 | `paddle-live.conf` 的 `PRICE_ID` |
+| 3 | 通知目的地 | 網址 `https://trunifact.qilinfish.com/webhooks/paddle`；事件和 sandbox 那一個相同（`subscription.*`、`transaction.*`） | `paddle-live.conf` 的 `NTFSET_ID`；它的 secret key 填 `server.env` 的 `PADDLE_WEBHOOK_SECRET` |
+| 4 | API key | 正式 key 是 `pdl_live_apikey_` 開頭。伺服器依開頭接正式環境（`https://api.paddle.com`）。建立時勾 Rotatable | `server.env` 的 `PADDLE_API_KEY` |
+| 5 | client-side token | `live_` 開頭 | `server.env` 的 `PADDLE_CLIENT_TOKEN` |
+| 6 | customer portal 登入頁 | 正式環境的通用連結 | `paddle-live.conf` 的 `PORTAL_URL` |
+| 7 | 網域核准 | `trunifact.qilinfish.com`、`qilinfish.com` | — |
+| 8 | default payment link | 設成 `https://trunifact.qilinfish.com/pay`（伺服器的 `GET /pay`：載入 Paddle.js，網址帶 `_ptxn` 時 Paddle.js 自己開結帳）。正式環境沒有它就不能建立交易；扣款失敗信的「更新付款方式」也用它。`trunifact.qilinfish.com` 核准之後才能設。tunnel 要放行 `/pay`（第 2 節第 9 步的第二筆路由把 `/webhooks/paddle` 以外的路徑都送到主埠，`/pay` 包含在內）。上線時驗證（PL8） | Paddle 的 Checkout settings |
+| 9 | 付款方式、稅務、結算幣別、撥款資料 | 照 go-live checklist | — |
+| 10 | 測試用的 100% 折扣碼 | 真卡驗證後封存 | — |
+
+---
+
+## 4. 私鑰的加密副本
+
+私鑰是 `/data/keys/server-private.pk8`。它不在每日備份裡（D5），開賣前做一次加密副本，交給使用者保管。
+私鑰不變，就不用再做。助理和隊友不把它上傳到任何地方（D20）。
+
+### 做副本
+
+1. 在 VPS：
+   ```bash
+   cd ~/qilinfish_web/license-server/deploy
+   docker compose --profile tools run --rm keycopy make
+   ```
+   輸入兩次密語（至少 16 個字元，不顯示）。腳本把私鑰、公鑰和 SHA256SUMS 打包，用 openssl（AES-256-CBC，PBKDF2 600,000 次）
+   加密成一個檔：`key-out/trunifact-key-<日期>.enc`。做完立刻解密一次，比對私鑰相同。它印出私鑰的 SHA-256，抄下來。
+   這個容器沒有網路（`network_mode: none`）。
+2. 在自己的電腦，把檔案拿下來：
+   ```powershell
+   scp -i $env:USERPROFILE\.ssh\id_ed25519_contabo CONTABO:~/qilinfish_web/license-server/deploy/key-out/trunifact-key-<日期>.enc .
+   Get-FileHash .\trunifact-key-<日期>.enc
+   ```
+3. 存在 VPS 以外的**兩個**地方（例如密碼管理器的附件和一個隨身碟）。密語另外保管，不和檔案放在一起。
+4. 刪掉 VPS 上的那一份：
+   ```bash
+   shred -u ~/qilinfish_web/license-server/deploy/key-out/trunifact-key-<日期>.enc
+   ```
+
+### 放回私鑰（換 VPS、volume 不見）
+
+1. 伺服器不能先啟動（啟動就會產生新的金鑰對）。volume 是新的時：
+   ```bash
+   docker compose stop trunifact      # 已經啟動過就先停
+   ```
+   如果已經產生了新的金鑰對，先把 volume 裡的 `keys/` 移開（第 11 節的指令進到 volume），再放回。
+2. 把副本放到 `~/qilinfish_web/license-server/deploy/key-out/`，然後：
+   ```bash
+   docker compose --profile tools run --rm keycopy restore /out/trunifact-key-<日期>.enc
+   ```
+   `/data/keys/server-private.pk8` 已經存在時，腳本停止、不覆蓋。密語錯時停止，不寫任何檔案。
+3. 比對印出的 SHA-256 和當初抄下來的相同。接著還原狀態（第 8 節），再啟動。
+
+2026-12-09 本機實測（只用測試產生的金鑰對）：做副本 704 bytes；放回到空的 volume 後私鑰 SHA-256 相同；
+密語錯、已有私鑰、同一天再做一次、沒有終端機又沒有密語，都停止並回 1。
+
+---
+
+## 5. 管理請求
+
+管理埠只在容器裡的 127.0.0.1 連得到。從 VPS：
+
+```bash
+docker exec trunifact curl -s http://127.0.0.1:18082/admin/state                     # 訂閱、安裝識別碼、對帳結果
+docker exec trunifact curl -s -X POST http://127.0.0.1:18082/admin/paddle/sync       # 立刻對帳一次
+docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cancel?sub=<訂閱編號>&when=immediately'
+```
+
+`/admin/state` 的回應有買家的 email 和授權碼。不要貼進聊天或截圖。
+主埠的 `/admin/` 一律 404（D13）。
+
+---
+
+## 6. 發版和通知買家
+
+1. 改 `app\pom.xml` 的版本、提交（`tools\installer\README.md`「發版與重裝」）。
+2. 做正式版安裝檔（第 2 節第 8 步的 `build.ps1` 指令，`-ServerUrl` 和 `-ServerData` 都要給）。
+3. 上傳到 R2。在自己的電腦、一個新的 PowerShell 視窗（CompanyofOne repo 的根目錄）：
+   ```powershell
+   $env:R2_ENDPOINT = 'https://<帳號 ID>.r2.cloudflarestorage.com'
+   $env:R2_BUCKET = '<安裝檔的公開貯體>'
+   $env:R2_ACCESS_KEY_ID = Read-Host 'R2 access key id'
+   $env:R2_SECRET_ACCESS_KEY = Read-Host 'R2 secret' -AsSecureString | ForEach-Object { [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($_)) }
+   powershell -NoProfile -ExecutionPolicy Bypass -File tools\installer\release.ps1
+   ```
+   - 同名的物件已經存在時回 2，什麼都不上傳。這時升版本號、重做。
+   - 成功時最後一行是 `公開網址：https://download.qilinfish.com/Trunifact-<版本>.exe`。
+4. 用瀏覽器打開那個網址，下載，`Get-FileHash` 比對 release.ps1 印出的 SHA-256。上線時驗證（PL8）。
+5. 在 VPS 把 `deploy/.env` 的 `RELEASE_URL` 改成那個網址，`docker compose up -d`。
+   檢查：`curl.exe -s -D - -o NUL https://trunifact.qilinfish.com/download` 的 `Location` 是新網址。
+6. 舊版的檔案留在 R2，不刪（已經下載的連結和信裡的連結都只指向 `/download`，舊檔不再被連到）。
+7. 寄信通知買家（D15）：
+   1. 列出收件人（訂閱是 active 或 past_due 的 email）：
+      ```bash
+      docker exec trunifact awk -F'\t' '$5=="active"||$5=="past_due"{print $2}' /data/subscriptions.tsv | sort -u
+      ```
+   2. 用 `qilinfish@qilinfish.com` 寄。收件人全部放**密件副本**，不要讓買家看到彼此的 email。寄信的工具：上線時驗證（PL8）。
+   3. 信的內容（範本）：
+      ```
+      主旨：Trunifact <版本> 可以下載了
+
+      Trunifact 有新版 <版本>。改了什麼：<一到三行>。
+      下載：https://trunifact.qilinfish.com/download
+      安裝前先關掉 Trunifact。直接安裝在舊版上面就可以，文章和設定都會留著，不用重新啟用。
+      瀏覽器出現警告時，照這一頁的步驟：https://trunifact.qilinfish.com/download/help
+      ```
+   4. Trunifact 開著的時候安裝新版會怎樣：上線時驗證（PL8）。
+
+---
+
+## 7. 每日備份
+
+`deploy/backup.sh` 在訂閱伺服器的映像裡執行，讀 `backup.env`。
+
+做的事：
+1. 逐檔複製 `/data`。**不含**私鑰 `keys/server-private.pk8`（第 4 節另外保管）、`downloads/`、`pre-restore-*/`。
+   包含：`subscriptions.tsv`、`orders.tsv`、`seen-events.txt`、`events.log`、`events/`、`outbox/`、`server.log`、`keys/server-public.b64`（還原時用來確認私鑰是同一把）。
+2. 每個檔的 SHA-256 寫進 `SHA256SUMS`，一起打包（tar.gz）。
+3. openssl 加密（AES-256-CBC，PBKDF2 600,000 次，密語 `BACKUP_PASSPHRASE` 從環境變數讀）。
+4. 在本機解密一次，確認打得開。
+5. 上傳 `trunifact/trunifact-state-<UTC 時間>.tar.gz.enc` 和 `<同名>.sha256` 到 `R2_BACKUP_BUCKET`，再確認 R2 上的大小。
+
+任何一步失敗：回 1，暫存檔刪掉；加密檔已經上傳而 `.sha256` 沒上傳時，刪掉已上傳的加密檔。密語和 R2 帳密不出現在指令列和輸出。
+
+為什麼這樣檢查完整性：`openssl enc` 不支援有驗證的模式（GCM），CBC 本身不會發現檔案被改。所以有三層：
+下載後先比對 `.sha256`；解密後 gzip 的 CRC；解包後逐檔比對 `SHA256SUMS`（在加密檔裡面，不知道密語的人改不了）。
+2026-12-09 實測：改加密檔一個 byte → `.sha256` 不符而停止；連 `.sha256` 一起換掉 → gzip 的 CRC 錯誤而停止。
+
+### 排程
+
+1. 先手動跑一次：
+   ```bash
+   cd ~/qilinfish_web/license-server/deploy && docker compose --profile tools run --rm -T backup
+   ```
+   最後一行是 `備份完成：<貯體>/trunifact/trunifact-state-....tar.gz.enc，N 個檔案，加密檔 N bytes，SHA-256 ...`。
+2. 加進 cron（`crontab -e`），每天 03:15（VPS 的時區）：
+   ```cron
+   15 3 * * * cd /home/sihaogu/qilinfish_web/license-server/deploy && /usr/bin/docker compose --profile tools run --rm -T backup >> /home/sihaogu/qilinfish_web/license-server/backup.log 2>&1
+   ```
+   `docker` 的路徑用 `command -v docker` 確認。上線時驗證（PL8）。
+3. 在 R2 的備份貯體設生命週期規則：前綴 `trunifact/` 的物件 **14 天**後刪除（讓第 11 節的刪除請求能在 30 天內完成）。上線時驗證（PL8）。
+4. 每週看一次 `~/qilinfish_web/license-server/backup.log` 的最後幾行。失敗時沒有自動通知（外部監控沒有決定，D6）。
+
+2026-12-09 本機實測（Docker，假的 S3 端點，驗 SigV4 簽章）：伺服器執行中備份成功，4 個檔、加密檔 1,648 bytes、0 秒。
+貯體回 500、端點連不到、R2 密鑰錯、沒有密語、`.sha256` 上傳失敗：都回 1，暫存資料夾是空的，貯體裡沒有留下物件。
+
+---
+
+## 8. 還原和還原演練
+
+開賣前在 VPS 上實際還原一次（規格行為 17）。之後狀態檔壞掉或不見時照同樣的步驟做。
+
+### 還原
+
+1. 停伺服器（伺服器把狀態放在記憶體，執行中還原的檔案會被它蓋掉）：
+   ```bash
+   cd ~/qilinfish_web/license-server/deploy && docker compose stop trunifact
+   ```
+2. 確認私鑰在 volume 裡。不在時先做第 4 節「放回私鑰」。`restore.sh` 沒有私鑰時會停止。
+3. 還原最新的一份（或指定物件名稱）：
+   ```bash
+   docker compose --profile tools run --rm -T restore latest
+   docker compose --profile tools run --rm -T restore trunifact-state-20261209T031500Z.tar.gz.enc
+   ```
+   腳本：下載 → 比對 `.sha256` → 解密（密語錯時停止，不留下解出來的檔）→ 解包 → 逐檔比對 → 確認備份裡的公鑰和 volume 的相同 →
+   把 volume 現在的狀態搬到 `/data/pre-restore-<時間>/`（不刪）→ 放進備份的狀態。放到一半失敗就搬回去。
+4. 啟動、看紀錄：
+   ```bash
+   docker compose up -d && docker compose logs --tail=40 trunifact | grep -E 'LOAD|SYNC|PADDLE-SUB|MAIL|START'
+   ```
+   啟動時會向 Paddle 對帳。`SYNC ... created=N`：N 份訂閱是備份之後才有的，伺服器給了新的授權碼並寄了信（下面第 6 步）。
+5. 確認原來啟用的電腦還拿得到使用憑證：在 `/admin/state` 找一份 `install` 有值的訂閱，用它的安裝識別碼請求：
+   ```bash
+   docker exec trunifact curl -s -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' -d '{"install":"<安裝識別碼>"}' http://127.0.0.1:18080/api/key   # 200
+   ```
+6. **寫信向受影響的買家說明（D21，`docs/tracking.md` TR163）。** 伺服器分不出「停機時有人付款」和「還原了舊備份」，
+   所以會寄出沒有說明的新授權碼信。受影響的有兩種買家：
+   1. **備份之後才訂閱的買家**：收到第二封授權碼信，碼和第一封不同；第一封的碼已經不能用；已經啟用的電腦會顯示「這台電腦還沒啟用」。
+      找法：第 4 步紀錄裡 `PADDLE-SUB created` 那幾行的 email。
+   2. **備份之後才換電腦的買家**：新電腦會顯示「這台電腦還沒啟用」，舊電腦又能用，直到他在新電腦重新啟用。
+      找法：`/data/pre-restore-<時間>/server.log` 裡，時間晚於備份檔名時間的 `ACTIVATE` 行（訂閱編號對到 `/admin/state` 的 email）。
+   狀態檔整個不見、沒有備份可以還原時，每一位買家都會收到新的授權碼信，全部都要寫。
+   信的內容（範本）：
+   ```
+   主旨：Trunifact 授權碼的說明
+
+   我們的訂閱伺服器在 <日期> 從備份還原，所以你剛剛收到一封新的授權碼信。
+   請用新信裡的授權碼。之前那一封的授權碼已經不能用。
+   Trunifact 顯示「這台電腦還沒啟用」時，貼上新的授權碼，或用你訂閱的 email 收驗證碼，就能繼續使用。
+   你的訂閱和扣款沒有改變。造成不便，很抱歉。
+   ```
+   寄法同第 6 節第 7 步（密件副本）。上線時驗證（PL8）。
+7. 確認沒問題後，刪掉 `pre-restore-<時間>/`（裡面有買家的資料，第 11 節）：
+   ```bash
+   docker run --rm -v trunifact-data:/data --entrypoint sh trunifact-server:latest -c 'rm -rf /data/pre-restore-<時間>'
+   ```
+
+### 還原演練（開賣前一次）
+
+用另一個 volume，不碰正式的資料：
+
+```bash
+cd ~/qilinfish_web/license-server/deploy
+docker volume create trunifact-drill
+# 1. 把私鑰放進演練用的 volume（用第 4 節的副本）
+docker run --rm -it -v trunifact-drill:/data -v "$PWD/key-out:/out" --network none --entrypoint /app/key-copy.sh trunifact-server:latest restore /out/trunifact-key-<日期>.enc
+# 2. 還原最新的備份到演練用的 volume
+docker run --rm --env-file backup.env -v trunifact-drill:/data --entrypoint /app/restore.sh trunifact-server:latest latest
+# 3. 用假付款模式起一個不接 tunnel 的伺服器，確認狀態讀得到
+docker run -d --name trunifact-drill -v trunifact-drill:/data trunifact-server:latest --mode fake
+docker exec trunifact-drill curl -s http://127.0.0.1:18082/admin/state | head -c 300
+# （假付款模式不對帳、不寄信；只確認狀態和金鑰讀得到。用第 5 步的 /api/key 檢查一個安裝識別碼 → 200）
+# 4. 收拾
+docker rm -f trunifact-drill && docker volume rm trunifact-drill && shred -u key-out/trunifact-key-<日期>.enc
+```
+
+上線時驗證（PL8）。PL8 的完整演練要在正式的 volume 上照「還原」走一次（開賣前，還沒有買家時）。
+
+2026-12-09 本機實測（Docker、假付款模式、假的 S3 端點）：一個啟用的安裝 `/api/key` 200 → 刪掉 `subscriptions.tsv` 後 403 `not-activated` →
+`restore.sh latest` 1.0 秒 → 重啟後 `LOAD subscriptions=1`，同一個安裝 `/api/key` 200。
+密語錯：回 1，`/data` 沒變，暫存資料夾是空的。volume 沒有私鑰：回 1，說明先放回私鑰。
+
+---
+
+## 9. 退款
+
+規則（D10、退款政策）：每次扣款後 14 天內申請，全額退；退款時**同時立刻取消**那份訂閱。Paddle 退款後不會自動取消訂閱（`docs/tracking.md` TR159 (4)）。
+
+1. 確認申請人：信要從訂閱的 email 寄來，或在 Paddle 能對到交易。
+2. 在 Paddle 的儀表板找到那一筆交易，退全額。正式環境的退款大多要 Paddle 核准（sandbox 會自動核准）。上線時驗證（PL8）。
+3. **同時**立刻取消那份訂閱（不是期末取消）。兩種做法擇一：
+   - Paddle 儀表板：那份訂閱 → Cancel → 選立刻（immediately）。
+   - VPS：`docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cancel?sub=<訂閱編號>&when=immediately'`
+4. 確認伺服器收到取消：`/admin/state` 裡那份訂閱的 `status` 是 `canceled`。
+   買家的 Trunifact 在本機的使用憑證到期後（最多 1 天）顯示「這份訂閱已經取消」。
+5. 回信給買家：已經退款、訂閱已經取消、退款由 Paddle 退回原來的付款方式。
+
+---
+
+## 10. 兩個分頁產生兩份訂閱
+
+同一個 email 在兩個分頁同時結帳，會產生兩份有效訂閱（D19，TR159 (1)）。處理：**取消沒有用來啟用的那一份，全額退款。**
+
+1. 找出來：伺服器紀錄有 `WARNING second-valid-subscription email=<email>`：
+   ```bash
+   docker compose logs trunifact | grep second-valid-subscription
+   ```
+   或買家來信說被扣了兩次。
+2. 在 `/admin/state` 找這個 email 的兩份訂閱。`install` 有值的是用來啟用的那一份，**留著**。
+   兩份都沒有啟用時，留比較早建立的那一份（`created`）。
+3. 另一份：照第 9 節第 2、3 步，全額退款並立刻取消。
+4. 確認留下的那一份 `status` 是 `active`，取消的那一份是 `canceled`。
+5. 寫信給買家：重複的那一份已經取消並退款；用哪一個授權碼都可以啟用，但只有留下的那一份會繼續扣款（取消的那份的授權碼之後會得到「訂閱已經取消」）。
+
+---
+
+## 11. 手動刪除一位買家的資料
+
+買家來信要求刪除時，30 天內處理（隱私權政策；D23）。程式沒有刪除功能（TR164），照下面手動做。
+
+### 要先知道的事（2026-12-09 本機實測，Docker、假的 Paddle API）
+
+- 伺服器每次啟動都向 Paddle 對帳。
+- **已取消**的訂閱，從 `subscriptions.tsv` 刪掉後重啟：**不會**被補回（`skipped-canceled=1`）。
+- **還有效**（active）的訂閱，刪掉後重啟：**會**被補回，給新的授權碼，**還寄一封授權碼信**。
+- 所以：先在 Paddle 立刻取消那份訂閱（第 9 節第 3 步），等 `status` 變成 `canceled`，再刪。
+- 讀程式（沒有實測）：刪掉之後，Paddle 如果再送那份訂閱的 `subscription.*` 通知，伺服器會把它補回成一份 canceled 的訂閱（不寄信）。刪完後 30 天內看一次紀錄。
+
+### 哪些地方有這位買家的資料
+
+依 `.scratch/paddle-live/ref/research-terms/2-data-inventory.md` 的盤點（2026-12-09）：
+
+| 地方 | 內容 | 怎麼找 |
+|---|---|---|
+| `/data/subscriptions.tsv` | 訂閱編號、email、授權碼、完成頁 token、安裝識別碼、被取代的安裝識別碼、Paddle 訂閱編號 | email |
+| `/data/orders.tsv` | 結帳編號、token、email（含沒付款的結帳） | email |
+| `/data/outbox/*-code.txt`、`*-otp.txt` | 授權碼信、驗證碼信的全文（含 email） | `grep -l <email>` |
+| `/data/server.log` | email（PAY、MAIL、ORDER、PRECHECK、PADDLE-SUB、WARNING、`/customers?email=`）；訂閱編號和安裝識別碼（ACTIVATE、REPLACED、UNBIND、KEY） | email、我方訂閱編號、安裝識別碼、Paddle 訂閱編號 |
+| `/data/events/<event_id>.json` | Paddle 通知原文（含 `customer_id`，其他欄位沒有盤點） | Paddle 訂閱編號、`ctm_` 客戶編號 |
+| `/data/events.log` | 通知的時間、event_id、Paddle 訂閱編號 | Paddle 訂閱編號 |
+| `/data/pre-restore-*/` | 還原時搬開的舊狀態（上面全部的檔案） | 同上 |
+| 容器的紀錄（`docker compose logs`） | 和 `server.log` 相同的行（json-file，最多 3 × 10 MB） | 重建容器時清掉 |
+| R2 備份貯體 | 每日備份（加密）裡有上面的檔案 | 生命週期規則 14 天後刪除（第 7 節） |
+| `qilinfish@qilinfish.com` 轉到的 Gmail 信箱 | 買家的來信 | 手動 |
+| Cloudflare Email Sending | 寄出的信的紀錄：保留什麼未確認 | 上線時驗證（PL8） |
+| Paddle | 付款和客戶資料。Paddle 是獨立的資料管理者 | 告訴買家向 Paddle 要求 |
+
+`seen-events.txt` 只有 event_id，不刪（刪了會重複處理舊通知）。
+
+### 步驟
+
+1. 確認申請人：信要從那個 email 寄來。
+2. 查出這位買家的識別碼：
+   ```bash
+   docker exec trunifact grep -i '<email>' /data/subscriptions.tsv | cut -f1,5,7    # 我方訂閱編號、狀態、安裝識別碼
+   docker exec trunifact curl -s http://127.0.0.1:18082/admin/state                  # 對應的 paddle_subscription、replaced_installs
+   ```
+   記下：我方訂閱編號（`sub_…`）、Paddle 訂閱編號（`sub_01…`）、安裝識別碼（含被取代的）。
+   `events/` 裡找 `ctm_` 客戶編號：
+   ```bash
+   docker exec trunifact sh -c 'grep -rl "<Paddle 訂閱編號>" /data/events | xargs -r grep -ho "\"customer_id\":\"[^\"]*\"" | sort -u'
+   ```
+3. 訂閱還有效時，先在 Paddle 立刻取消（第 9 節第 3 步），確認 `status` 是 `canceled`。
+4. 停伺服器：`docker compose stop trunifact`。
+5. 進到 volume：
+   ```bash
+   docker run --rm -it -v trunifact-data:/data --entrypoint bash trunifact-server:latest
+   ```
+   在裡面（把 `<…>` 換成第 2 步查到的值；`P` 是要刪的全部識別碼，用 `|` 分開）：
+   ```bash
+   cd /data
+   P='<email>|<我方訂閱編號>|<Paddle 訂閱編號>|<客戶編號>|<安裝識別碼1>|<安裝識別碼2>'
+   # 安全檢查：任何一個值是空的，P 就會比對到每一行，會把全部買家的資料刪掉
+   case "|$P|" in *"||"*|*"<"*) echo "P 有空的值或還沒換掉的 <…>，停止"; exit 1;; esac
+   # 先看會刪什麼（每個檔案幾行、哪些檔案）。數字不合理就 exit，不要往下做
+   for f in subscriptions.tsv orders.tsv server.log events.log; do [ -f "$f" ] && echo "$f：$(grep -ciE "$P" "$f") / $(wc -l < "$f") 行"; done
+   grep -liE "$P" outbox/* events/* 2>/dev/null
+   ```
+   確認數字合理（例如 `subscriptions.tsv` 只有 1 到 2 行）之後才刪：
+   ```bash
+   for f in subscriptions.tsv orders.tsv server.log events.log; do [ -f "$f" ] || continue; grep -viE "$P" "$f" > /tmp/x; cat /tmp/x > "$f"; done
+   grep -liE "$P" outbox/* events/* 2>/dev/null | xargs -r rm -f
+   for d in pre-restore-*/; do [ -d "$d" ] && echo "還有 $d：確認不再需要就 rm -rf $d"; done
+   grep -rliE "$P" /data || echo "沒有剩下"
+   exit
+   ```
+6. 重建容器（清掉容器紀錄裡的同樣幾行），看對帳：
+   ```bash
+   docker compose up -d --force-recreate
+   docker compose logs --tail=40 trunifact | grep -E 'SYNC|PADDLE-SUB'
+   ```
+   預期 `skipped-canceled` 至少 1，而且沒有這個 email 的 `PADDLE-SUB created`。有的話代表訂閱還沒取消：回到第 3 步。
+7. R2 的備份：生命週期規則會在 14 天內刪掉含有這位買家資料的舊備份。不用手動刪。
+8. Gmail 裡買家的來信：回信後依自己的保存標準處理。
+9. 回信給買家：已經刪除；舊備份會在 14 天內自動刪除；Paddle 保存的付款資料要向 Paddle 要求（附 Paddle 的連絡方式）。
+
+---
+
+## 12. 上線時驗證（PL8）的清單
+
+開賣前本機做不到、要在 VPS 或真的帳號上確認的事：
+
+1. 官網的 Docker 網路名稱；`cloudflared` 用 `trunifact:8080`、`trunifact:8081` 連得到（第 2 節第 1、9 步）。
+2. 儀表板 tunnel 路由：有 Path 的規則排在前面；`/webhooks/paddle` 到 8081、其他到 8080、`/admin/state` 404（第 2 節第 9、10 步）。
+3. Paddle 正式環境的通知送得到（第 2 節第 11 步）。
+4. default payment link 設成 `https://trunifact.qilinfish.com/pay` 後，Paddle 接受；帶 `_ptxn` 打開這一頁會開結帳（第 3 節第 8 項）。
+5. 從 VPS 拿回的公鑰檔是一行 ASCII，`build.ps1` 讀得到、jar 裡的公鑰和 VPS 的相同（第 2 節第 8 步）。
+6. 真的寄信：授權碼信、驗證碼信有沒有進垃圾信匣；發版通知和還原說明的寄法（第 6、8 節）。
+7. R2 自訂網域 `download.qilinfish.com` 下載、SHA-256 相同（第 6 節第 4 步）。真的 R2 的 SigV4（本機只對假的端點驗過）。
+8. VPS 上的 cron 備份、R2 生命週期規則、在 VPS 上還原一次（第 7、8 節）。
+9. 正式環境的退款核准、立刻取消（第 9 節）。
+10. 真卡訂閱、取消、退款（第 2 節第 13 步）。
+11. 在沒有裝過 Trunifact 的電腦執行未簽章安裝檔；Trunifact 開著的時候安裝新版（第 6 節）。
+12. 手動刪除一位買家的資料，在正式環境走一次（第 11 節）。
+13. 容器帶新的伺服器參數（`--admin-port`、`--site-url`、`--public-url`、`--release-url`、`--mail-from`、`--otp-*`）啟動。本機只用目前的伺服器測過假付款模式和 Paddle 模式，新參數在 PL7 整合時驗證。

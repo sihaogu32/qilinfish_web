@@ -1,0 +1,1158 @@
+// Trunifact 的訂閱伺服器。規格：design/features/subscription-install/spec.md（假付款模式）、
+// design/features/paddle-checkout/spec.md（Paddle 模式）、design/features/paddle-live/spec.md（對外、正式環境、寄信、下載）。
+// 只用 JDK，不加相依。執行：java LicenseServer.java [--mode fake|paddle] [--port 18080] [--data <資料夾>] [--ttl-seconds 86400] [--otp-seconds 600]
+//   [--admin-port <port+2>]（管理請求只在這個埠，只綁 127.0.0.1）[--site-url https://qilinfish.com] [--public-url http://127.0.0.1:<port>]
+//   [--release-url <目前發行的安裝檔網址>]（GET /download 轉到這裡；沒有就轉到 downloads/ 裡最新的檔案）
+//   Paddle 模式另外有：[--webhook-port <port+1>] [--paddle-config <paddle-sandbox.conf 或 paddle-live.conf>] [--paddle-api <依 API key 決定>]
+//   Paddle 模式的密鑰只從環境變數讀：PADDLE_API_KEY、PADDLE_CLIENT_TOKEN、PADDLE_WEBHOOK_SECRET（不寫檔、不寫紀錄）。
+//   PADDLE_API_KEY 開頭是 pdl_sdbx_ 接 sandbox，pdl_live_ 接正式環境（paddle-live F1）。
+// 資料夾（預設是這個檔旁邊的 data/，不進版控）：
+//   keys/server-private.pk8   私鑰（PKCS#8 DER），只留在伺服器
+//   keys/server-public.b64    公鑰（X.509 SubjectPublicKeyInfo DER 的 base64，一行），打包時裝進安裝檔
+//   subscriptions.tsv         訂閱
+//   outbox/                   「寄出」的信（一封一個檔）
+//   downloads/                安裝檔（Trunifact-*.exe）
+//   server.log                紀錄
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.security.*;
+import java.security.spec.ECGenParameterSpec;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.time.Instant;
+import java.util.*;
+import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public class LicenseServer {
+    static int port = 18080;
+    static long ttlSeconds = 86400;      // 金鑰有效期 1 天（D5）
+    static long otpSeconds = 600;        // 驗證碼 10 分鐘有效（行為 8）
+    static final int OTP_TRIES = 5;      // 錯 5 次作廢（行為 8）
+    static long otpMinGapSeconds = 60;   // 同一個 email 兩次請求驗證碼至少隔 60 秒（paddle-live D17）
+    static int otpMaxPerHour = 5;        // 同一個 email 一小時最多 5 次（paddle-live D17）
+    static final Map<String, Deque<Long>> otpStarts = new HashMap<>(); // email（小寫、去空白）→ 一小時內被接受的請求時間（毫秒）
+    // 寄信（paddle-live 行為 5）：CF_ACCOUNT_ID 和 CF_EMAIL_API_TOKEN 都有才真的寄；少一個就寫成檔案
+    static String mailFrom = "qilinfish@qilinfish.com", mailApi = "https://api.cloudflare.com/client/v4", cfAccount, cfToken;
+    static Path assets; // 說明頁的截圖（預設是這個檔旁邊的 assets/）
+    static Path data, keysDir, downloads, outbox, stateFile, logFile;
+    static PrivateKey serverKey;
+    static final SecureRandom rnd = new SecureRandom();
+
+    static final Pattern FILE = Pattern.compile("[A-Za-z0-9._-]{1,100}");
+    static final Pattern INSTALL = Pattern.compile("[0-9a-fA-F]{32}");
+    static final Pattern EMAIL = Pattern.compile("[^\\s@]{1,64}@[^\\s@]{1,190}\\.[^\\s@]{1,20}");
+    static final String LOWER = "abcdefghijkmnpqrstuvwxyz23456789", CODE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    static final class Sub {
+        String id, email, code, token, status, created, install, activatedAt, activatedBy, lastKeyAt;
+        String paddle, version, scheduled; boolean mailed; // Paddle 模式：Paddle 訂閱編號、最後套用的 updated_at、排定的變更
+        final List<String> replaced = new ArrayList<>();
+        int keys;
+    }
+    /** Paddle 模式：訂閱頁填 email 通過檢查後產生的一筆結帳。完成頁用 token 打開。 */
+    static final class Order { String id, token, email, created, sub; }
+    static final Map<String, Order> orders = new LinkedHashMap<>();
+    static boolean paddleMode = false;
+    static int webhookPort = 0, adminPort = 0;
+    static Path idsFile;
+    static String paddleApi = null; // 沒給就依 API key 的環境決定
+    static String siteUrl = "https://qilinfish.com", publicUrl = null;
+    /** 目前發行的安裝檔網址（paddle-live D16、PL3）。null 時 /download 轉到本機 downloads/ 裡最新的檔案。 */
+    static String releaseUrl = null;
+    static final class Otp { String otp; long exp; int tries; boolean used; }
+
+    static final Map<String, Sub> subs = new LinkedHashMap<>();
+    static final Map<String, Otp> otps = new HashMap<>();
+    static final Deque<String> keyLog = new ArrayDeque<>();
+
+    public static void main(String[] a) throws Exception {
+        Path dataArg = null;
+        for (int i = 0; i < a.length; i++) switch (a[i]) {
+            case "--port" -> port = Integer.parseInt(a[++i]);
+            case "--data" -> dataArg = Paths.get(a[++i]);
+            case "--ttl-seconds" -> ttlSeconds = Long.parseLong(a[++i]);
+            case "--otp-seconds" -> otpSeconds = Long.parseLong(a[++i]);
+            case "--mode" -> { String m = a[++i]; if (!m.matches("fake|paddle")) throw new IllegalArgumentException("--mode 只能是 fake 或 paddle"); paddleMode = m.equals("paddle"); }
+            case "--webhook-port" -> webhookPort = Integer.parseInt(a[++i]);
+            case "--paddle-config" -> idsFile = Paths.get(a[++i]);
+            case "--paddle-api" -> paddleApi = a[++i].replaceAll("/$", "");
+            case "--admin-port" -> adminPort = Integer.parseInt(a[++i]);
+            case "--site-url" -> siteUrl = url(a[++i], "--site-url");
+            case "--public-url" -> publicUrl = url(a[++i], "--public-url");
+            case "--otp-min-gap-seconds" -> otpMinGapSeconds = Long.parseLong(a[++i]);
+            case "--otp-max-per-hour" -> otpMaxPerHour = Integer.parseInt(a[++i]);
+            case "--mail-from" -> { mailFrom = a[++i].trim(); if (!EMAIL.matcher(mailFrom).matches()) throw new IllegalArgumentException("--mail-from 不是 email：" + mailFrom); }
+            case "--mail-api" -> mailApi = url(a[++i], "--mail-api");
+            case "--assets" -> assets = Paths.get(a[++i]);
+            case "--release-url" -> releaseUrl = url(a[++i], "--release-url");
+            default -> throw new IllegalArgumentException("不認得的參數：" + a[i]);
+        }
+        if (webhookPort == 0) webhookPort = port + 1;
+        if (adminPort == 0) adminPort = port + 2;
+        if (publicUrl == null) publicUrl = "http://127.0.0.1:" + port;
+        assets = (assets != null ? assets : sourceDir().resolve("assets")).toAbsolutePath().normalize();
+        cfAccount = System.getenv("CF_ACCOUNT_ID"); cfToken = System.getenv("CF_EMAIL_API_TOKEN");
+        if (cfAccount != null && cfAccount.isBlank()) cfAccount = null;
+        if (cfToken != null && cfToken.isBlank()) cfToken = null;
+        data = (dataArg != null ? dataArg : sourceDir().resolve("data")).toAbsolutePath().normalize();
+        keysDir = data.resolve("keys"); downloads = data.resolve("downloads"); outbox = data.resolve("outbox");
+        stateFile = data.resolve("subscriptions.tsv"); logFile = data.resolve("server.log");
+        for (Path p : List.of(data, keysDir, downloads, outbox)) Files.createDirectories(p);
+        loadServerKey();
+        load();
+        if (paddleMode) Paddle.init(); // 讀設定和密鑰、開通知的埠、啟動時對帳（paddle-checkout 行為 16）
+        HttpServer s = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 50);
+        s.setExecutor(Executors.newFixedThreadPool(8));
+        s.createContext("/", LicenseServer::handle);
+        s.createContext("/admin/", LicenseServer::notFound); // 管理請求不走主埠（paddle-live D13）
+        // 管理埠：只綁 127.0.0.1，只開 /admin/。先開管理埠再開主埠，主埠回應時管理埠一定已經在聽
+        HttpServer adm = HttpServer.create(new InetSocketAddress("127.0.0.1", adminPort), 10);
+        adm.setExecutor(Executors.newFixedThreadPool(2));
+        adm.createContext("/", LicenseServer::notFound);
+        adm.createContext("/admin/", LicenseServer::handleAdmin);
+        adm.start();
+        s.start();
+        log("START mode=" + (paddleMode ? "paddle env=" + Paddle.env + " webhook-port=" + webhookPort : "fake") + " port=" + port + " admin-port=" + adminPort
+            + " public-url=" + publicUrl + " site-url=" + siteUrl + " release-url=" + (releaseUrl == null ? "(local downloads/)" : releaseUrl) + " mail=" + (mailReal() ? "cloudflare api=" + mailApi + " from=" + mailFrom : "file")
+            + " otp-limit=" + otpMinGapSeconds + "s/" + otpMaxPerHour + "ph assets=" + (Files.isDirectory(assets) ? assets : assets + " (missing)") + " ttl=" + ttlSeconds + "s otp=" + otpSeconds + "s pid=" + ProcessHandle.current().pid() + " data=" + data);
+    }
+    static void notFound(HttpExchange ex) throws IOException { ex.getRequestBody().readAllBytes(); ex.sendResponseHeaders(404, -1); ex.close(); }
+    /** 網址參數：http 或 https 開頭，去掉結尾的 /。 */
+    static String url(String v, String name) {
+        if (!v.matches("https?://[^\\s\"'<>]+")) throw new IllegalArgumentException(name + " 要是 http:// 或 https:// 開頭的網址：" + v);
+        return v.replaceAll("/+$", "");
+    }
+
+    /** 這個 .java 檔所在的資料夾（單檔執行時 JDK 設 jdk.launcher.sourcefile；沒有就用目前資料夾）。 */
+    static Path sourceDir() {
+        String src = System.getProperty("jdk.launcher.sourcefile");
+        if (src != null) return Paths.get(src).toAbsolutePath().getParent();
+        return Paths.get("").toAbsolutePath();
+    }
+
+    static synchronized void log(String m) {
+        String line = Instant.now() + " " + m + "\n";
+        System.out.print(line);
+        try { Files.writeString(logFile, line, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND); } catch (IOException e) { /* 紀錄寫不進去不擋請求 */ }
+    }
+
+    // ---------- 金鑰對（D4）：第一次啟動產生 secp521r1，之後只讀，不重新產生 ----------
+    static void loadServerKey() throws Exception {
+        Path pk = keysDir.resolve("server-private.pk8"), pub = keysDir.resolve("server-public.b64");
+        if (!Files.exists(pk)) {
+            KeyPairGenerator g = KeyPairGenerator.getInstance("EC");
+            g.initialize(new ECGenParameterSpec("secp521r1"), rnd);
+            KeyPair kp = g.generateKeyPair();
+            if (posix(pk)) { // 一建立就是 600，不留 644 的空檔
+                Files.createFile(pk, java.nio.file.attribute.PosixFilePermissions.asFileAttribute(java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")));
+                Files.write(pk, kp.getPrivate().getEncoded(), StandardOpenOption.TRUNCATE_EXISTING);
+            } else Files.write(pk, kp.getPrivate().getEncoded(), StandardOpenOption.CREATE_NEW);
+            Files.writeString(pub, Base64.getEncoder().encodeToString(kp.getPublic().getEncoded()), StandardCharsets.US_ASCII);
+            log("KEYPAIR generated " + pub);
+        } else if (!Files.exists(pub)) {
+            throw new IllegalStateException("有私鑰但沒有公鑰檔：" + pub);
+        }
+        ownerOnly(pk);
+        serverKey = KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(Files.readAllBytes(pk)));
+    }
+
+    /** 檔案系統支不支援 POSIX 權限（Linux 容器支援，Windows 的 NTFS 不支援）。 */
+    static boolean posix(Path p) {
+        try { return Files.getFileStore(p.toAbsolutePath().getParent()).supportsFileAttributeView(java.nio.file.attribute.PosixFileAttributeView.class); }
+        catch (Exception e) { return false; }
+    }
+    /** 私鑰檔只有擁有者可讀寫（600）。新建和已經存在的都設一次；不支援 POSIX 權限就略過，失敗只寫紀錄，不中斷啟動。 */
+    static void ownerOnly(Path pk) {
+        if (!posix(pk)) { log("KEYFILE perms skipped (no POSIX permissions on this file system)"); return; }
+        try {
+            Files.setPosixFilePermissions(pk, java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));
+            log("KEYFILE perms=600 " + pk.getFileName());
+        } catch (Exception e) { log("KEYFILE perms failed " + e.getClass().getSimpleName() + ": " + e.getMessage()); }
+    }
+
+    static String b64u(byte[] b) { return Base64.getUrlEncoder().withoutPadding().encodeToString(b); }
+
+    /** 金鑰：JWS compact，標頭 {"alg":"ES512"}，簽章 132 bytes 的 R‖S。 */
+    static String signKey(Sub s) throws Exception {
+        long now = Instant.now().getEpochSecond();
+        String header = "{\"alg\":\"ES512\"}";
+        String payload = "{\"sub\":\"" + s.id + "\",\"install\":\"" + s.install + "\",\"plan\":\"early-access\",\"iat\":" + now + ",\"exp\":" + (now + ttlSeconds) + "}";
+        String input = b64u(header.getBytes(StandardCharsets.UTF_8)) + "." + b64u(payload.getBytes(StandardCharsets.UTF_8));
+        Signature sig = Signature.getInstance("SHA512withECDSAinP1363Format");
+        sig.initSign(serverKey);
+        sig.update(input.getBytes(StandardCharsets.US_ASCII));
+        return input + "." + b64u(sig.sign());
+    }
+
+    // ---------- 存檔：訂閱寫 subscriptions.tsv；驗證碼只放記憶體 ----------
+    static synchronized void save() {
+        StringBuilder b = new StringBuilder();
+        for (Sub x : subs.values()) b.append(String.join("\t", x.id, x.email, x.code, x.token, x.status, x.created, n(x.install), n(x.activatedAt), n(x.activatedBy),
+            x.replaced.isEmpty() ? "-" : String.join(",", x.replaced), String.valueOf(x.keys), n(x.lastKeyAt),
+            n(x.paddle), n(x.version), n(x.scheduled), x.mailed ? "1" : "0")).append('\n');
+        StringBuilder o = new StringBuilder();
+        for (Order x : orders.values()) o.append(String.join("\t", x.id, x.token, x.email, x.created, n(x.sub))).append('\n');
+        try {
+            writeAtomic(stateFile, b.toString());
+            if (paddleMode) writeAtomic(data.resolve("orders.tsv"), o.toString());
+        } catch (IOException e) { throw new UncheckedIOException(e); }
+    }
+    static void writeAtomic(Path f, String content) throws IOException {
+        Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
+        Files.writeString(tmp, content, StandardCharsets.UTF_8);
+        Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    }
+    static String n(String s) { return s == null ? "-" : s; }
+    static String un(String s) { return "-".equals(s) ? null : s; }
+    static void load() throws IOException {
+        if (Files.exists(stateFile)) for (String l : Files.readAllLines(stateFile, StandardCharsets.UTF_8)) {
+            if (l.isBlank()) continue;
+            String[] f = l.split("\t");
+            Sub s = new Sub();
+            s.id = f[0]; s.email = f[1]; s.code = f[2]; s.token = f[3]; s.status = f[4]; s.created = f[5];
+            s.install = un(f[6]); s.activatedAt = un(f[7]); s.activatedBy = un(f[8]);
+            if (un(f[9]) != null) s.replaced.addAll(List.of(f[9].split(",")));
+            s.keys = Integer.parseInt(f[10]); s.lastKeyAt = un(f[11]);
+            if (f.length > 15) { s.paddle = un(f[12]); s.version = un(f[13]); s.scheduled = un(f[14]); s.mailed = f[15].equals("1"); }
+            subs.put(s.id, s);
+        }
+        Path of = data.resolve("orders.tsv");
+        if (Files.exists(of)) for (String l : Files.readAllLines(of, StandardCharsets.UTF_8)) {
+            if (l.isBlank()) continue;
+            String[] f = l.split("\t");
+            Order o = new Order(); o.id = f[0]; o.token = f[1]; o.email = f[2]; o.created = f[3]; o.sub = un(f[4]);
+            orders.put(o.id, o);
+        }
+        log("LOAD subscriptions=" + subs.size() + " orders=" + orders.size());
+    }
+
+    static String rid(int n, String alphabet) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < n; i++) b.append(alphabet.charAt(rnd.nextInt(alphabet.length())));
+        return b.toString();
+    }
+
+    // ---------- HTTP ----------
+    static void handle(HttpExchange ex) throws IOException {
+        String path = ex.getRequestURI().getPath(), method = ex.getRequestMethod();
+        Map<String, String> q = parse(ex.getRequestURI().getRawQuery());
+        String body = method.equals("POST") ? new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8) : "";
+        String ct = ex.getRequestHeaders().getFirst("Content-Type");
+        if (ct != null && ct.startsWith("application/x-www-form-urlencoded")) q.putAll(parse(body));
+        log("REQ " + method + " " + (path.startsWith("/thanks") ? path + "?t=…" : ex.getRequestURI()));
+        try {
+            if (method.equals("GET") && path.equals("/download/help")) { html(ex, 200, pageHelp()); return; }
+            if (method.equals("GET") && path.startsWith("/download/help/")) { helpImage(ex, path.substring("/download/help/".length())); return; }
+            if (method.equals("GET") && path.equals("/download")) { downloadLatest(ex); return; }
+            if (method.equals("GET") && path.startsWith("/download/")) { download(ex, path.substring("/download/".length())); return; }
+            switch (method + " " + path) {
+                case "GET /" -> redirect(ex, "/subscribe");
+                case "GET /subscribe" -> html(ex, 200, pageSubscribe());
+                case "GET /checkout" -> html(ex, 200, paddleMode ? Paddle.pageEmail(null, null) : pageCheckout(null));
+                case "GET /pay" -> { if (paddleMode) html(ex, 200, Paddle.pageDefaultPay(q.get("_ptxn"))); else html(ex, 404, shell("找不到這一頁", "<h1 class=bad>找不到這一頁</h1><p><a href='/subscribe'>回訂閱頁</a></p>")); }
+                case "POST /pay" -> { if (paddleMode) html(ex, 404, shell("找不到這一頁", "<h1 class=bad>找不到這一頁</h1>")); else pay(ex, q.get("email")); }
+                case "POST /start" -> { if (paddleMode) Paddle.start(ex, q.get("email")); else redirect(ex, "/checkout"); }
+                case "GET /thanks" -> { if (paddleMode) Paddle.thanks(ex, q.get("t")); else thanks(ex, q.get("t")); }
+                case "GET /thanks/status" -> { if (paddleMode) Paddle.thanksStatus(ex, q.get("t")); else json(ex, 404, "{\"error\":\"not-found\"}"); }
+                case "GET /billing" -> billing(ex);
+                case "POST /api/activate/code" -> activateCode(ex, body);
+                case "POST /api/activate/email/start" -> emailStart(ex, body);
+                case "POST /api/activate/email/finish" -> emailFinish(ex, body);
+                case "POST /api/key" -> apiKey(ex, body);
+                default -> {
+                    if (path.startsWith("/api/")) json(ex, 404, "{\"error\":\"not-found\"}");
+                    else html(ex, 404, shell("找不到這一頁", "<h1 class=bad>找不到這一頁</h1><p><a href='/subscribe'>回訂閱頁</a></p>"));
+                }
+            }
+        } catch (Exception e) {
+            log("ERR " + e);
+            text(ex, 500, "伺服器錯誤：" + e);
+        }
+    }
+
+    /** 管理請求：只在管理埠（只綁 127.0.0.1）。主埠的路由表裡沒有這些路徑。 */
+    static void handleAdmin(HttpExchange ex) throws IOException {
+        String path = ex.getRequestURI().getPath(), method = ex.getRequestMethod();
+        Map<String, String> q = parse(ex.getRequestURI().getRawQuery());
+        if (method.equals("POST")) ex.getRequestBody().readAllBytes();
+        log("ADMIN-REQ " + method + " " + path);
+        try {
+            switch (method + " " + path) {
+                case "POST /admin/paddle/cancel" -> Paddle.adminCancel(ex, q.get("sub"), q.get("when"));
+                case "POST /admin/paddle/sync" -> Paddle.adminSync(ex);
+                case "GET /admin/paddle/precheck" -> Paddle.adminPrecheck(ex, q.get("email"));
+                case "POST /admin/ttl" -> adminTtl(ex, q.get("seconds"));
+                case "POST /admin/status" -> adminStatus(ex, q.get("sub"), q.get("status"));
+                case "GET /admin/state" -> json(ex, 200, state());
+                case "GET /admin/outbox/latest" -> outboxLatest(ex, q.get("kind"));
+                default -> json(ex, 404, "{\"error\":\"not-found\"}");
+            }
+        } catch (Exception e) {
+            log("ERR " + e);
+            text(ex, 500, "伺服器錯誤：" + e);
+        }
+    }
+
+    // ---------- 寄信（paddle-live 行為 5）：有 Cloudflare 的設定就經 Email Sending 寄出；沒有就寫成檔案 ----------
+    static boolean mailReal() { return cfAccount != null && cfToken != null; }
+    static final java.net.http.HttpClient mailHttp = java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(10)).build();
+    /** 真的寄信在這個執行緒依序做：寄信慢或失敗都不擋請求，也不擋授權碼的產生。 */
+    static final java.util.concurrent.ExecutorService mailer = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "mailer"); t.setDaemon(true); return t; });
+
+    static void writeMail(String kind, String to, String subject, String body) throws IOException {
+        if (!mailReal()) { mailFile(kind, to, subject, body); return; }
+        mailer.submit(() -> {
+            try { sendCloudflare(kind, to, subject, body); }
+            catch (Exception e) {
+                log("MAIL-ERR " + kind + " to=" + to + " " + e.getMessage());
+                try { mailFile(kind + "-failed", to, subject, body); } catch (IOException x) { log("MAIL-ERR could not save failed mail " + x); }
+            }
+        });
+    }
+    static synchronized void mailFile(String kind, String to, String subject, String body) throws IOException {
+        long t = System.currentTimeMillis();
+        Path f = outbox.resolve(t + "-" + kind + ".txt");
+        while (Files.exists(f)) f = outbox.resolve((++t) + "-" + kind + ".txt");
+        Files.writeString(f, "To: " + to + "\nSubject: " + subject + "\n\n" + body + "\n", StandardCharsets.UTF_8);
+        log("MAIL " + kind + " to=" + to + " file=" + f.getFileName());
+    }
+    /**
+     * Cloudflare Email Sending REST API（官方文件 email-service/api/send-emails/rest-api，2026-12-09 讀）：
+     * POST {api}/accounts/{account_id}/email/sending/send，Authorization: Bearer <token>，JSON：from、to、subject、text（text 或 html 至少一個）。
+     * 成功回 {"success":true,"result":{"message_id",…}}；失敗回 {"success":false,"errors":[{"code","message"}]}。
+     * 紀錄只寫狀態碼和錯誤訊息，不寫 token。
+     */
+    static void sendCloudflare(String kind, String to, String subject, String body) throws Exception {
+        String json = "{\"from\":" + jq(mailFrom) + ",\"to\":" + jq(to) + ",\"subject\":" + jq(subject) + ",\"text\":" + jq(body + "\n") + "}";
+        var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(mailApi + "/accounts/" + java.net.URLEncoder.encode(cfAccount, StandardCharsets.UTF_8) + "/email/sending/send"))
+            .timeout(java.time.Duration.ofSeconds(20)).header("Authorization", "Bearer " + cfToken).header("Content-Type", "application/json")
+            .POST(java.net.http.HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8)).build();
+        long t0 = System.nanoTime();
+        var r = mailHttp.send(req, java.net.http.HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        Object parsed = null;
+        try { parsed = Json.parse(r.body()); } catch (RuntimeException e) { /* 不是 JSON */ }
+        boolean ok = r.statusCode() / 100 == 2 && parsed instanceof Map<?, ?> m && Boolean.TRUE.equals(m.get("success"));
+        if (!ok) {
+            String errs = parsed == null ? "(not json)" : String.valueOf(Paddle.get(parsed, "errors"));
+            throw new IOException("cloudflare -> " + r.statusCode() + " " + errs.substring(0, Math.min(200, errs.length())) + " " + ms + "ms");
+        }
+        log("MAIL " + kind + " to=" + to + " sent message_id=" + Paddle.get(parsed, "result", "message_id") + " " + ms + "ms");
+    }
+    /** JSON 字串。 */
+    static String jq(String s) {
+        StringBuilder b = new StringBuilder("\"");
+        for (char c : s.toCharArray()) {
+            switch (c) {
+                case '"' -> b.append("\\\""); case '\\' -> b.append("\\\\"); case '\n' -> b.append("\\n"); case '\r' -> b.append("\\r"); case '\t' -> b.append("\\t");
+                default -> { if (c < 0x20) b.append(String.format("\\u%04x", (int) c)); else b.append(c); }
+            }
+        }
+        return b.append('"').toString();
+    }
+
+    // ---------- 購買 ----------
+    static void pay(HttpExchange ex, String email) throws IOException {
+        if (email == null || !EMAIL.matcher(email.trim()).matches()) { html(ex, 400, pageCheckout("請填一個有效的 email。")); return; }
+        Sub s = new Sub();
+        synchronized (LicenseServer.class) {
+            do { s.id = "sub_" + rid(10, LOWER); } while (subs.containsKey(s.id));
+            s.email = email.trim(); s.status = "active"; s.created = Instant.now().toString();
+            do { s.code = "TRUN-" + rid(4, CODE) + "-" + rid(4, CODE) + "-" + rid(4, CODE); } while (subByCode(s.code) != null);
+            byte[] t = new byte[24]; rnd.nextBytes(t); s.token = b64u(t); // 付款完成頁網址用的 token（192 位元），只知道訂閱編號打不開
+            subs.put(s.id, s); save();
+        }
+        log("PAY sub=" + s.id + " email=" + s.email);
+        mailCode(s);
+        redirect(ex, "/thanks?t=" + s.token);
+    }
+    /** 授權碼信：固定的下載連結和說明頁連結（paddle-live 行為 6、9，F7：信裡寫文字步驟，截圖在說明頁）。 */
+    static void mailCode(Sub s) throws IOException {
+        writeMail("code", s.email, "你的 Trunifact 授權碼",
+            "感謝訂閱 Trunifact Early Access。\n\n授權碼：" + s.code
+            + "\n\n下載安裝檔：" + publicUrl + "/download"
+            + "\n\n安裝檔還沒有數位簽章，所以下載時瀏覽器會先把檔案擋下來。照下面的步驟保留檔案："
+            + "\n・Edge：在下載面板按「…」，按「保留」；出現對話框時，按「刪除」旁邊的箭頭，再按「仍要保留」。"
+            + "\n・Chrome：按工具列的下載圖示，按這個檔案，再按「下載可疑的檔案」。"
+            + "\n執行安裝檔時，如果 Windows 顯示「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」。"
+            + "\n有截圖的說明：" + publicUrl + "/download/help"
+            + "\n\n安裝後打開 Trunifact，貼上授權碼就能啟用。也可以在 Trunifact 裡輸入這個 email，用信裡的 6 位數驗證碼啟用。");
+    }
+    static Sub subByCode(String code) { for (Sub s : subs.values()) if (s.code.equals(code)) return s; return null; }
+    /** 假付款模式：這個 email 最後一份訂閱。Paddle 模式：這個 email 唯一一份不是 canceled 的訂閱；沒有就回最後一份（讓啟用回 subscription-canceled）。 */
+    static Sub subByEmail(String email) {
+        Sub last = null, valid = null;
+        for (Sub s : subs.values()) if (s.email.equalsIgnoreCase(email)) { last = s; if (!s.status.equals("canceled")) valid = s; }
+        return paddleMode && valid != null ? valid : last;
+    }
+    static Sub subByToken(String t) {
+        if (t == null || t.isEmpty()) return null;
+        for (Sub s : subs.values()) if (MessageDigest.isEqual(s.token.getBytes(StandardCharsets.US_ASCII), t.getBytes(StandardCharsets.US_ASCII))) return s;
+        return null;
+    }
+    static Sub subByInstall(String i) { for (Sub s : subs.values()) if (i.equals(s.install)) return s; return null; }
+    static Sub subReplacing(String i) { for (Sub s : subs.values()) if (s.replaced.contains(i)) return s; return null; }
+
+    /** 更新付款方式（paddle-checkout 介面、F1）：Paddle 模式轉到 customer portal 的登入頁（通用連結，不帶 token）；假付款模式轉到訂閱頁。 */
+    static void billing(HttpExchange ex) throws IOException {
+        if (!paddleMode) { redirect(ex, 302, "/subscribe"); return; }
+        if (Paddle.portalUrl == null || Paddle.portalUrl.isBlank()) {
+            html(ex, 503, shell("付款方式的管理頁", "<h1 class=bad>付款方式的管理頁還沒設定</h1><p>請稍後再試。</p>")); return;
+        }
+        redirect(ex, 302, Paddle.portalUrl);
+    }
+
+    static void thanks(HttpExchange ex, String t) throws IOException {
+        Sub s;
+        synchronized (LicenseServer.class) { s = subByToken(t); }
+        if (s == null) { html(ex, 404, shell("找不到這筆訂閱", "<h1 class=bad>找不到這筆訂閱</h1><p>網址不完整或不正確。授權碼也寄到你的 email 了。</p>")); return; }
+        html(ex, 200, pageThanks(s));
+    }
+
+    /** downloads/ 裡最新的 Trunifact-*.exe；沒有就回 null。 */
+    static String installerName() {
+        try (var st = Files.list(downloads)) {
+            return st.filter(Files::isRegularFile).map(p -> p.getFileName().toString())
+                .filter(n -> n.startsWith("Trunifact") && n.toLowerCase().endsWith(".exe") && FILE.matcher(n).matches())
+                .max(Comparator.comparing(n -> downloads.resolve(n).toFile().lastModified())).orElse(null);
+        } catch (IOException e) { return null; }
+    }
+
+    /**
+     * GET /download：信和付款完成頁的固定連結（paddle-live 行為 9、D16）。給了 --release-url 就 302 到那裡；
+     * 沒有就 302 到本機 downloads/ 裡最新的安裝檔；兩者都沒有回 404 頁。不讓瀏覽器或中間的快取記住轉址，換版後連結馬上指到新檔。
+     */
+    static void downloadLatest(HttpExchange ex) throws IOException {
+        String to = releaseUrl;
+        if (to == null) { String n = installerName(); to = n == null ? null : "/download/" + n; }
+        if (to == null) { log("DOWNLOAD-REDIRECT missing"); html(ex, 404, shell("找不到安裝檔", "<h1 class=bad>找不到安裝檔</h1><p>安裝檔還沒放上來，請稍後再試。</p>")); return; }
+        log("DOWNLOAD-REDIRECT " + to);
+        ex.getResponseHeaders().add("Cache-Control", "no-store");
+        redirect(ex, 302, to);
+    }
+    static void download(HttpExchange ex, String name) throws IOException {
+        Path f = FILE.matcher(name).matches() ? downloads.resolve(name) : null;
+        if (f == null || !Files.isRegularFile(f)) { log("DOWNLOAD missing " + name); html(ex, 404, shell("找不到安裝檔", "<h1 class=bad>找不到安裝檔</h1><p>伺服器上還沒有這個安裝檔。</p>")); return; }
+        long len = Files.size(f);
+        log("DOWNLOAD " + name + " bytes=" + len);
+        ex.getResponseHeaders().add("Content-Type", "application/octet-stream");
+        ex.getResponseHeaders().add("Content-Disposition", "attachment; filename=\"" + name + "\"");
+        ex.getResponseHeaders().add("Cache-Control", "no-store");
+        ex.sendResponseHeaders(200, len);
+        try (OutputStream o = ex.getResponseBody()) { Files.copy(f, o); }
+    }
+
+    // ---------- 說明頁：怎麼通過瀏覽器對未簽章安裝檔的警告（paddle-live 行為 6、F7、D12） ----------
+    // 截圖：assets/ 裡的 PNG（2026-12-08 實測裁切，Windows 11 繁中介面的 Edge 和 Chrome）。
+    // assets/ 或某一張圖不見時：說明頁照樣回 200，那一步只留文字，紀錄寫 HELP missing；圖片網址回 404。
+    static final String[][] HELP_EDGE = {
+        {"edge-1.png", "下載完成後，下載面板顯示「Trunifact-….exe 不常下載。開啟前，請確定您信任…」。面板關掉了的話，按工具列的下載圖示打開它。"},
+        {"edge-2.png", "把滑鼠移到這個檔案上，按「…」（其他動作），再按「保留」。"},
+        {"edge-3.png", "出現「開啟之前，請確定您信任 Trunifact-….exe」的對話框，發行者寫「不明」。不要按「刪除」，按它旁邊的箭頭。"},
+        {"edge-4.png", "按「仍要保留」。"},
+        {"edge-5.png", "檔案保留下來了。按檔名執行安裝檔。"}};
+    static final String[][] HELP_CHROME = {
+        {"chrome-1.png", "下載完成後，Chrome 不會自己跳出提示。按工具列的下載圖示，會看到「已封鎖可疑的下載作業」。按這個檔案。"},
+        {"chrome-2.png", "按「下載可疑的檔案」。"},
+        {"chrome-3.png", "顯示「完成」。按檔名執行安裝檔。"}};
+    static final Pattern HELP_IMG = Pattern.compile("(edge-[1-5]|chrome-[1-3])\\.png");
+    static String pageHelp() {
+        List<String> missing = new ArrayList<>();
+        StringBuilder b = new StringBuilder("<h1>下載安裝檔時，瀏覽器的警告怎麼處理</h1>"
+            + "<p>Trunifact 的安裝檔還沒有數位簽章。剛下載完，Edge 和 Chrome 會先把檔案擋下來，顯示「不常下載」或「可疑」的警告。"
+            + "這是預期的。照下面的步驟保留檔案，再執行安裝檔。</p>"
+            + "<p><a class=btn id=download href='" + esc(publicUrl) + "/download'>下載 Trunifact 安裝檔</a></p>");
+        for (Object[] sec : new Object[][]{{"edge", "Microsoft Edge", HELP_EDGE}, {"chrome", "Google Chrome", HELP_CHROME}}) {
+            b.append("<h2 id=").append(sec[0]).append(">").append(sec[1]).append("</h2><ol>");
+            for (String[] st : (String[][]) sec[2]) {
+                b.append("<li>").append(esc(st[1]));
+                if (Files.isRegularFile(assets.resolve(st[0]))) b.append("<br><img src='/download/help/").append(st[0]).append("' alt='").append(esc(st[1])).append("' style='max-width:100%;border:1px solid #ccc;border-radius:6px;margin-top:6px'>");
+                else missing.add(st[0]);
+                b.append("</li>");
+            }
+            b.append("</ol>");
+        }
+        b.append("<h2 id=run>執行安裝檔</h2><p>如果 Windows 顯示「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」。</p>"
+            + "<p>安裝完成後打開 Trunifact，貼上授權碼就能啟用。</p>"
+            + "<p class=meta>截圖是 Windows 11 繁體中文版的 Edge 和 Chrome。瀏覽器的版本不同時，文字和位置可能稍有不同。</p>");
+        if (!missing.isEmpty()) log("HELP missing " + String.join(",", missing) + " in " + assets);
+        return shell("下載安裝檔的說明", b.toString());
+    }
+    static void helpImage(HttpExchange ex, String name) throws IOException {
+        Path f = HELP_IMG.matcher(name).matches() ? assets.resolve(name) : null;
+        if (f == null || !Files.isRegularFile(f)) { log("HELP missing " + name); html(ex, 404, shell("找不到這張圖", "<h1 class=bad>找不到這張圖</h1><p><a href='/download/help'>回說明頁</a></p>")); return; }
+        byte[] img = Files.readAllBytes(f);
+        ex.getResponseHeaders().add("Content-Type", "image/png");
+        ex.getResponseHeaders().add("Cache-Control", "public, max-age=86400");
+        ex.sendResponseHeaders(200, img.length);
+        try (OutputStream o = ex.getResponseBody()) { o.write(img); }
+    }
+
+    // ---------- 給 app 的三組請求（行為 5–8） ----------
+    /** 啟用：把安裝識別碼綁到訂閱，取代舊的安裝（D6），再照訂閱狀態派送金鑰。 */
+    static synchronized void activate(HttpExchange ex, Sub s, String install, String how) throws Exception {
+        if (!s.status.equals("active")) { issue(ex, s, "activate-" + how + " install=" + install + " (not bound)"); return; } // 先驗訂閱狀態；不是 active 就不綁、不取代
+        for (Sub o : subs.values()) if (o != s && install.equals(o.install)) { log("UNBIND install=" + install + " from " + o.id); o.install = null; }
+        if (s.install != null && !s.install.equals(install)) { s.replaced.add(s.install); log("REPLACED sub=" + s.id + " old=" + s.install); }
+        s.replaced.remove(install);
+        s.install = install; s.activatedAt = Instant.now().toString(); s.activatedBy = how;
+        save();
+        log("ACTIVATE sub=" + s.id + " install=" + install + " by=" + how);
+        issue(ex, s, "activate-" + how);
+    }
+
+    /** 訂閱是 active 才派送金鑰（D2）；canceled 回 subscription-canceled，其他狀態回 subscription-past_due。 */
+    static synchronized void issue(HttpExchange ex, Sub s, String via) throws Exception {
+        String res; int code;
+        if (!s.status.equals("active")) { code = 403; res = "{\"error\":\"" + errorFor(s.status) + "\"}"; }
+        else { code = 200; res = "{\"key\":\"" + signKey(s) + "\"}"; s.keys++; s.lastKeyAt = Instant.now().toString(); save(); }
+        keyEntry(via + " install=" + s.install + " -> " + code + (code == 200 ? " sub=" + s.id : " " + res));
+        json(ex, code, res);
+    }
+    /**
+     * 對 app 的錯誤代碼只有 subscription-canceled 和 subscription-past_due（paddle-checkout 行為 21）。
+     * Paddle 的 paused、trialing 這一輪不用；萬一出現，回 subscription-past_due：它們在 D2 算有效（訂閱頁會擋重新訂閱），
+     * 「訂閱已取消」頁叫買家重新訂閱會走不通；「訂閱扣款失敗」頁連到 /billing，買家能在 Paddle 的 portal 看到這份訂閱。
+     */
+    static String errorFor(String status) { return status.equals("canceled") ? "subscription-canceled" : "subscription-past_due"; }
+    static synchronized void keyEntry(String e) {
+        String entry = Instant.now() + " " + e;
+        keyLog.addLast(entry); while (keyLog.size() > 200) keyLog.removeFirst();
+        log("KEY " + entry);
+    }
+
+    static void activateCode(HttpExchange ex, String body) throws Exception {
+        String code = jstr(body, "code"), install = jstr(body, "install");
+        if (code == null || install == null || !INSTALL.matcher(install).matches()) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
+        Sub s;
+        synchronized (LicenseServer.class) { s = subByCode(code.trim().toUpperCase(Locale.ROOT)); }
+        if (s == null) { log("ACTIVATE-CODE bad-code"); json(ex, 403, "{\"error\":\"bad-code\"}"); return; }
+        activate(ex, s, install, "code");
+    }
+
+    static void emailStart(HttpExchange ex, String body) throws Exception {
+        String email = jstr(body, "email");
+        if (email == null) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
+        Sub s;
+        Otp o = null;
+        synchronized (LicenseServer.class) {
+            // 限速（paddle-live D17）：每個 email 字串都算（不管是不是客戶，回答一樣）。超過就回 429，不寫信，舊的驗證碼照樣有效
+            long now = System.currentTimeMillis();
+            otpStarts.values().removeIf(d -> { while (!d.isEmpty() && d.peekFirst() <= now - 3_600_000) d.removeFirst(); return d.isEmpty(); });
+            Deque<Long> d = otpStarts.computeIfAbsent(email.trim().toLowerCase(Locale.ROOT), k -> new ArrayDeque<>());
+            long wait = d.isEmpty() ? 0 : d.peekLast() + otpMinGapSeconds * 1000 - now;
+            if (d.size() >= otpMaxPerHour) wait = Math.max(wait, d.peekFirst() + 3_600_000 - now);
+            if (wait > 0) {
+                long sec = (wait + 999) / 1000;
+                log("OTP-START throttled retry_after=" + sec);
+                ex.getResponseHeaders().add("Retry-After", String.valueOf(sec));
+                json(ex, 429, "{\"error\":\"too-many-requests\",\"retry_after\":" + sec + "}");
+                return;
+            }
+            d.addLast(now);
+            s = subByEmail(email.trim());
+            if (s != null) {
+                o = new Otp();
+                o.otp = String.format("%06d", rnd.nextInt(1_000_000));
+                o.exp = Instant.now().getEpochSecond() + otpSeconds;
+                otps.put(s.email.toLowerCase(Locale.ROOT), o); // 新的驗證碼取代同一個 email 的舊驗證碼
+            }
+        }
+        if (s != null) writeMail("otp", s.email, "你的 Trunifact 驗證碼", "驗證碼：" + o.otp + "\n\n" + (otpSeconds / 60) + " 分鐘內有效，只能用一次。輸入錯 " + OTP_TRIES + " 次就作廢，要重新取得。");
+        else log("OTP-START no subscription");
+        json(ex, 200, "{\"ok\":true}"); // 沒有訂閱的 email 也回一樣的答案，不透露誰是客戶
+    }
+
+    static void emailFinish(HttpExchange ex, String body) throws Exception {
+        String email = jstr(body, "email"), otp = jstr(body, "otp"), install = jstr(body, "install");
+        if (email == null || otp == null || install == null || !INSTALL.matcher(install).matches()) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
+        Sub s;
+        synchronized (LicenseServer.class) {
+            s = subByEmail(email.trim());
+            Otp o = otps.get(email.trim().toLowerCase(Locale.ROOT));
+            long now = Instant.now().getEpochSecond();
+            boolean bad = s == null || o == null || o.used || now >= o.exp || o.tries >= OTP_TRIES;
+            if (!bad && !MessageDigest.isEqual(o.otp.getBytes(StandardCharsets.US_ASCII), otp.trim().getBytes(StandardCharsets.US_ASCII))) { o.tries++; bad = true; }
+            if (bad) { log("OTP-FINISH bad-otp" + (o == null ? "" : " tries=" + o.tries)); json(ex, 403, "{\"error\":\"bad-otp\"}"); return; }
+            o.used = true;
+        }
+        activate(ex, s, install, "email");
+    }
+
+    static synchronized void apiKey(HttpExchange ex, String body) throws Exception {
+        String install = jstr(body, "install");
+        if (install == null || !INSTALL.matcher(install).matches()) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
+        Sub s = subByInstall(install);
+        if (s == null) {
+            String res = subReplacing(install) != null ? "{\"error\":\"install-replaced\"}" : "{\"error\":\"not-activated\"}";
+            keyEntry("key install=" + install + " -> 403 " + res);
+            json(ex, 403, res);
+            return;
+        }
+        issue(ex, s, "key");
+    }
+
+    // ---------- 管理請求（只給測試用） ----------
+    static synchronized void adminTtl(HttpExchange ex, String seconds) throws IOException {
+        long v;
+        try { v = Long.parseLong(seconds); } catch (RuntimeException e) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
+        if (v < 1) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
+        ttlSeconds = v;
+        log("ADMIN ttl=" + ttlSeconds);
+        json(ex, 200, "{\"ttl_seconds\":" + ttlSeconds + "}");
+    }
+
+    static synchronized void adminStatus(HttpExchange ex, String sub, String status) throws IOException {
+        Sub s = sub == null ? null : subs.get(sub);
+        if (s == null || status == null || !status.matches("active|canceled|past_due")) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
+        log("ADMIN status sub=" + sub + " " + s.status + " -> " + status);
+        s.status = status; save();
+        json(ex, 200, "{\"sub\":\"" + sub + "\",\"status\":\"" + status + "\"}");
+    }
+
+    static void outboxLatest(HttpExchange ex, String kind) throws IOException {
+        if (kind == null || !kind.matches("code|otp")) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
+        Optional<Path> f;
+        try (var st = Files.list(outbox)) {
+            f = st.filter(p -> p.getFileName().toString().endsWith("-" + kind + ".txt")).max(Comparator.comparing(p -> p.getFileName().toString()));
+        }
+        if (f.isEmpty()) { json(ex, 404, "{\"error\":\"not-found\"}"); return; }
+        text(ex, 200, Files.readString(f.get(), StandardCharsets.UTF_8));
+    }
+
+    static synchronized String state() {
+        StringBuilder b = new StringBuilder("{\"ttl_seconds\":" + ttlSeconds + ",\"otp_seconds\":" + otpSeconds
+            + ",\"server_public_key\":" + q(keysDir.resolve("server-public.b64").toString()) + ",\"installer\":" + q(installerName())
+            + ",\"mode\":" + q(paddleMode ? "paddle" : "fake") + (paddleMode ? Paddle.stateJson() : "") + ",\"subscriptions\":[");
+        boolean first = true;
+        for (Sub s : subs.values()) {
+            if (!first) b.append(','); first = false;
+            b.append("{\"id\":").append(q(s.id)).append(",\"email\":").append(q(s.email)).append(",\"code\":").append(q(s.code)).append(",\"status\":").append(q(s.status))
+             .append(",\"created\":").append(q(s.created)).append(",\"install\":").append(q(s.install)).append(",\"activated_at\":").append(q(s.activatedAt))
+             .append(",\"activated_by\":").append(q(s.activatedBy)).append(",\"replaced_installs\":[");
+            for (int i = 0; i < s.replaced.size(); i++) { if (i > 0) b.append(','); b.append(q(s.replaced.get(i))); }
+            b.append("],\"keys_issued\":").append(s.keys).append(",\"last_key_at\":").append(q(s.lastKeyAt));
+            if (paddleMode) b.append(",\"paddle_subscription\":").append(q(s.paddle)).append(",\"paddle_updated_at\":").append(q(s.version)).append(",\"scheduled_change\":").append(q(s.scheduled));
+            b.append('}');
+        }
+        b.append("],\"recent_key_requests\":[");
+        boolean f2 = true;
+        for (String e : keyLog) { if (!f2) b.append(','); f2 = false; b.append(q(e)); }
+        return b.append("]}").toString();
+    }
+    static String q(String s) { return s == null ? "null" : "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""; }
+
+    // ---------- 頁面 ----------
+    static final String CSS = "<style>body{font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;background:#f4f1ea;color:#222;margin:0;padding:32px 16px}"
+        + ".card{max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:28px 32px;box-shadow:0 2px 10px #0002}"
+        + "h1{font-size:24px;margin:0 0 12px}.ok{color:#17804a}.bad{color:#b3261e}.meta{color:#777;font-size:13px;word-break:break-all}"
+        + ".note{background:#fff7d6;border-left:4px solid #e0b400;padding:10px 14px;font-size:14px;line-height:1.6}"
+        + ".btn{display:inline-block;background:#1f4e8c;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;border:0;font-size:16px;cursor:pointer;margin:6px 0}"
+        + ".tag{display:inline-block;background:#fde68a;padding:2px 8px;border-radius:6px;font-size:12px}"
+        + ".code{font-family:Consolas,monospace;font-size:26px;letter-spacing:2px;background:#eef3fb;border:1px dashed #1f4e8c;border-radius:8px;padding:10px 14px;display:inline-block;user-select:all}"
+        + "input[type=email]{font-size:16px;padding:8px 10px;width:100%;box-sizing:border-box;border:1px solid #bbb;border-radius:6px}"
+        + "ol li{margin:10px 0}.top{max-width:624px;margin:0 auto 16px;color:#555;font-size:13px}"
+        + ".foot{max-width:624px;margin:16px auto 0;color:#666;font-size:13px;text-align:center}.foot a{color:#555;margin:0 8px}</style>";
+    /** 頁面上方的一行：假付款模式和 sandbox 寫明不會真的收費；正式環境只寫「Trunifact 訂閱」（paddle-live 行為 4）。 */
+    static String topLine() {
+        if (!paddleMode) return "Trunifact 訂閱（測試用的本機伺服器，不會真的收費）";
+        return Paddle.live ? "Trunifact 訂閱" : "Trunifact 訂閱（Paddle sandbox，測試卡不會真的收費）";
+    }
+    /** 每一頁的頁尾：官網的服務條款、隱私權政策、退款政策（paddle-live 行為 2）。 */
+    static String footer() {
+        return "<div class=foot id=legal><a id=terms href='" + esc(siteUrl) + "/terms'>服務條款</a><a id=privacy href='" + esc(siteUrl) + "/privacy'>隱私權政策</a>"
+            + "<a id=refund href='" + esc(siteUrl) + "/refund'>退款政策</a></div>";
+    }
+    static String shell(String title, String body) {
+        return "<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>" + title + "</title>" + CSS
+            + "<body><div class=top id=top>" + topLine() + "</div><div class=card>" + body + "</div>" + footer() + "</body></html>";
+    }
+    static String pageSubscribe() {
+        return shell("訂閱 Trunifact", "<h1>選擇方案</h1><div style='border:2px solid #1f4e8c;border-radius:10px;padding:16px 20px'>"
+            + "<span class=tag>Early Access</span><h2 style='margin:8px 0'>Trunifact Early Access　US$5／月</h2>"
+            + "<p>每月訂閱。訂閱有效時，Trunifact 才能使用。</p><a class=btn id=plan-early-access href='/checkout?plan=early-access'>選擇 Early Access</a></div>");
+    }
+    static String pageCheckout(String err) {
+        return shell("付款", "<h1>付款</h1><p>方案：Early Access　US$5／月</p><p>這一頁是測試用的假付款。按下按鈕就建立一筆有效的訂閱，不會收費。</p>"
+            + (err == null ? "" : "<p class=bad id=error>" + esc(err) + "</p>")
+            + "<form method=post action=/pay><input type=hidden name=plan value=early-access><p><label>Email（收授權碼）<br><input type=email name=email id=email required></label></p>"
+            + "<button class=btn id=pay>付款完成（假）</button></form>");
+    }
+    /** 有沒有安裝檔可以下載。 */
+    static boolean downloadAvailable() { return releaseUrl != null || installerName() != null; }
+    static String pageThanks(Sub s) {
+        String dl = downloadAvailable() ? "<a class=btn id=download href='" + esc(publicUrl) + "/download'>下載 Trunifact 安裝檔</a>"
+                                        : "<span class=bad id=no-installer>安裝檔還沒放上來，請稍後再回到這一頁。</span>";
+        return shell("付款完成", "<h1 class=ok>付款完成</h1><p>Early Access 訂閱已生效。授權碼也寄到了 " + esc(s.email) + "。</p>"
+            + "<p>你的授權碼：<br><span class=code id=license-code>" + s.code + "</span></p>"
+            + "<ol><li>" + dl + "</li>"
+            + "<li>執行安裝檔。</li>"
+            + "<li>打開 Trunifact，貼上授權碼啟用。忘了授權碼時，也可以在 Trunifact 裡輸入這個 email，用信裡的 6 位數驗證碼啟用。</li></ol>"
+            + "<p class=note id=unsigned-note><b>下載時瀏覽器會先擋下安裝檔。</b>安裝檔還沒有數位簽章，所以 Edge 和 Chrome 會顯示「不常下載」或「可疑」的警告。"
+            + "這是預期的，照步驟保留檔案就能安裝：<a id=help href='" + esc(publicUrl) + "/download/help'>看有截圖的步驟</a>。</p>"
+            + "<p class=meta>一份訂閱只能在一台電腦上啟用。在另一台電腦啟用後，原來的電腦就不能用。<br>訂閱編號 " + s.id + "</p>");
+    }
+
+    // ---------- Paddle 模式（規格 paddle-checkout；這一輪只接 sandbox） ----------
+    // 密鑰只從環境變數讀（F3）：PADDLE_API_KEY、PADDLE_CLIENT_TOKEN、PADDLE_WEBHOOK_SECRET。不寫檔、不寫紀錄。
+    // 設定檔（預設是這個檔旁邊的 paddle-sandbox.conf，不含密鑰）：PRICE_ID、NTFSET_ID、PORTAL_URL。
+    @SuppressWarnings("unchecked")
+    static final class Paddle {
+        static String BASE;
+        static final String VALID_STATUSES = "active,past_due,trialing,paused"; // 「有效」＝不是 canceled（D2）
+        static String apiKey, clientToken, priceId, ntfsetId, portalUrl, secret;
+        static final java.net.http.HttpClient http = java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(10)).build();
+        static final java.util.concurrent.ExecutorService worker = Executors.newSingleThreadExecutor(); // 事件和對帳依序處理
+        static final Set<String> seen = new HashSet<>();
+        static Path eventsLog, seenFile, rawDir;
+        static final Map<String, Integer> counters = new TreeMap<>();
+        static String lastSync = "";
+        /** 環境（paddle-live F1）：sandbox 或 live，由 PADDLE_API_KEY 的開頭決定。 */
+        static String env = "-";
+        static boolean live = false;
+        static synchronized void count(String k) { counters.merge(k, 1, Integer::sum); }
+
+        /**
+         * Paddle 官方文件（api-reference/about/authentication）：API key 是 pdl_sdbx_apikey_…（sandbox）或 pdl_live_apikey_…（live）；
+         * client-side token sandbox 是 test_ 開頭、live 是 live_ 開頭。API 網址 sandbox-api.paddle.com／api.paddle.com。
+         * 兩種開頭都不是（例如沒有前綴的舊格式 key）就不啟動：分不出環境。回傳 null 表示可以；否則是錯誤訊息（不含 key）。
+         */
+        static String detectEnv(String key, String token) {
+            if (key.startsWith("pdl_sdbx_")) { env = "sandbox"; live = false; }
+            else if (key.startsWith("pdl_live_")) { env = "live"; live = true; }
+            else return "PADDLE_API_KEY 的開頭不是 pdl_sdbx_ 也不是 pdl_live_，分不出 sandbox 或正式環境";
+            String want = live ? "live_" : "test_";
+            if (!token.startsWith(want)) return "PADDLE_CLIENT_TOKEN 和 API key 的環境不一致（" + env + " 的 client token 要是 " + want + " 開頭）";
+            return null;
+        }
+
+        static void init() throws Exception {
+            apiKey = System.getenv("PADDLE_API_KEY"); clientToken = System.getenv("PADDLE_CLIENT_TOKEN"); secret = System.getenv("PADDLE_WEBHOOK_SECRET");
+            if (blank(apiKey) || blank(clientToken) || blank(secret)) throw new IllegalStateException("Paddle 模式要有環境變數 PADDLE_API_KEY、PADDLE_CLIENT_TOKEN、PADDLE_WEBHOOK_SECRET");
+            String bad = detectEnv(apiKey, clientToken);
+            if (bad != null) throw new IllegalStateException(bad);
+            BASE = paddleApi != null ? paddleApi : live ? "https://api.paddle.com" : "https://sandbox-api.paddle.com";
+            Path f = (idsFile != null ? idsFile : sourceDir().resolve(live ? "paddle-live.conf" : "paddle-sandbox.conf")).toAbsolutePath().normalize();
+            Map<String, String> ids = new HashMap<>();
+            for (String l : Files.readAllLines(f, StandardCharsets.UTF_8)) { if (l.startsWith("#")) continue; int i = l.indexOf('='); if (i > 0) ids.put(l.substring(0, i).trim(), l.substring(i + 1).trim()); }
+            priceId = ids.get("PRICE_ID"); ntfsetId = ids.get("NTFSET_ID"); portalUrl = ids.get("PORTAL_URL");
+            if (blank(priceId)) throw new IllegalStateException("設定檔缺 PRICE_ID：" + f);
+            eventsLog = data.resolve("events.log"); seenFile = data.resolve("seen-events.txt"); rawDir = data.resolve("events");
+            Files.createDirectories(rawDir);
+            if (Files.exists(seenFile)) for (String l : Files.readAllLines(seenFile)) if (!l.isBlank()) seen.add(l.trim());
+            log("PADDLE env=" + env + " api=" + BASE + " price=" + priceId + " destination=" + ntfsetId + " portal=" + portalUrl + " seen-events=" + seen.size());
+            HttpServer w = HttpServer.create(new InetSocketAddress("127.0.0.1", webhookPort), 50);
+            w.setExecutor(Executors.newFixedThreadPool(4));
+            w.createContext("/webhooks/paddle", Paddle::webhook);
+            w.createContext("/", ex -> { ex.sendResponseHeaders(404, -1); ex.close(); }); // 經 tunnel 只開放 webhook 這一條路徑
+            w.start();
+            // 啟動時對帳（行為 16）：排在通知前面，等它做完才開訂閱頁和 app 的埠
+            worker.submit(() -> reconcile("startup")).get();
+        }
+        static boolean blank(String s) { return s == null || s.isBlank(); }
+
+        // ----- API -----
+        static Map<String, Object> call(String method, String path, String body) throws Exception {
+            var b = java.net.http.HttpRequest.newBuilder(java.net.URI.create(BASE + path)).timeout(java.time.Duration.ofSeconds(20))
+                .header("Authorization", "Bearer " + apiKey).header("Paddle-Version", "1");
+            if (body != null) b.header("Content-Type", "application/json").method(method, java.net.http.HttpRequest.BodyPublishers.ofString(body));
+            else b.method(method, java.net.http.HttpRequest.BodyPublishers.noBody());
+            long t0 = System.nanoTime();
+            var r = http.send(b.build(), java.net.http.HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            long ms = (System.nanoTime() - t0) / 1_000_000;
+            log("PADDLE-API " + method + " " + path + " -> " + r.statusCode() + " " + ms + "ms");
+            if (r.statusCode() / 100 != 2) throw new IOException("Paddle API " + method + " " + path + " -> " + r.statusCode() + " " + r.body().substring(0, Math.min(300, r.body().length())));
+            return (Map<String, Object>) Json.parse(r.body());
+        }
+        static String customerEmail(String ctm) throws Exception { return str(get(call("GET", "/customers/" + ctm, null), "data", "email")); }
+
+        // ----- 對帳：列出 Early Access price 的全部訂閱，補上本機的狀態 -----
+        static String reconcile(String why) {
+            long t0 = System.nanoTime();
+            int listed = 0, created = 0, changed = 0, same = 0, skipped = 0;
+            try {
+                String next = "/subscriptions?price_id=" + priceId + "&per_page=200";
+                while (next != null) {
+                    Map<String, Object> r = call("GET", next, null);
+                    for (Object o : (List<Object>) r.get("data")) {
+                        Map<String, Object> d = (Map<String, Object>) o; listed++;
+                        boolean known; synchronized (LicenseServer.class) { known = subByPaddle(str(d.get("id"))) != null; }
+                        if (!known && "canceled".equals(d.get("status"))) { skipped++; continue; } // 本機沒有、已取消：不補建
+                        String a = upsert(d);
+                        if (a.startsWith("created")) created++; else if (a.startsWith("unchanged") || a.startsWith("stale")) same++; else changed++;
+                        if (!a.startsWith("unchanged")) log("SYNC " + d.get("id") + " " + a);
+                    }
+                    Map<String, Object> pg = (Map<String, Object>) get(r, "meta", "pagination");
+                    next = pg != null && Boolean.TRUE.equals(pg.get("has_more")) ? str(pg.get("next")).replace(BASE, "") : null;
+                }
+            } catch (Exception e) { log("SYNC-ERR " + e); lastSync = why + " error " + e.getMessage(); return lastSync; }
+            long ms = (System.nanoTime() - t0) / 1_000_000;
+            lastSync = Instant.now() + " " + why + " listed=" + listed + " created=" + created + " changed=" + changed + " unchanged=" + same + " skipped-canceled=" + skipped + " ms=" + ms;
+            log("SYNC " + lastSync);
+            return lastSync;
+        }
+
+        /** 套用一份 Paddle 訂閱的狀態。updated_at 比本機記的舊就不套用（亂序的舊事件不能蓋掉新狀態）。 */
+        static String upsert(Map<String, Object> d) throws Exception {
+            String pid = str(d.get("id")), st = str(d.get("status")), ver = str(d.get("updated_at")), ctm = str(d.get("customer_id"));
+            Map<String, Object> sc = (Map<String, Object>) d.get("scheduled_change");
+            String sched = sc == null ? null : sc.get("action") + "@" + sc.get("effective_at");
+            Sub s; boolean created = false;
+            synchronized (LicenseServer.class) { s = subByPaddle(pid); }
+            if (s == null) {
+                String email = customerEmail(ctm); // 訂閱事件沒有 email，用 customer_id 查
+                synchronized (LicenseServer.class) {
+                    s = subByPaddle(pid);
+                    if (s == null) {
+                        s = new Sub(); created = true;
+                        do { s.id = "sub_" + rid(10, LOWER); } while (subs.containsKey(s.id));
+                        s.paddle = pid; s.email = email; s.status = st; s.created = Instant.now().toString();
+                        do { s.code = "TRUN-" + rid(4, CODE) + "-" + rid(4, CODE) + "-" + rid(4, CODE); } while (subByCode(s.code) != null);
+                        byte[] t = new byte[24]; rnd.nextBytes(t); s.token = b64u(t);
+                        subs.put(s.id, s);
+                        // 連到結帳：先用 custom_data 的 order（還要 email 相同），沒有就用這個 email 最近一筆還沒連上訂閱的結帳
+                        Order link = null; String cdo = str(get(d, "custom_data", "order"));
+                        Order byId = cdo == null ? null : orders.get(cdo);
+                        if (byId != null && byId.sub == null && byId.email.equalsIgnoreCase(email)) link = byId;
+                        else for (Order o : orders.values()) if (o.sub == null && o.email.equalsIgnoreCase(email)) link = o;
+                        if (link != null) link.sub = s.id;
+                        int others = 0; for (Sub o : subs.values()) if (o != s && o.email.equalsIgnoreCase(email) && !o.status.equals("canceled")) others++;
+                        log("PADDLE-SUB created sub=" + s.id + " paddle=" + pid + " email=" + email + " order=" + (link == null ? "-" : link.id + (link == byId ? " (custom_data)" : " (email)")));
+                        // 已知限度 1：Paddle 不擋第二份訂閱。只寫警告，不改行為。
+                        if (others > 0) log("WARNING second-valid-subscription email=" + email + " new=" + s.id + " other-valid=" + others);
+                    }
+                }
+            }
+            String old; boolean mail;
+            synchronized (LicenseServer.class) {
+                if (!created && s.version != null && ver != null && Instant.parse(ver).isBefore(Instant.parse(s.version)))
+                    return "stale " + ver + " < " + s.version + " (kept " + s.status + ")";
+                old = created ? "new" : s.status;
+                boolean unchanged = !created && Objects.equals(s.status, st) && Objects.equals(s.version, ver) && Objects.equals(s.scheduled, sched);
+                s.status = st; s.version = ver; s.scheduled = sched;
+                mail = st.equals("active") && !s.mailed;
+                if (mail) s.mailed = true;
+                save();
+                if (unchanged && !mail) return "unchanged " + st;
+            }
+            if (mail) mailCode(s);
+            return (created ? "created " : "") + s.id + " " + old + "->" + st + (sched == null ? "" : " scheduled=" + sched);
+        }
+        static Sub subByPaddle(String pid) { for (Sub s : subs.values()) if (pid != null && pid.equals(s.paddle)) return s; return null; }
+
+        // ----- webhook -----
+        static void webhook(HttpExchange ex) throws IOException {
+            if (!ex.getRequestMethod().equals("POST")) { ex.sendResponseHeaders(405, -1); ex.close(); return; }
+            long recv = System.currentTimeMillis();
+            byte[] raw = ex.getRequestBody().readAllBytes();
+            String v = verify(raw, ex.getRequestHeaders().getFirst("Paddle-Signature"), Instant.now().getEpochSecond(), 5);
+            if (!v.equals("VALID")) { count("signature_failed"); log("WEBHOOK reject " + v + " bytes=" + raw.length); ex.sendResponseHeaders(401, -1); ex.close(); return; }
+            count("signature_ok");
+            // 依序處理（單一執行緒），處理完才回 200。處理失敗回 500，Paddle 會重送（sandbox 3 次）；漏掉的靠啟動對帳補。
+            // Paddle 要 5 秒內回應：4 秒還沒做完就先回 200，讓它繼續做。
+            var job = worker.submit(() -> { process(new String(raw, StandardCharsets.UTF_8), recv); return null; });
+            int code;
+            try { job.get(4, java.util.concurrent.TimeUnit.SECONDS); code = 200; }
+            catch (java.util.concurrent.TimeoutException e) { code = 200; log("WEBHOOK slow, answered 200 before processing finished"); }
+            catch (Exception e) { code = 500; count("process_error"); log("WEBHOOK-ERR " + e.getCause()); }
+            ex.sendResponseHeaders(code, -1); ex.close();
+        }
+
+        static void process(String body, long recv) throws Exception {
+            Map<String, Object> e = (Map<String, Object>) Json.parse(body);
+            String id = str(e.get("event_id")), type = String.valueOf(e.get("event_type")), occ = str(e.get("occurred_at"));
+            Map<String, Object> d = e.get("data") instanceof Map<?, ?> m ? (Map<String, Object>) m : null;
+            String sid = d == null ? null : type.startsWith("subscription.") ? str(d.get("id")) : str(d.get("subscription_id"));
+            String action;
+            if (id == null || id.startsWith("ntfsimevt_")) action = "drop-simulation"; // 模擬器的通知不進正式流程（行為 14）
+            else if (seen.contains(id)) action = "duplicate";                          // 同一個通知只處理一次（行為 15）
+            else {
+                List<String> prices = pricesOf(d);
+                if (!prices.contains(priceId)) action = "drop-price " + (prices.isEmpty() ? "(none)" : String.join(",", prices)); // 別的商品丟掉（行為 14）
+                else {
+                    Files.writeString(rawDir.resolve(id + ".json"), body, StandardCharsets.UTF_8);
+                    action = type.startsWith("subscription.") ? upsert(d) : "recorded";
+                }
+                // 處理成功才記成看過；upsert 丟例外時這個通知不算看過，Paddle 重送時再處理
+                seen.add(id);
+                Files.writeString(seenFile, id + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            }
+            count(action.startsWith("sub_") ? "applied" : action.split(" ")[0]);
+            String line = Instant.ofEpochMilli(recv) + "\t" + id + "\t" + type + "\toccurred=" + occ + "\t" + (sid == null ? "-" : sid) + "\t" + action + "\n";
+            synchronized (Paddle.class) { Files.writeString(eventsLog, line, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND); }
+            log("EVENT " + line.trim());
+        }
+        static List<String> pricesOf(Map<String, Object> d) {
+            List<String> out = new ArrayList<>();
+            Object items = d == null ? null : d.get("items");
+            if (items instanceof List<?> l) for (Object it : l) { Object p = get(it, "price", "id"); if (p == null) p = get(it, "price_id"); if (p != null) out.add(str(p)); }
+            return out;
+        }
+
+        /** Paddle-Signature：ts=<unix>;h1=<hex>，HMAC-SHA256(secret, ts + ":" + 原始 body)。 */
+        static String verify(byte[] raw, String header, long now, long tolerance) {
+            if (header == null || header.isBlank()) return "MISSING_HEADER";
+            String ts = null; List<byte[]> h1 = new ArrayList<>();
+            for (String part : header.trim().split(";")) {
+                int i = part.indexOf('='); if (i <= 0) return "MALFORMED";
+                String k = part.substring(0, i).trim(), v = part.substring(i + 1).trim();
+                if (k.equals("ts")) { if (!v.matches("\\d{1,12}")) return "MALFORMED"; ts = v; }
+                else if (k.equals("h1") && v.matches("[0-9a-fA-F]{64}")) h1.add(HexFormat.of().parseHex(v));
+            }
+            if (ts == null || h1.isEmpty()) return "MALFORMED";
+            if (Math.abs(now - Long.parseLong(ts)) > tolerance) return "TIMESTAMP_OUT_OF_RANGE";
+            try {
+                javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+                mac.init(new javax.crypto.spec.SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+                mac.update((ts + ":").getBytes(StandardCharsets.US_ASCII));
+                byte[] exp = mac.doFinal(raw);
+                boolean ok = false; for (byte[] h : h1) ok |= MessageDigest.isEqual(exp, h);
+                return ok ? "VALID" : "SIGNATURE_MISMATCH";
+            } catch (Exception e) { return "ERROR"; }
+        }
+
+        // ----- 訂閱頁 → 檢查 email → 結帳 -----
+        static void start(HttpExchange ex, String email) throws Exception {
+            if (email == null || !EMAIL.matcher(email.trim()).matches()) { html(ex, 400, pageEmail("請填一個有效的 email。", email)); return; }
+            email = email.trim().toLowerCase(Locale.ROOT); // Paddle 存 email 時轉小寫、去空白；我方也一樣，查詢和比對才一致
+            long t0 = System.nanoTime();
+            String[] hit;
+            try { hit = existing(email); }
+            catch (Exception e) { log("PRECHECK error " + e); html(ex, 503, pageEmail("現在無法向付款服務確認這個 email，請稍後再試。", email)); return; }
+            long ms = (System.nanoTime() - t0) / 1_000_000;
+            log("PRECHECK email=" + email + " -> " + (hit == null ? "none" : hit[0] + " (" + hit[1] + ")") + " " + ms + "ms");
+            if (hit != null) { html(ex, 409, pageBlocked(email, hit[0])); return; }
+            Order o = new Order();
+            synchronized (LicenseServer.class) {
+                do { o.id = "ord_" + rid(10, LOWER); } while (orders.containsKey(o.id));
+                byte[] t = new byte[24]; rnd.nextBytes(t); o.token = b64u(t);
+                o.email = email; o.created = Instant.now().toString();
+                orders.put(o.id, o); save();
+            }
+            log("ORDER " + o.id + " email=" + email);
+            html(ex, 200, pagePay(o));
+        }
+        /** 這個 email 已有不是 canceled 的訂閱就回 {狀態, 來源}；沒有回 null。先看本機，再問 Paddle。 */
+        static String[] existing(String email) throws Exception {
+            synchronized (LicenseServer.class) {
+                for (Sub s : subs.values()) if (s.email.equalsIgnoreCase(email) && !s.status.equals("canceled")) return new String[]{s.status, "local " + s.id};
+            }
+            return existingAtPaddle(email);
+        }
+        static String[] existingAtPaddle(String email) throws Exception {
+            List<Object> cs = (List<Object>) call("GET", "/customers?email=" + java.net.URLEncoder.encode(email, StandardCharsets.UTF_8), null).get("data");
+            for (Object c : cs) {
+                String ctm = str(get(c, "id"));
+                List<Object> ss = (List<Object>) call("GET", "/subscriptions?customer_id=" + ctm + "&price_id=" + priceId + "&status=" + VALID_STATUSES, null).get("data");
+                String found = null;
+                for (Object s : ss) { String st = str(get(s, "status")); if (found == null || st.equals("past_due")) found = st; }
+                if (found != null) return new String[]{found, "paddle " + ctm};
+            }
+            return null;
+        }
+
+        static void thanks(HttpExchange ex, String t) throws IOException {
+            Order o = orderByToken(t);
+            if (o == null) { html(ex, 404, shell("找不到這筆訂閱", "<h1 class=bad>找不到這筆訂閱</h1><p>網址不完整或不正確。授權碼也會寄到你的 email。</p>")); return; }
+            Sub s;
+            synchronized (LicenseServer.class) { s = o.sub == null ? null : subs.get(o.sub); }
+            if (s != null && s.status.equals("active")) { html(ex, 200, pageThanks(s)); return; }
+            if (s != null) {
+                String st = s.status.equals("canceled") ? "已取消" : s.status.equals("past_due") ? "扣款失敗" : "不是有效狀態（" + esc(s.status) + "）";
+                html(ex, 200, shell("訂閱狀態", "<h1 class=bad id=sub-status>這份訂閱" + st + "</h1><p>授權碼不會顯示。訂閱編號 " + s.id + "</p>")); return;
+            }
+            html(ex, 200, shellRefresh("正在確認付款", 2, "<h1 id=confirming>正在確認付款</h1><p>Paddle 通知我們付款完成之後，這一頁會顯示授權碼和下載。通常幾秒鐘。</p>"
+                + "<p class=meta>這一頁每 2 秒自動重新整理。也可以關掉這一頁，授權碼會寄到 " + esc(o.email) + "。</p>"));
+        }
+        static void thanksStatus(HttpExchange ex, String t) throws IOException {
+            Order o = orderByToken(t);
+            if (o == null) { json(ex, 404, "{\"error\":\"not-found\"}"); return; }
+            Sub s; synchronized (LicenseServer.class) { s = o.sub == null ? null : subs.get(o.sub); }
+            json(ex, 200, "{\"state\":" + q(s == null ? "confirming" : s.status) + "}");
+        }
+        static Order orderByToken(String t) {
+            if (t == null || t.isEmpty()) return null;
+            synchronized (LicenseServer.class) {
+                for (Order o : orders.values()) if (MessageDigest.isEqual(o.token.getBytes(StandardCharsets.US_ASCII), t.getBytes(StandardCharsets.US_ASCII))) return o;
+            }
+            return null;
+        }
+
+        // ----- 管理請求（測試用） -----
+        static void adminCancel(HttpExchange ex, String sub, String when) throws Exception {
+            if (!paddleMode) { json(ex, 400, "{\"error\":\"not-paddle-mode\"}"); return; }
+            String w = when == null ? "immediately" : when;
+            Sub s; synchronized (LicenseServer.class) { s = sub == null ? null : subs.containsKey(sub) ? subs.get(sub) : subByPaddle(sub); }
+            if (s == null || s.paddle == null || !w.matches("immediately|next_billing_period")) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
+            Map<String, Object> r = call("POST", "/subscriptions/" + s.paddle + "/cancel", "{\"effective_from\":\"" + w + "\"}");
+            log("ADMIN paddle-cancel sub=" + s.id + " paddle=" + s.paddle + " " + w);
+            Object sc = get(r, "data", "scheduled_change");
+            json(ex, 200, "{\"sub\":" + q(s.id) + ",\"paddle\":" + q(s.paddle) + ",\"paddle_status\":" + q(str(get(r, "data", "status")))
+                + ",\"scheduled_change\":" + q(sc == null ? null : get(sc, "action") + "@" + get(sc, "effective_at")) + "}");
+        }
+        /** 測試用：只問 Paddle（跳過本機），回結果和耗時。 */
+        static void adminPrecheck(HttpExchange ex, String email) throws Exception {
+            if (!paddleMode || email == null) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
+            long t0 = System.nanoTime();
+            String[] r = existingAtPaddle(email.trim());
+            long ms = (System.nanoTime() - t0) / 1_000_000;
+            log("ADMIN precheck-paddle email=" + email + " -> " + (r == null ? "none" : r[0]) + " " + ms + "ms");
+            json(ex, 200, "{\"email\":" + q(email) + ",\"status\":" + q(r == null ? null : r[0]) + ",\"source\":" + q(r == null ? null : r[1]) + ",\"ms\":" + ms
+                + ",\"would_block\":" + (r != null) + ",\"portal\":" + q(r != null && r[0].equals("past_due") ? "/billing" : null) + "}");
+        }
+        static void adminSync(HttpExchange ex) throws Exception {
+            if (!paddleMode) { json(ex, 400, "{\"error\":\"not-paddle-mode\"}"); return; }
+            json(ex, 200, "{\"sync\":" + q(worker.submit(() -> reconcile("admin")).get()) + "}");
+        }
+        static synchronized String stateJson() {
+            StringBuilder b = new StringBuilder(",\"paddle\":{\"env\":" + q(env) + ",\"api\":" + q(BASE) + ",\"price_id\":" + q(priceId) + ",\"destination\":" + q(ntfsetId) + ",\"webhook_port\":" + webhookPort
+                + ",\"portal_url\":" + q(portalUrl) + ",\"last_sync\":" + q(lastSync) + ",\"counters\":{");
+            boolean first = true;
+            for (var e : counters.entrySet()) { if (!first) b.append(','); first = false; b.append(q(e.getKey())).append(':').append(e.getValue()); }
+            b.append("},\"orders\":[");
+            first = true;
+            synchronized (LicenseServer.class) {
+                for (Order o : orders.values()) {
+                    if (!first) b.append(','); first = false;
+                    b.append("{\"id\":").append(q(o.id)).append(",\"email\":").append(q(o.email)).append(",\"created\":").append(q(o.created))
+                     .append(",\"sub\":").append(q(o.sub)).append(",\"thanks\":").append(q("/thanks?t=" + o.token)).append('}');
+                }
+            }
+            return b.append("]}").toString();
+        }
+
+        // ----- 頁面 -----
+        static String pageEmail(String err, String email) {
+            return shell("訂閱 Early Access", "<h1>訂閱 Early Access</h1><p>方案：Early Access　US$5／月" + (live ? "" : "<span id=sandbox-note>（Paddle sandbox，測試卡不會真的收費）</span>") + "</p>"
+                + (err == null ? "" : "<p class=bad id=error>" + esc(err) + "</p>")
+                + "<form method=post action=/start><p><label>Email（收授權碼，也是付款用的 email）<br><input type=email name=email id=email required value='" + esc(email == null ? "" : email) + "'></label></p>"
+                + "<button class=btn id=next>下一步：付款</button></form>");
+        }
+        static String pageBlocked(String email, String status) {
+            String body = status.equals("past_due")
+                ? "<h1 class=bad id=blocked>這個 email 的訂閱付款沒有成功</h1><p>" + esc(email) + " 已經有一份 Early Access 訂閱，最近一次扣款失敗。不用再訂一次，請更新付款方式。</p>"
+                  + "<p><a class=btn id=portal href='/billing'>到 Paddle 的客戶頁面更新付款方式</a></p><p class=meta>客戶頁面用 email 登入，Paddle 會寄登入連結到這個 email。</p>"
+                : "<h1 class=bad id=blocked>這個 email 已經有一份有效的訂閱</h1><p>" + esc(email) + " 已經訂閱 Early Access，一個 email 只能有一份有效的訂閱。</p>"
+                  + "<p>授權碼在當初的信裡。也可以在 Trunifact 裡輸入這個 email，用 6 位數驗證碼啟用。</p>"
+                  // paddle-live 行為 14、D18：期末取消後反悔的買家到 portal 按 Don't cancel
+                  + "<p id=undo-cancel>之前按了取消、現在想繼續用？到 <a href='/billing'>Paddle 的客戶頁面</a>按『Don't cancel』，不用重新訂閱。</p>";
+            return shell("已經有訂閱", body + "<p><a href='/checkout'>換一個 email</a></p>");
+        }
+        static String pagePay(Order o) {
+            // 正式環境不呼叫 Paddle.Environment.set（官方文件：沒有呼叫就是 production）
+            String js = "window.__events=[];" + (live ? "" : "Paddle.Environment.set('sandbox');")
+                + "Paddle.Initialize({token:" + jsq(clientToken) + ",eventCallback:function(e){window.__events.push({t:Date.now(),name:e.name,data:e.data});"
+                + "if(e.name==='checkout.completed'){document.getElementById('st').textContent='付款已送出，正在轉到完成頁…';location.href='/thanks?t='+" + jsq(o.token) + ";}"
+                + "else if(e.name==='checkout.closed'){document.getElementById('st').textContent='結帳視窗已關閉。';document.getElementById('reopen').style.display='inline-block';}}});"
+                + "function openCo(){document.getElementById('reopen').style.display='none';Paddle.Checkout.open({items:[{priceId:" + jsq(priceId) + ",quantity:1}],"
+                + "customer:{email:" + jsq(o.email) + "},customData:{order:" + jsq(o.id) + "},settings:{displayMode:'overlay',allowLogout:false}});}openCo();";
+            return shell("付款", "<h1>付款</h1><p>方案：Early Access　US$5／月</p><p>Email：<b id=pay-email>" + esc(o.email) + "</b></p>"
+                + "<p id=st>正在開啟 Paddle 結帳…</p><button class=btn id=reopen style='display:none' onclick='openCo()'>重新開啟結帳</button>"
+                + "<script src='https://cdn.paddle.com/paddle/v2/paddle.js'></script><script>" + js + "</script>");
+        }
+        /**
+         * Paddle 的 default payment link 指到的頁面（paddle-live F10）。官方文件（build/transactions/default-payment-link，2026-12-09 讀）：
+         * 這一頁要在核准的網域並載入 Paddle.js；網址有 ?_ptxn=txn_… 時 Paddle.js 自己開結帳視窗（預設 overlay，用 Initialize 的設定）；
+         * 頁面呼叫 Checkout.open() 會優先於這個參數，所以這裡不呼叫。Paddle 寄的信裡「更新付款方式」的連結也轉到這一頁。
+         * 結帳完成或關閉時只改頁面上的一句話，不轉頁（這一頁可能是付款，也可能是更新付款方式，分不出來）。
+         * 未確認：_ptxn 自動開的結帳會不會對 Initialize 的 eventCallback 發出 checkout.completed、checkout.closed（文件沒有明寫）。
+         */
+        static String pageDefaultPay(String ptxn) {
+            boolean has = ptxn != null && ptxn.matches("txn_[a-z0-9]{1,64}");
+            String js = "window.__events=[];" + (live ? "" : "Paddle.Environment.set('sandbox');")
+                + "Paddle.Initialize({token:" + jsq(clientToken) + ",checkout:{settings:{displayMode:'overlay',allowLogout:false}},eventCallback:function(e){window.__events.push({t:Date.now(),name:e.name});"
+                + "var st=document.getElementById('st');if(!st)return;"
+                + "if(e.name==='checkout.completed'){st.textContent='已完成。Paddle 會寄確認信到你的 email。';}"
+                + "else if(e.name==='checkout.closed'){st.textContent='付款視窗已關閉。要重新開啟，請再按一次信裡的連結。';}}});";
+            String body = has
+                ? "<h1>付款</h1><p id=st>正在開啟 Paddle 的付款視窗…</p><p class=meta>付款和更新付款方式都在 Paddle 的視窗裡完成。</p>"
+                : "<h1>付款</h1><p id=no-txn>這一頁用來開啟 Paddle 的付款視窗，但網址裡沒有要付款的項目。要訂閱 Trunifact，請到<a href='/subscribe'>訂閱頁</a>。</p>";
+            return shell("付款", body + "<script src='https://cdn.paddle.com/paddle/v2/paddle.js'></script><script>" + js + "</script>");
+        }
+        static String jsq(String s) {
+            StringBuilder b = new StringBuilder("\"");
+            for (char c : s.toCharArray()) { if (c < 0x20 || c == '"' || c == '\\' || c == '<' || c == '>' || c == '&' || c == '\'') b.append(String.format("\\u%04x", (int) c)); else b.append(c); }
+            return b.append('"').toString();
+        }
+
+        // ----- JSON -----
+        static Object get(Object o, String... path) { for (String k : path) { if (!(o instanceof Map<?, ?> m)) return null; o = m.get(k); } return o; }
+        static String str(Object o) { return o == null ? null : o.toString(); }
+    }
+    static String shellRefresh(String title, int seconds, String body) {
+        return shell(title, body).replaceFirst("<title>", "<meta http-equiv=refresh content=" + seconds + "><title>");
+    }
+
+    /** 最小的 JSON 解析器：物件→LinkedHashMap、陣列→ArrayList、數字→Double/Long、true/false/null。 */
+    static final class Json {
+        final String s; int i;
+        Json(String s) { this.s = s; }
+        static Object parse(String s) { Json j = new Json(s); Object v = j.val(); j.ws(); if (j.i != s.length()) throw new IllegalArgumentException("JSON 尾端多了東西 @" + j.i); return v; }
+        void ws() { while (i < s.length() && Character.isWhitespace(s.charAt(i))) i++; }
+        Object val() {
+            ws(); char c = s.charAt(i);
+            if (c == '{') { i++; Map<String, Object> m = new LinkedHashMap<>(); ws(); if (s.charAt(i) == '}') { i++; return m; }
+                while (true) { ws(); String k = strv(); ws(); expect(':'); m.put(k, val()); ws(); if (s.charAt(i) == ',') { i++; continue; } expect('}'); return m; } }
+            if (c == '[') { i++; List<Object> l = new ArrayList<>(); ws(); if (s.charAt(i) == ']') { i++; return l; }
+                while (true) { l.add(val()); ws(); if (s.charAt(i) == ',') { i++; continue; } expect(']'); return l; } }
+            if (c == '"') return strv();
+            if (s.startsWith("true", i)) { i += 4; return Boolean.TRUE; }
+            if (s.startsWith("false", i)) { i += 5; return Boolean.FALSE; }
+            if (s.startsWith("null", i)) { i += 4; return null; }
+            int st = i; while (i < s.length() && "+-0123456789.eE".indexOf(s.charAt(i)) >= 0) i++;
+            String n = s.substring(st, i); if (n.isEmpty()) throw new IllegalArgumentException("JSON 不認得的字 @" + st);
+            return n.matches("-?\\d+") ? (Object) Long.parseLong(n) : (Object) Double.parseDouble(n);
+        }
+        void expect(char c) { if (s.charAt(i) != c) throw new IllegalArgumentException("JSON 要 " + c + " @" + i); i++; }
+        String strv() {
+            expect('"'); StringBuilder b = new StringBuilder();
+            while (true) { char c = s.charAt(i++);
+                if (c == '"') return b.toString();
+                if (c != '\\') { b.append(c); continue; }
+                char e = s.charAt(i++);
+                switch (e) { case 'n' -> b.append('\n'); case 't' -> b.append('\t'); case 'r' -> b.append('\r'); case 'b' -> b.append('\b'); case 'f' -> b.append('\f');
+                    case 'u' -> { b.append((char) Integer.parseInt(s.substring(i, i + 4), 16)); i += 4; } default -> b.append(e); }
+            }
+        }
+    }
+
+    // ---------- 工具 ----------
+    /** 從簡單的 JSON 物件取一個字串欄位；不是字串或沒有就回 null。 */
+    static String jstr(String body, String key) {
+        if (body == null || !body.trim().startsWith("{")) return null;
+        Matcher m = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*\"([^\"\\\\]*)\"").matcher(body);
+        return m.find() ? m.group(1) : null;
+    }
+    static String esc(String s) { return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("'", "&#39;").replace("\"", "&quot;"); }
+    static Map<String, String> parse(String qs) {
+        Map<String, String> m = new HashMap<>();
+        if (qs == null || qs.isEmpty()) return m;
+        for (String kv : qs.split("&")) {
+            int i = kv.indexOf('=');
+            try { if (i > 0) m.put(URLDecoder.decode(kv.substring(0, i), StandardCharsets.UTF_8), URLDecoder.decode(kv.substring(i + 1), StandardCharsets.UTF_8)); }
+            catch (IllegalArgumentException e) { /* 編碼壞掉的欄位略過 */ }
+        }
+        return m;
+    }
+    static void redirect(HttpExchange ex, String loc) throws IOException { redirect(ex, 303, loc); }
+    static void redirect(HttpExchange ex, int code, String loc) throws IOException { ex.getResponseHeaders().add("Location", loc); ex.sendResponseHeaders(code, -1); ex.close(); }
+    static void html(HttpExchange ex, int code, String body) throws IOException { send(ex, code, "text/html; charset=utf-8", body); }
+    static void json(HttpExchange ex, int code, String body) throws IOException { send(ex, code, "application/json", body); }
+    static void text(HttpExchange ex, int code, String body) throws IOException { send(ex, code, "text/plain; charset=utf-8", body); }
+    static void send(HttpExchange ex, int code, String type, String body) throws IOException {
+        byte[] b = body.getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().add("Content-Type", type);
+        ex.getResponseHeaders().add("Cache-Control", "no-store");
+        ex.getResponseHeaders().add("Referrer-Policy", "no-referrer"); // 付款完成頁網址裡的 token 不經 Referer 外洩
+        ex.sendResponseHeaders(code, b.length);
+        try (OutputStream o = ex.getResponseBody()) { o.write(b); }
+    }
+}

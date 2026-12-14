@@ -1,0 +1,243 @@
+# 測試用的訂閱伺服器
+
+Trunifact 的訂閱伺服器。有兩種模式，用啟動參數 `--mode` 切換：
+
+- **假付款模式**（`--mode fake`，預設）：本機替身，規格（在旁邊的 CompanyofOne repo）`design/features/subscription-install/spec.md` 行為 1–8。
+- **Paddle 模式**（`--mode paddle`）：接 Paddle 結帳和通知，規格（在旁邊的 CompanyofOne repo）`design/features/paddle-checkout/spec.md`、
+  `design/features/paddle-live/spec.md`。sandbox 或正式環境由 `PADDLE_API_KEY` 的開頭決定。見下面「Paddle 模式」一節。
+
+只聽 `127.0.0.1`，不用 cookie。只用 JDK 21，不加相依。
+
+## 三個埠和對外網址（paddle-live PL1）
+
+| 埠 | 預設 | 開什麼 |
+|---|---|---|
+| 主埠 `--port` | 18080 | 訂閱頁、結帳、完成頁、下載、給 Trunifact 的 `/api/`。`/admin/` 開頭的每一條路徑都回 404 |
+| 通知埠 `--webhook-port` | 主埠 + 1 | 只有 Paddle 模式開，只有 `/webhooks/paddle` |
+| 管理埠 `--admin-port` | 主埠 + 2 | 只有 `/admin/`，只綁 127.0.0.1。不經 tunnel，在 VPS 本機或 SSH 轉埠呼叫 |
+
+- `--site-url <網址>`（預設 `https://qilinfish.com`）：每一頁的頁尾連到 `<網址>/terms`、`/privacy`、`/refund`。
+- `--public-url <網址>`（預設 `http://127.0.0.1:<主埠>`）：信和頁面裡的連結用它，例如 `https://trunifact.qilinfish.com`。
+
+## 寄信（paddle-live PL2）
+
+- 環境變數 `CF_ACCOUNT_ID` 和 `CF_EMAIL_API_TOKEN` **都有**時，經 Cloudflare Email Sending 的 REST API 寄出：
+  `POST <--mail-api>/accounts/<CF_ACCOUNT_ID>/email/sending/send`，`Authorization: Bearer <CF_EMAIL_API_TOKEN>`，
+  JSON 欄位 `from`、`to`、`subject`、`text`（純文字）。`--mail-api` 是 API 的 base，預設 `https://api.cloudflare.com/client/v4`；
+  自測指向假的 API。寄件人 `--mail-from`，預設 `qilinfish@qilinfish.com`。
+- 少一個就照舊寫成 `outbox\` 的檔案（自測用這個模式）。
+- 真的寄信在另一個執行緒依序做，不擋請求。寄信失敗時：授權碼照樣產生、完成頁照樣顯示；`server.log` 寫
+  `MAIL-ERR <種類> to=<email> cloudflare -> <狀態碼> <錯誤訊息>`；信存成 `outbox\<時間>-<種類>-failed.txt`，可以手動補寄。
+  紀錄不寫 token。
+- 授權碼信寫固定的下載連結 `<public-url>/download`、Edge 和 Chrome 的文字步驟、說明頁 `<public-url>/download/help`。
+
+## 驗證碼限速（paddle-live D17）
+
+同一個 email（轉小寫、去空白；有沒有訂閱都一樣算）：兩次請求至少隔 `--otp-min-gap-seconds`（預設 60）秒，
+一小時最多 `--otp-max-per-hour`（預設 5）次。超過時 `POST /api/activate/email/start` 回 429
+`{"error":"too-many-requests","retry_after":N}`（N 是秒數，另有 `Retry-After` 標頭），不寫信，之前的驗證碼照樣有效。
+計數只放在記憶體，重啟就清空。
+
+## 說明頁 `GET /download/help`
+
+怎麼通過 Edge 和 Chrome 對未簽章安裝檔的警告，附 8 張截圖。截圖放在這個檔旁邊的 `assets\`
+（`edge-1.png`…`edge-5.png`、`chrome-1.png`…`chrome-3.png`），網址 `/download/help/<檔名>`。部署時 `assets\` 要跟著
+`LicenseServer.java` 一起複製（或用 `--assets <資料夾>` 指定）。`assets\` 或某一張圖不見時：說明頁照樣回 200，
+那一步只留文字；`server.log` 寫 `HELP missing <檔名>`；那張圖的網址回 404。
+
+## 下載 `GET /download`（paddle-live PL3）
+
+信和付款完成頁的固定連結。`--release-url <網址>` 有給時 302 到那個網址（目前發行的安裝檔，換版時改這個參數重啟）；
+沒有給時 302 到本機的 `/download/<downloads\ 裡最新的 Trunifact*.exe>`；兩者都沒有回 404「找不到安裝檔」。
+轉址回應帶 `Cache-Control: no-store`，瀏覽器不會記住舊的轉址。`server.log` 寫 `DOWNLOAD-REDIRECT <網址>`。
+有 `--release-url` 時，本機沒有安裝檔也照樣顯示下載按鈕。
+
+## 啟動和停止
+
+```powershell
+powershell -File license-server\start.ps1              # http://127.0.0.1:18080/subscribe
+powershell -File license-server\stop.ps1
+```
+
+`start.ps1` 的參數：`-Port`（預設 18080）、`-Data`（預設 `license-server\data`）、
+`-TtlSeconds`（金鑰有效期，預設 86400 = 1 天）、`-OtpSeconds`（驗證碼有效期，預設 600）、`-Java`。
+找 Java 的順序：`-Java`、`JAVA_HOME`、`C:\Users\a0987\.jdks\temurin-21`、`PATH` 上的 `java`。
+
+`start.ps1` 把自己啟動的 PID 和埠寫進資料夾的 `server.pid`；`stop.ps1` 只停這個 PID，不用名稱停程序。
+
+## 資料夾（`data\`，不進版控）
+
+| 檔案 | 內容 |
+|---|---|
+| `keys\server-private.pk8` | 私鑰（secp521r1，PKCS#8 DER）。只留在伺服器，不進版控。支援 POSIX 權限的檔案系統（Linux 容器）上，建立時就是 600，已經存在的每次啟動補設成 600（`server.log` 寫 `KEYFILE perms=600`）；Windows 不支援，略過（寫 `KEYFILE perms skipped`），照樣啟動 |
+| `keys\server-public.b64` | 公鑰（X.509 SubjectPublicKeyInfo DER 的 base64，一行）。打包安裝檔時裝進去 |
+| `subscriptions.tsv` | 訂閱、授權碼、綁定的安裝識別碼、被取代的安裝識別碼 |
+| `outbox\` | 沒有寄信設定時「寄出」的信，一封一個檔（`<時間>-code.txt`、`<時間>-otp.txt`）；真的寄信失敗的信（`<時間>-code-failed.txt`） |
+| `downloads\` | 安裝檔。沒有 `--release-url` 時 `/download` 轉到這裡最新的 `Trunifact*.exe` |
+| `server.log`、`server.out` | 紀錄 |
+
+第一次啟動時產生金鑰對，之後只讀，重啟不重新產生。刪掉 `keys\` 會換一對新的金鑰對，
+已經做好的安裝檔裡的公鑰就驗不過新的金鑰，要重新打包。
+
+## 買家看到的頁面
+
+`/subscribe`（訂閱頁）→ `/checkout`（結帳頁，填 email）→ 按「付款完成（假）」→
+`/thanks?t=<token>`（付款完成頁：授權碼、下載按鈕 `<public-url>/download`、瀏覽器警告的說明和說明頁連結）。
+付款完成頁的網址只能用付款時產生的 token 打開，只知道訂閱編號打不開。
+
+## 給 Trunifact 的請求（JSON，POST）
+
+| 請求 | 內容 | 成功 | 失敗（403） |
+|---|---|---|---|
+| `/api/activate/code` | `{"code","install"}` | `{"key":"<JWS>"}` | `bad-code`、`subscription-canceled`、`subscription-past_due` |
+| `/api/activate/email/start` | `{"email"}` | `{"ok":true}`（有沒有訂閱都一樣） | 429 `{"error":"too-many-requests","retry_after":N}`（限速） |
+| `/api/activate/email/finish` | `{"email","otp","install"}` | `{"key":"<JWS>"}` | `bad-otp`、`subscription-canceled`、`subscription-past_due` |
+| `/api/key` | `{"install"}` | `{"key":"<JWS>"}` | `not-activated`、`install-replaced`、`subscription-canceled`、`subscription-past_due` |
+
+- 失敗回 `{"error":"<代碼>"}`；格式不對回 400 `{"error":"bad-request"}`。`install` 是 32 個十六進位字。
+- 金鑰是 JWS compact：標頭 `{"alg":"ES512"}`，內容 `{"sub","install","plan":"early-access","iat","exp"}`，
+  簽章是 132 bytes 的 R‖S（`SHA512withECDSAinP1363Format`）。
+- 訂閱不是 active 時，啟用請求不綁安裝識別碼，也不取代原來的安裝。
+- 一份訂閱只綁一個安裝識別碼；新的啟用成功後，舊的得到 `install-replaced`。同一個授權碼可以重複用。
+- 驗證碼：6 位數，10 分鐘有效，只能用一次，錯 5 次作廢；同一個 email 再要一次，舊的作廢。
+  沒有訂閱的 email 也回 `{"ok":true}`，而且不寫信。
+
+## 管理請求（只給測試用，只在管理埠）
+
+```
+POST /admin/ttl?seconds=N                                  金鑰有效期改成 N 秒（重啟後回到啟動參數的值）
+POST /admin/status?sub=<id>&status=active|canceled|past_due
+GET  /admin/state                                          訂閱、安裝識別碼、最近的金鑰請求
+GET  /admin/outbox/latest?kind=code|otp                    最新的一封授權碼信或驗證碼信
+```
+
+## 更新付款方式
+
+`GET /billing`：假付款模式回 302 到 `/subscribe`；Paddle 模式回 302 到 Paddle customer portal 的登入頁
+（設定檔的 `PORTAL_URL`，通用連結，不帶 token；買家用 email 登入）。app 的「訂閱扣款失敗」頁連到這裡。
+
+## Paddle 模式
+
+### sandbox 或正式環境（paddle-live F1）
+
+依 `PADDLE_API_KEY` 的開頭（Paddle 官方文件 api-reference/about/authentication）：
+
+| 開頭 | 環境 | API（沒給 `--paddle-api` 時） | client token 要是 | 設定檔（沒給 `--paddle-config` 時） | 結帳視窗 | 頁面 |
+|---|---|---|---|---|---|---|
+| `pdl_sdbx_` | sandbox | `https://sandbox-api.paddle.com` | `test_` 開頭 | `paddle-sandbox.conf` | `Paddle.Environment.set('sandbox')` | 寫「測試卡不會真的收費」 |
+| `pdl_live_` | 正式 | `https://api.paddle.com` | `live_` 開頭 | `paddle-live.conf` | 不呼叫 `Environment.set`（Paddle 預設正式環境） | 不寫 |
+
+其他開頭（例如沒有前綴的舊格式 key），或 client token 和 key 的環境不一致：伺服器不啟動，訊息不含 key。
+
+### 需要的東西
+
+- 環境變數（只有名稱；值不寫進檔案和紀錄）：`PADDLE_API_KEY`（`pdl_sdbx_` 或 `pdl_live_` 開頭）、
+  `PADDLE_CLIENT_TOKEN`（給結帳視窗）、`PADDLE_WEBHOOK_SECRET`（通知目的地的 secret，用來驗簽）。
+  `start-paddle.ps1` 從憑證檔（預設 repo 根目錄的 `.scratch\paddle-sandbox.env`，不進版控）讀前兩個，
+  第三個用 Paddle API 讀，三個都只在啟動 java 的那一刻放進環境變數。
+- `paddle-sandbox.conf`：價格 `PRICE_ID`、通知目的地 `NTFSET_ID`、portal 登入頁 `PORTAL_URL`。沒有密鑰。
+- `cloudflared`（Cloudflare 的 quick tunnel，不用帳號）。不在 `PATH` 上時用 `-Cloudflared <cloudflared.exe>` 指定。
+
+### 啟動和停止
+
+```powershell
+powershell -File license-server\start-paddle.ps1 -Port 18180 -Data <資料夾> [-Cloudflared <cloudflared.exe>]
+    [-ReleaseUrl <網址>] [-SiteUrl <網址>] [-PublicUrl <網址>]
+powershell -File license-server\stop-paddle.ps1 -Data <同一個資料夾>
+```
+
+- `-ReleaseUrl`、`-SiteUrl`、`-PublicUrl`：有給才傳給伺服器的 `--release-url`、`--site-url`、`--public-url`；
+  沒有給時用伺服器的預設值（見上面的參數表）。啟動完會印出「伺服器參數：…」（沒有密鑰）。
+- 沒有 `-ReleaseUrl`、資料夾的 `downloads\` 也沒有安裝檔時，完成頁沒有下載按鈕，`/download` 回 404，
+  但信裡照樣有 `/download` 連結。只在開發時出現；正式環境的 compose 一定有 `RELEASE_URL`。
+  本機要測下載時，給 `-ReleaseUrl`，或把旁邊 CompanyofOne repo 的 `tools\installer\build.ps1` 做出的安裝檔複製到 `<資料夾>\downloads\`。
+- `cloudflared` 不在 `PATH` 上時，用 `-Cloudflared <cloudflared.exe 的完整路徑>` 指定
+  （從 <https://github.com/cloudflare/cloudflared/releases> 下載 `cloudflared-windows-amd64.exe`，不用安裝）。
+- 做安裝檔（旁邊 CompanyofOne repo 的 `tools\installer\build.ps1`）要 WiX 3；不在 `PATH` 上時用 `-WixDir <有 candle.exe 和 light.exe 的資料夾>`
+  （取得方法見 CompanyofOne repo 的 `tools\installer\README.md`「取得 WiX 3」）。
+
+`start-paddle.ps1` 依序：
+
+1. 開 quick tunnel：`cloudflared tunnel --url http://127.0.0.1:<Port+1>`，從它的紀錄讀出
+   `https://<亂數>.trycloudflare.com`。trycloudflare 偶爾限流（429），最多試 6 次。
+2. 把通知目的地（`NTFSET_ID`）的網址換成 `<tunnel>/webhooks/paddle` 並啟用。不新建目的地。
+3. 啟動 `java LicenseServer.java --mode paddle --port <Port> --webhook-port <Port+1> ...`。
+   伺服器啟動時先向 Paddle 查一次全部訂閱（啟動對帳），做完才開訂閱頁的埠。
+4. 等公開網址通（`GET` 回 405）。
+
+通知只走 `Port+1`，而且那個埠只開 `/webhooks/paddle`；訂閱頁、app 的請求、管理請求都在 `Port`，不經 tunnel。
+PID 寫在 `<資料夾>\paddle.pid`（cloudflared、java 各一行）；`stop-paddle.ps1` 只停這兩個 PID，
+再把通知目的地停用（`-KeepDestination` 不停用，馬上要重啟時用）。
+通知目的地只有一個，所以**同一時間只能跑一個 Paddle 模式的伺服器**。
+
+其他參數：`-TtlSeconds`、`-OtpSeconds`、`-EnvFile`、`-Config`、`-Java`。
+伺服器本身另有 `--paddle-api <網址>`（預設 `https://sandbox-api.paddle.com`；自測用假的 API）。
+
+### 買家看到的頁面
+
+`/subscribe` → `/checkout`（填 email）→ `POST /start`：伺服器先查這個 email 有沒有有效訂閱
+（先看本機，再問 Paddle：`GET /customers?email=` → `GET /subscriptions?customer_id=&price_id=&status=active,past_due,trialing,paused`）。
+
+- 有：不開結帳，頁面寫「這個 email 已經有一份有效的訂閱」，加一句「之前按了取消、現在想繼續用？到 Paddle 的客戶頁面按
+  『Don't cancel』，不用重新訂閱。」連到 `/billing`（paddle-live D18）；扣款失敗時另外給 `/billing` 的連結。
+- 查詢失敗：不開結帳，請買家稍後再試。
+- 沒有：開 Paddle 結帳視窗，email 帶入而且鎖住（`allowLogout:false`）。email 先轉小寫、去空白（和 Paddle 一樣）。
+
+`GET /pay`（paddle-live F10）：Paddle 的 default payment link 指到這一頁（正式環境設成 `https://trunifact.qilinfish.com/pay`）。
+只在 Paddle 模式提供（假付款模式回 404）。頁面載入 Paddle.js，照環境初始化（sandbox 才呼叫 `Environment.set`），不呼叫
+`Checkout.open`：網址有 `?_ptxn=txn_…` 時 Paddle.js 自己開結帳視窗（付款連結、Paddle 信裡的「更新付款方式」）。
+沒有 `_ptxn` 時顯示一句話和訂閱頁的連結。結帳完成或關閉時只改頁面上的一句話，不轉頁
+（`_ptxn` 開的結帳會不會發出這兩個事件，官方文件沒有明寫，未確認）。
+
+付款後到 `/thanks?t=<token>`：先顯示「正在確認付款」，每 2 秒重新整理；收到驗過簽章的訂閱通知、
+訂閱是 active 之後，才顯示授權碼和下載。訂閱第一次變成 active 時寫一封授權碼信到 `outbox\`。
+
+### 通知
+
+- 每個通知驗 `Paddle-Signature`（`ts=<秒>;h1=<HMAC-SHA256(secret, ts + ":" + 原文)>`，時間差 5 秒內），驗不過回 401。
+- 只處理 `PRICE_ID` 的通知；別的價格丟掉。`event_id` 是 `ntfsimevt_` 開頭（模擬器）的不進流程。
+- 同一個 `event_id` 只處理一次（`seen-events.txt`，重啟後還在）。處理失敗回 500，Paddle 會重送。
+- 訂閱的 `updated_at` 比本機記的舊，就不套用（亂序的舊通知不蓋新狀態）。
+- 訂閱通知沒有 email：用 `customer_id` 向 `GET /customers/{id}` 查。
+- 同一個 email 出現第二份有效訂閱時，紀錄寫 `WARNING second-valid-subscription`（不擋）。
+
+只有 Paddle 狀態是 `active` 才派送金鑰（期末取消到期前仍是 active）。對 app 的錯誤代碼不變：
+`canceled` 回 `subscription-canceled`；`past_due` 回 `subscription-past_due`；這一輪不用的 `paused`、`trialing`
+萬一出現，也回 `subscription-past_due`。取消後同一個 email 重新訂閱是一份新的訂閱、新的授權碼，舊授權碼得到
+`subscription-canceled`。email 驗證碼找這個 email 有效的那一份。
+
+### Paddle 模式多的檔案（在資料夾裡）
+
+| 檔案 | 內容 |
+|---|---|
+| `orders.tsv` | 訂閱頁產生的結帳（完成頁的 token、email、連到的訂閱） |
+| `events.log` | 每個驗過簽章的通知一行：收到時間、event_id、類型、訂閱、處理結果 |
+| `events\` | `PRICE_ID` 的通知原文 |
+| `seen-events.txt` | 處理過的 event_id |
+| `paddle.pid`、`cloudflared.log`、`tunnel-url.txt` | 這次啟動的 PID、tunnel 的紀錄和網址 |
+
+`start-paddle.ps1`、`stop-paddle.ps1` 只用在 sandbox（它們向 sandbox API 改通知目的地）。
+
+### Paddle 模式的管理請求（只給測試用，只在管理埠）
+
+```
+POST /admin/paddle/cancel?sub=<我方或 Paddle 的訂閱編號>&when=immediately|next_billing_period   向 Paddle 取消；本機狀態等通知回來才改
+POST /admin/paddle/sync                                    立刻對帳一次
+GET  /admin/paddle/precheck?email=<email>                  只問 Paddle 這個 email 有沒有有效訂閱，回結果和毫秒
+```
+
+`/admin/state` 在 Paddle 模式多列出 Paddle 訂閱編號、`updated_at`、排定的變更、結帳、通知計數、最近一次對帳。
+
+## 自測
+
+```powershell
+powershell -File license-server\test.ps1            # 用埠 18081，另用 +1 通知、+2 管理埠、+3 假的 Paddle API；data\selftest\、data\selftest-paddle\（每次先清空）
+```
+
+自測扮演瀏覽器和 Trunifact：購買、付款完成頁、下載、三組請求的成功和每一種失敗、
+金鑰格式和簽章、訂閱狀態、取代、驗證碼的次數和過期；再重啟伺服器，確認訂閱和金鑰對還在。
+
+Paddle 模式的自測不連真的 Paddle、不用網路：它開一個假的 Paddle API、自己啟動和停止伺服器，
+用本機的 secret 簽通知。涵蓋訂閱頁的擋法、結帳頁、完成頁、驗簽失敗、別的價格、模擬器的通知、
+重複、亂序、期末取消、扣款失敗、暫停、立即取消、重新訂閱、email 驗證碼、處理失敗重送、啟動對帳、`/billing`。
+最後一行是 `SELFTEST 全部通過` 或失敗的段數。

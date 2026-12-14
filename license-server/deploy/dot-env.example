@@ -1,0 +1,5 @@
+# compose 自己讀的設定（不是密鑰）。在 VPS 上複製成 deploy/.env。
+# 目前發行的安裝檔網址（release.ps1 最後印出的那一行）。GET /download 轉到這裡
+RELEASE_URL=https://download.qilinfish.com/Trunifact-0.0.1.exe
+# 官網 compose 建的 Docker 網路名稱（docker network ls 確認）
+WEB_NETWORK=qilinfish_web_qilin-net

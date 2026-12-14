@@ -1,0 +1,2 @@
+# 這些檔案在 Linux 的 VPS 上用 git pull 取出：一律用 LF（Windows 取出時不換成 CRLF）
+* text eol=lf

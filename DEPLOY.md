@@ -98,6 +98,8 @@ docker compose logs -f cloudflared
 
 幾分鐘後，`https://qilinfish.com` 就會指向你的 Spring Boot 服務。
 
+訂閱伺服器（`license-server/`）是同一個 repo 裡的另一個 compose project，部署步驟在 `license-server/OPERATIONS.md`。上面和下面官網的部署動作不會動到它。
+
 ---
 
 ## 連進伺服器

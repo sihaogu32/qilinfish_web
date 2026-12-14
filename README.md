@@ -24,6 +24,7 @@ python tools/build_preview.py --base http://localhost:18080
 content/
 ├── articles/<slug>/                                # 文章包，CompanyofOne 匯出時寫進來（見下方「文章包」）
 └── article-pairs.txt                               # 對應文章的配對，由網站決定（見下方「對應文章」）
+license-server/                                     # 訂閱伺服器（Trunifact 的訂閱、授權碼、使用憑證）；容器和操作步驟見 `license-server/OPERATIONS.md`
 backend/
 ├── pom.xml
 ├── src/main/java/com/qilinfish/website/

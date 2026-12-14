@@ -1,0 +1,6 @@
+# VPS 上填了值的檔案和私鑰副本，不進版控
+server.env
+backup.env
+.env
+paddle-live.conf
+key-out/

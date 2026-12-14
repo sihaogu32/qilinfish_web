@@ -1,0 +1,8 @@
+# build context 是 license-server。只送需要的檔案；data/（私鑰、買家資料）一律不送。
+*
+!LicenseServer.java
+!assets
+!deploy/entrypoint.sh
+!deploy/backup.sh
+!deploy/restore.sh
+!deploy/key-copy.sh

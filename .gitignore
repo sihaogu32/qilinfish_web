@@ -29,5 +29,8 @@ hs_err_pid*
 data/
 *.db
 
+# ---- Local scratch (credentials, throwaway notes) ----
+.scratch/
+
 # ---- Node (just in case) ----
 node_modules/
