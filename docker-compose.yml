@@ -20,6 +20,8 @@ services:
       QILINFISH_DB_RESERVED_PORT: 3306
       # Provider's legal name on /terms, /privacy, /refund; empty = those pages are 404 (paddle-live D22, F9)
       LEGAL_NAME: ${LEGAL_NAME:-}
+      # Subscription server; the /products/content plan table's button goes to <url>/ (product-plans B4, B10, F2)
+      SUBSCRIPTION_SERVER_URL: ${SUBSCRIPTION_SERVER_URL:-https://trunifact.qilinfish.com}
       # Article packages from CompanyofOne; the pairs file is the sibling /content/article-pairs.txt
       ARTICLES_DIR: /content/articles
     volumes:

@@ -87,6 +87,7 @@ vi .env
 #   MAIL_TO       = qilinfish@qilinfish.com
 #   CLOUDFLARE_TUNNEL_TOKEN = (Step 4 拿到的 Token)
 #   LEGAL_NAME    = 服務提供者的法定名稱（空白時 /terms、/privacy、/refund 都是 404）
+#   SUBSCRIPTION_SERVER_URL = 訂閱伺服器的網址，產品頁方案表的按鈕連到這裡加 /（不填時是 https://trunifact.qilinfish.com）
 
 # 3. 啟動
 docker compose up -d --build
