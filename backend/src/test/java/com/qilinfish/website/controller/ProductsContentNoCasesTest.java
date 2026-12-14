@@ -63,7 +63,8 @@ class ProductsContentNoCasesTest {
     void partThreeIsLeftOutWhenNoArticleHasEvidenceMarks() {
         String zh = http.getForObject("/products/content", String.class);
         assertThat(zh).doesNotContain("實際案例", "pc.cases", "data-pc-cases", "CASES // made this way", "bl-card");
-        // part 2 runs straight into part 4
-        assertThat(zh).containsSubsequence("為什麼平常做不到", "怎麼付費");
+        // product-plans B1: three parts; part 2 runs straight into the plan table
+        assertThat(zh).containsSubsequence("為什麼平常做不到", "id=\"plans\"", "<h2 class=\"pd-h2\">方案</h2>");
+        assertThat(zh).doesNotContain("怎麼付費", "survey/content");
     }
 }

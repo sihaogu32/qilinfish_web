@@ -1189,13 +1189,13 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
   color: oklch(0.78 0.16 25);
 }
 
-.pc-pay { display: grid; gap: 16px; padding: 28px 32px; background: var(--bg-1); border: 1px solid var(--line-soft); }
-.pc-pay__main { margin: 0; max-width: 40em; color: var(--fg-0); font-size: clamp(16px, 1.7vw, 19px); line-height: 1.8; text-wrap: pretty; }
-.pc-pay__notes { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; color: var(--fg-1); font-size: 14.5px; line-height: 1.75; }
-.pc-pay__notes li::marker { color: var(--accent); }
+/* product-plans B7: the plan table is the article table (.bl-table) without its phone min-width, so 390 px needs no sideways scroll */
+.bl-table.pc-plans table { min-width: 0; }
+/* the row names are <th scope="row"> but look like the article table's first column (.bl-table td, td:first-child) */
+.bl-table.pc-plans th[scope="row"] { font: inherit; letter-spacing: inherit; text-align: start; color: var(--fg-0); padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; white-space: nowrap; }
 
 @media (max-width: 640px) {
-  .pc-demo, .pc-pay { padding: 22px 18px; }
+  .pc-demo { padding: 22px 18px; }
   .pc-chain__row { padding: 20px 18px; }
   /* phones: the steps stand in a column, the links run downwards */
   .pc-steps { flex-direction: column; align-items: flex-start; gap: 0; }

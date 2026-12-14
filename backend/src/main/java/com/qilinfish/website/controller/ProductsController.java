@@ -33,6 +33,17 @@ public class ProductsController {
     private final ArticlePackageRepository.Passage demoZh;   // the /products/content demo paragraphs, found once at start-up
     private final ArticlePackageRepository.Passage demoEn;
 
+    /** product-plans B5, F2: the subscription server when the setting is missing or blank. The only place this address is written. */
+    static final String DEFAULT_SUBSCRIPTION_SERVER_URL = "https://trunifact.qilinfish.com";
+
+    @Value("${qilinfish.subscription-server.url:}")
+    private String subscriptionServerUrl;   // product-plans B4, B5: the plan table's buttons go to <url>/, the server's entrance
+    @Value("${qilinfish.plans}")
+    private List<String> planIds;           // product-plans B8: one table column per plan id, in this order
+
+    /** product-plans B2, B3: one column of the plan table; cells.get(i) is the value for row i. */
+    public record PlanColumn(String id, String name, String cta, List<String> cells) {}
+
     /**
      * F12: the demo paragraphs (application.yml qilinfish.demo, <package>:<E number>) are found once, at start-up.
      * When either is missing the site does not start; the message names the language and the setting.
@@ -98,7 +109,7 @@ public class ProductsController {
         return "products";
     }
 
-    /** The article-app product page (spec B8–B15). Copy: i18n/products_content*.properties, every key pc. */
+    /** The article-app product page (content-product B8–B12, product-plans B1–B8). Copy: i18n/products_content*.properties, every key pc. */
     @GetMapping("/products/content")
     public String renderContentProduct(Model __model, Locale __locale, HttpServletRequest __request) {
         ProductsContentViewBinder vb = new ProductsContentViewBinder();
@@ -114,7 +125,28 @@ public class ProductsController {
         vb.setBrokenSteps(numbered("pc.why.broken.step.", __locale));
         vb.setLineSteps(numbered("pc.why.line.step.", __locale));
         __model.addAttribute("vb", vb);
+        // product-plans B2–B4, B8: rows pc.plans.row.N; one column per id in qilinfish.plans, its cells pc.plans.<id>.row.N
+        List<String> rows = numbered("pc.plans.row.", __locale);
+        List<PlanColumn> plans = new ArrayList<>();
+        for (String id : planIds) {
+            List<String> cells = new ArrayList<>();
+            for (int n = 1; n <= rows.size(); n++) cells.add(msg("pc.plans." + id + ".row." + n, __locale));
+            plans.add(new PlanColumn(id, msg("pc.plans." + id + ".name", __locale), msg("pc.plans." + id + ".cta", __locale), cells));
+        }
+        __model.addAttribute("planRows", rows);
+        __model.addAttribute("plans", plans);
+        __model.addAttribute("subscribeUrl", subscribeUrl(subscriptionServerUrl));
         return "products_content";
+    }
+
+    /**
+     * The subscription server's entrance, the same on both languages (B4): the setting plus "/". A setting that is null,
+     * empty or only spaces gives the default (an empty environment variable is not "missing" to Spring); a trailing
+     * slash in the setting is not doubled.
+     */
+    static String subscribeUrl(String __setting) {
+        String url = __setting == null || __setting.isBlank() ? DEFAULT_SUBSCRIPTION_SERVER_URL : __setting.trim();
+        return url.replaceAll("/+$", "") + "/";
     }
 
     /** __prefix + 1, 2, ... until the key is missing. */

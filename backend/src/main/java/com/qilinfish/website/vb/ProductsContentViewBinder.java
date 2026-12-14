@@ -6,8 +6,8 @@ import java.util.List;
 
 /**
  * ViewBinder for the article-app product page (/products/content) — the "VM" in MVVM.
- * Five parts in order (spec D19): the demo excerpt (a real paragraph read from an article package, article-evidence B14), why it usually breaks (two rows of steps), real examples,
- * how you pay, where the product stands. Fixed copy comes from i18n/products_content*.properties (pc. keys).
+ * Four parts in order (product-plans B1): the demo excerpt (a real paragraph read from an article package, article-evidence B14), why it usually breaks (two rows of steps), real examples,
+ * plans (the plan table; its rows and columns are model attributes set by ProductsController). Fixed copy comes from i18n/products_content*.properties (pc. keys).
  */
 public class ProductsContentViewBinder {
 

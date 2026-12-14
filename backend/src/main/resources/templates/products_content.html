@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html th:lang="${htmlLang}" lang="zh-Hant-TW" xmlns:th="http://www.thymeleaf.org">
-<!--/* The article-app product page (spec B8–B15): five parts in order, no scenario cards, no product name, no prices.
-       Every key is pc.* (i18n/products_content*.properties). */-->
+<!--/* The article-app product page (content-product B8–B12, product-plans B1–B6): four parts in order, no scenario cards;
+       the plan table is the only place with a price. Every key is pc.* (i18n/products_content*.properties). */-->
 <head th:replace="~{fragments/head :: headDesc(#{pc.title}, #{pc.description})}"></head>
 <body>
 <div th:replace="~{fragments/layout :: background}"></div>
@@ -60,23 +60,27 @@
         </div>
     </section>
 
-    <!-- ---- 4 how you pay: the structure only, no amounts (D10) ---- -->
-    <section class="sv-section sv-section--flush">
-        <div class="sv-eb" th:text="#{pc.pay.eyebrow}">PRICING // how it is paid for</div>
-        <h2 class="pd-h2" th:text="#{pc.pay.title}">怎麼付費</h2>
-        <div class="pc-pay">
-            <p class="pc-pay__main" th:text="#{pc.pay.text}">訂閱制，按月付費；停止付費就不能再使用。方案依功能分級。</p>
-            <ul class="pc-pay__notes">
-                <li th:text="#{pc.pay.byoAi}">AI 由您自備，可以用雲端（自己的 API key）或本機模型；AI 的費用不含在訂閱裡。</li>
-            </ul>
-        </div>
-    </section>
-
-    <!-- ---- 5 where the product stands ---- -->
-    <section class="sv-section sv-section--flush">
-        <div class="pd-stage">
-            <p th:text="#{pc.stage}">這個產品還在打磨，還沒開放使用。</p>
-            <a class="qf-btn qf-btn--primary" th:href="${lp + '/survey/content'}" href="/survey/content"><th:block th:text="#{pc.cta}">說說您怎麼確認出處</th:block> <span class="arr">→</span></a>
+    <!-- ---- 4 plans (product-plans B2–B4): rows are items, one column per plan in ${plans}; the last row holds the buttons ---- -->
+    <section class="sv-section sv-section--flush" id="plans">
+        <div class="sv-eb" th:text="#{pc.plans.eyebrow}">PLANS // what the subscription includes</div>
+        <h2 class="pd-h2" th:text="#{pc.plans.title}">方案</h2>
+        <div class="bl-table pc-plans">
+            <table>
+                <thead><tr>
+                    <th scope="col" th:text="#{pc.plans.col}">項目</th>
+                    <th scope="col" th:each="p : ${plans}" th:text="${p.name}">Trunifact Early Access</th>
+                </tr></thead>
+                <tbody>
+                    <tr th:each="label, it : ${planRows}">
+                        <th scope="row" th:text="${label}">價格</th>
+                        <td th:each="p : ${plans}" th:text="${p.cells[it.index]}">每月 US$5</td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                        <td th:each="p : ${plans}"><a class="qf-btn qf-btn--primary" th:id="${'plan-cta-' + p.id}" th:href="${subscribeUrl}" href="#"><th:block th:text="${p.cta}">訂閱 Early Access</th:block> <span class="arr">→</span></a></td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </section>
 </main>

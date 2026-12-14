@@ -1,0 +1,41 @@
+package com.qilinfish.website.controller;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * product-plans B4, B5, B8: the subscription server's address and the plan list are settings.
+ * The address here ends with a slash (it is not doubled); a second plan id adds a column and a button without
+ * changing the template or the controller (this test gives the second plan no copy, so its cells show the keys).
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+    "qilinfish.articles.dir=src/test/resources/articles",
+    "qilinfish.demo.zh=test-zh-solo:E1",
+    "qilinfish.demo.en=test-en-image:E1",
+    "qilinfish.survey.db-path=target/test-survey.db",
+    "qilinfish.mail.enabled=false",
+    "qilinfish.subscription-server.url=http://127.0.0.1:18282/",
+    "qilinfish.plans=early-access,second"
+})
+class ProductsContentPlansSettingTest {
+
+    @Autowired
+    TestRestTemplate http;
+
+    @Test
+    void theButtonsGoToTheSetAddressAndEveryPlanIdIsAColumn() {
+        for (String path : new String[] { "/products/content", "/en/products/content" }) {
+            String page = http.getForObject(path, String.class);
+            assertThat(page).as(path).contains(
+                "id=\"plan-cta-early-access\" href=\"http://127.0.0.1:18282/\"",
+                "id=\"plan-cta-second\" href=\"http://127.0.0.1:18282/\"");
+            assertThat(page).as(path).doesNotContain("trunifact.qilinfish.com", "http://127.0.0.1:18282//");
+            assertThat(page).as(path).containsSubsequence("<th scope=\"col\">Trunifact Early Access</th>",
+                "<th scope=\"col\">pc.plans.second.name</th>", "<td>pc.plans.second.row.1</td>", "<td>pc.plans.second.row.5</td>");
+        }
+    }
+}

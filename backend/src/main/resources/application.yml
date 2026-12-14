@@ -58,6 +58,13 @@ qilinfish:
   demo:
     zh: 58896b5f:E10        # body.html line 20, the Ipsos and Salesforce paragraph, [3] [4]
     en: 09df222c:E12        # body.html line 45, the Stanford paragraph, [10]
+  # /products/content plan table (product-plans B4, B5, F1, F2): the button goes to <url>/, the subscription server's entrance.
+  # Missing, empty or blank = the real address (ProductsController.DEFAULT_SUBSCRIPTION_SERVER_URL, the only place it is
+  # written), so a container without the variable, or with it empty, still links to the real server (F2).
+  subscription-server:
+    url: ${SUBSCRIPTION_SERVER_URL:}
+  # One table column per plan id, in this order (B8); each id has its copy in i18n/products_content*.properties.
+  plans: early-access
   db:
     reserved-port: ${QILINFISH_DB_RESERVED_PORT:3306}
     reserved-host: ${QILINFISH_DB_RESERVED_HOST:localhost}
