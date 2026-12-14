@@ -1416,3 +1416,198 @@ li > .ev-panel { margin: 10px 0 6px; }
   .bl-prose .qf-eyebrow { margin: 72px 0 -32px; }
   .bl-table table { min-width: 560px; }
 }
+
+/* ============================================================
+   Article reading layout P3 (CompanyofOne ui-redesign D6, D9, D17, B10, B11; UR10).
+   Only the article page: main.qf-page with an <article class="bl-post"> child (the app's product and the site's
+   /blog/{slug}). The site's other pages, the canvas view (div.bl-post) and the products demo stay as they are.
+   Seven text sizes: 12, 14, 16, 18, 22, 28 and the H1 clamp. Body 18px in a 612px column.
+   ============================================================ */
+.qf-page:has(> article.bl-post),
+.qf-page:has(> article.bl-post) ~ .qf-footer {
+  --fg-2: #9d9da8;                              /* #6f6f7a was 3.99:1 on --bg-0; this is 7.4:1 */
+  --rd-accent-text: oklch(0.74 0.10 252);       /* navy as text (the accent itself is 4.47:1) */
+  --rd-accent-line: oklch(0.52 0.10 252);       /* evidence mark border */
+  --rd-col: 612px;
+  --rd-toc: 200px;                              /* side contents width */
+  --rd-wide: min(880px, calc(100cqw - 32px));   /* charts and tables */
+  --rd-media: min(1120px, calc(100cqw - 32px)); /* wide media and card rows */
+}
+.qf-page:has(> article.bl-post) { container-type: inline-size; }
+
+/* header: lower, so the TL;DR reaches the first screen; text sizes on the scale */
+.qf-page:has(> article.bl-post) .ab-hero { min-height: clamp(360px, 62vh, 560px); }
+.qf-page:has(> article.bl-post) .ab-hero:not(:has(.ab-hero__video)) { min-height: 0; }
+.qf-page:has(> article.bl-post) .ab-hero:has(.ab-hero__video) { padding-top: 64px; }   /* keep the header text below the view switch and the AI note; a long title makes the header taller instead */
+.qf-page:has(> article.bl-post) .ab-hero__inner { max-width: calc(var(--rd-col) + 80px); padding: 0 40px 48px; gap: 16px; }
+.qf-page:has(> article.bl-post) .ab-hero__title { font-size: clamp(30px, 4vw, 52px); line-height: 1.25; max-width: none; }
+.qf-page:has(> article.bl-post) .ab-hero .qf-eyebrow { font-size: 12px; color: var(--rd-accent-text); }
+.qf-page:has(> article.bl-post) .ab-hero .qf-eyebrow::before { background: var(--rd-accent-text); }
+.qf-page:has(> article.bl-post) .ab-hero .qf-eyebrow a,
+.qf-page:has(> article.bl-post) .ab-hero .bl-date { font-size: 12px; }
+.qf-page:has(> article.bl-post) .ab-hero .qf-eyebrow { flex-wrap: wrap; row-gap: 4px; }   /* narrow screens: the line wraps between its parts, not inside them */
+.qf-page:has(> article.bl-post) .ab-hero .st-lede { font-size: 18px; line-height: 1.8; max-width: none; color: var(--fg-1); }
+.qf-page:has(> article.bl-post) .ab-ai { font-size: 12px; color: var(--fg-1); letter-spacing: 0.04em; background: rgba(0,0,0,0.7); padding: 2px 8px; }
+
+/* column */
+article.bl-post { padding: 32px 40px 96px; }
+article.bl-post .bl-prose { max-width: var(--rd-col); font-size: 18px; line-height: 1.8; color: var(--fg-1); }
+html[lang|="en"] article.bl-post .bl-prose { line-height: 1.6; }
+article.bl-post .bl-prose p { margin: 0 0 24px; }
+article.bl-post .bl-prose ul,
+article.bl-post .bl-prose ol:not(.st-cards):not(.bl-refs) { margin: 0 0 24px; gap: 8px; }
+article.bl-post .bl-prose .qf-toc li::marker { content: none; }
+article.bl-post .bl-prose strong { color: var(--fg-0); }
+article.bl-post .bl-prose code { font-size: 16px; }
+article.bl-post .bl-prose li::marker { color: var(--rd-accent-text); }
+article.bl-post .bl-prose h2 { margin: 64px 0 16px; font-size: 28px; line-height: 1.3; font-weight: 900; scroll-margin-top: 24px; }
+article.bl-post .bl-prose h3 { margin: 48px 0 12px; font-size: 22px; line-height: 1.4; font-weight: 700; }
+article.bl-post .bl-prose .qf-eyebrow { margin: 96px 0 -48px; font-size: 12px; color: var(--rd-accent-text); }
+article.bl-post .bl-prose .qf-eyebrow::before { background: var(--rd-accent-text); }
+
+/* TL;DR */
+article.bl-post .bl-tldr { margin: 48px 0 32px; padding: 24px; border-left: 3px solid var(--accent); }
+article.bl-post .bl-tldr ol { gap: 12px; font-size: 18px; line-height: 1.7; }
+article.bl-post .sv-eb { font-size: 12px; letter-spacing: 0.12em; color: var(--fg-1); margin: 0 0 12px; }
+article.bl-post .sv-eb::before { color: var(--rd-accent-text); }
+
+/* charts and tables leave the column, up to 880px; inside the column on phones; a table scrolls sideways */
+article.bl-post .bl-chart,
+article.bl-post .bl-table {
+  width: var(--rd-wide); max-width: none;
+  margin: 48px 0 48px calc(50% - var(--rd-wide) / 2);
+  padding: 24px;
+}
+article.bl-post .sv-bar__l { font-size: 16px; color: var(--fg-1); }
+article.bl-post .sv-bar__l b { font-size: 18px; }
+article.bl-post .sv-bar__l b small { font-size: 12px; color: var(--fg-1); }
+article.bl-post .bl-table table { font-size: 16px; line-height: 1.6; }
+article.bl-post .bl-table th { font-size: 14px; color: var(--fg-1); font-family: var(--font-sans); font-weight: 600; letter-spacing: 0; padding: 0 16px 12px 0; }
+article.bl-post .bl-table td { padding: 12px 16px 12px 0; }
+article.bl-post .sv-src { font-size: 14px; font-family: var(--font-sans); letter-spacing: 0; line-height: 1.6; color: var(--fg-1); }
+
+/* wide media and card rows: up to 1120px with 16px at the sides (same rule, new spacing) */
+article.bl-post .st-media { --st-w: var(--rd-media); margin: 48px 0 48px calc(50% - var(--st-w) / 2); }
+article.bl-post .st-cards { --st-w: var(--rd-media); margin: 48px 0 48px calc(50% - var(--st-w) / 2); }
+article.bl-post .st-ai { font-size: 12px; letter-spacing: 0.04em; }
+article.bl-post .st-cards li { font-size: 16px; line-height: 1.7; padding: 24px 16px; gap: 8px; }
+article.bl-post .st-cards strong { font-size: 18px; }
+article.bl-post .st-cards .n { font-size: 12px; color: var(--rd-accent-text); }
+
+/* D17: while the side contents shows (>= 1124px, pages with [data-reader]), wide blocks give up 256px on each side
+   (contents 200 + edge 24 + gap 32): 928px at 1440, 768px at 1280, 612px at 1124 */
+@media (min-width: 1124px) {
+  html[data-reader] .qf-page:has(> article.bl-post) {
+    --rd-wide: min(880px, calc(100cqw - 2 * (var(--rd-toc) + 56px)));
+    --rd-media: min(1120px, calc(100cqw - 2 * (var(--rd-toc) + 56px)));
+  }
+}
+
+/* question box */
+article.bl-post .pd-stage { padding: 32px; }
+article.bl-post .pd-stage p { font-size: 18px; }
+
+/* evidence marks (B11): 20px high, 12px/600, padding 0 6px, 1px border, radius 4px; the product's own colours */
+article.bl-post sup.cite { font: inherit; vertical-align: baseline; line-height: 0; margin: 0; }
+article.bl-post sup.cite a {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box; height: 20px; min-width: 24px; padding: 0 6px; margin: 0 2px 0 4px; vertical-align: 2px;
+  font: 600 12px/1 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0;
+  color: var(--rd-accent-text); background: var(--bg-0); border: 1px solid var(--rd-accent-line); border-radius: 4px;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+article.bl-post sup.cite a + a { margin-left: 2px; }
+article.bl-post sup.cite a::before { content: ""; position: absolute; inset: -3px -2px; }   /* 24px tall target */
+article.bl-post sup.cite a:hover { border-color: var(--rd-accent-text); }
+article.bl-post sup.cite a:focus-visible { outline: 2px solid var(--rd-accent-text); outline-offset: 2px; }
+article.bl-post sup.cite.is-open a,
+article.bl-post sup.cite a[aria-expanded="true"] { background: var(--accent); color: var(--bg-0); border-color: var(--accent); }
+
+/* evidence panel (qilinfish.js initEvidenceMarks): text sizes on the scale */
+article.bl-post .ev-panel { margin: 8px 0 24px; font-size: 14px; }
+article.bl-post .ev-item p { font-size: 14px; }
+article.bl-post .ev-item__src { font-size: 14px; color: var(--fg-1); }
+article.bl-post .ev-item__src time { font-size: 12px; }
+article.bl-post .ev-k { font-size: 12px; color: var(--rd-accent-text); }
+article.bl-post .ev-item .ev-tr { color: var(--fg-1); }
+article.bl-post .bl-prose .ev-panel p { margin: 0; }
+
+/* references: [n] | site (600) · source date / title (link) / address */
+article.bl-post .bl-prose h2#refs { margin-top: 96px; }
+article.bl-post .bl-refs { gap: 0; font-size: 16px; line-height: 1.6; }
+article.bl-post .bl-refs li { display: block; position: relative; padding: 16px 0 16px 3.5em; border-bottom: 1px solid var(--line); }
+article.bl-post .bl-refs li::before { position: absolute; left: 0; top: 16px; font: 600 14px/1.6 var(--font-mono); color: var(--rd-accent-text); }
+article.bl-post .bl-refs .pub { color: var(--fg-0); font-weight: 600; }
+article.bl-post .bl-refs .d { margin-left: 8px; font: 14px/1.6 var(--font-mono); color: var(--fg-1); }
+article.bl-post .bl-refs .d::before { content: "· "; color: var(--fg-2); }
+article.bl-post .bl-refs a { display: block; margin-top: 4px; color: var(--fg-0); text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 3px; overflow-wrap: anywhere; }
+article.bl-post .bl-refs a::after { content: attr(href); display: block; margin-top: 2px; font: 14px/1.5 var(--font-mono); color: var(--fg-2); overflow-wrap: anywhere; text-decoration: none; }
+article.bl-post .bl-refs { grid-template-columns: minmax(0, 1fr); }   /* without this the one-line address widens the grid column past the screen */
+article.bl-post .bl-refs a::after { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }   /* the address on one line */
+article.bl-post .bl-refs li:target { background: var(--bg-1); outline: 1px solid var(--accent-line); }
+
+/* footer under the article: 2.25:1 before */
+.qf-page:has(> article.bl-post) ~ .qf-footer .qf-footer__inner { font-size: 12px; color: var(--fg-2); }
+
+/* motion: shorter fade, 8px rise; reduced motion shows everything at once (D6) */
+.qf-page:has(> article.bl-post) [data-reveal] { transform: translateY(8px); transition: opacity 300ms ease, transform 300ms ease; }
+.qf-page:has(> article.bl-post) [data-reveal].is-revealed { transform: none; }
+.qf-page:has(> article.bl-post) .sv-bar__t i { transition-duration: 500ms; }
+@media (prefers-reduced-motion: reduce) {
+  .qf-page:has(> article.bl-post) [data-reveal] { opacity: 1; transform: none; transition: none; }
+  .qf-page:has(> article.bl-post) .sv-bar__t i { transform: scaleX(1); transition: none; }
+}
+
+@media (max-width: 640px) {
+  .qf-page:has(> article.bl-post) .ab-hero__inner { padding: 0 16px 32px; }
+  article.bl-post { padding: 24px 16px 64px; }
+  article.bl-post .bl-prose h2 { margin-top: 48px; font-size: 22px; }
+  article.bl-post .bl-prose h3 { font-size: 18px; }
+  article.bl-post .bl-chart, article.bl-post .bl-table { width: auto; margin: 32px 0; padding: 16px; }
+  article.bl-post .bl-table table { min-width: 560px; }
+  article.bl-post .st-media, article.bl-post .st-cards { margin-top: 32px; margin-bottom: 32px; }
+  article.bl-post .bl-refs li { padding-left: 3em; }
+  article.bl-post .bl-prose .qf-eyebrow { margin: 72px 0 -32px; }
+}
+
+/* The app's product page (html[data-reader], ui-redesign UR11): contents, reading progress, the panel title,
+   "這篇怎麼查的". qilinfish.js initReader and the app add these; the site has none of them. */
+html[data-reader] .qf-progress { position: fixed; z-index: 20; top: 0; left: 0; width: 100%; height: 3px; pointer-events: none; }
+html[data-reader] .qf-progress i { display: block; width: 100%; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(var(--p, 0)); }
+html[data-reader] .qf-toc { display: none; }
+html[data-reader] .qf-toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+html[data-reader] .qf-toc a { display: block; padding: 6px 10px; border-left: 2px solid var(--line); color: #b6b6bf; font-size: 14px; line-height: 1.5; text-decoration: none; }
+html[data-reader] .qf-toc a:hover { color: var(--fg-0); border-left-color: #9d9da8; }
+html[data-reader] .qf-toc a[aria-current="true"] { color: var(--fg-0); border-left-color: var(--accent); }
+html[data-reader] .qf-toc a:focus-visible,
+html[data-reader] .qf-toc summary:focus-visible { outline: 2px solid oklch(0.74 0.10 252); outline-offset: 2px; }
+html[data-reader] .qf-toc__h { margin: 0 0 8px; padding-left: 12px; font-size: 12px; letter-spacing: 0.12em; color: #b6b6bf; }
+@media (min-width: 1124px) {
+  html[data-reader] .qf-toc--side {
+    display: block; position: fixed; z-index: 4; top: 96px; left: 24px; width: 200px;
+    max-height: calc(100vh - 192px); overflow-y: auto; visibility: hidden; opacity: 0;
+  }
+  html[data-reader] .qf-toc--side.is-on { visibility: visible; opacity: 1; }
+}
+@media (min-width: 1124px) and (prefers-reduced-motion: no-preference) {
+  html[data-reader] .qf-toc--side { transition: opacity 200ms ease, visibility 200ms; }
+}
+@media (max-width: 1123.98px) {
+  html[data-reader] .qf-toc--inline { display: block; margin: 0 0 32px; border: 1px solid var(--line); background: var(--bg-1); }
+  html[data-reader] .qf-toc--inline summary { cursor: pointer; min-height: 44px; padding: 12px 16px; box-sizing: border-box; font-size: 16px; color: var(--fg-0); }
+  html[data-reader] article.bl-post .bl-prose .qf-toc--inline ol { margin: 0; padding: 0 16px 16px; gap: 2px; }
+}
+html[data-reader] article.bl-post .ev-head { margin: 0; padding: 8px 24px; background: var(--bg-1); font: 600 12px/1.6 var(--font-sans); color: var(--rd-accent-text); }
+
+html[data-reader] article.bl-post .bl-method { margin: 64px 0 0; padding: 24px; border: 1px solid var(--line); background: var(--bg-1); }
+html[data-reader] article.bl-post .bl-method__h { margin: 0 0 16px; font-size: 18px; line-height: 1.4; font-weight: 700; color: var(--fg-0); }
+html[data-reader] article.bl-post .bl-method dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; }
+html[data-reader] article.bl-post .bl-method dt { font-size: 12px; letter-spacing: 0.04em; color: var(--fg-1); }
+html[data-reader] article.bl-post .bl-method dd { margin: 2px 0 0; font: 600 22px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--fg-0); }
+html[data-reader] article.bl-post .bl-method dd small { font-size: 14px; font-weight: 400; }
+html[data-reader] article.bl-post .bl-method p { margin: 0; font-size: 16px; line-height: 1.7; color: var(--fg-1); }
+@media (max-width: 640px) {
+  html[data-reader] article.bl-post .bl-method { padding: 16px; }
+  html[data-reader] article.bl-post .bl-method dl { gap: 8px; }
+  html[data-reader] article.bl-post .bl-method dd { font-size: 18px; }
+}

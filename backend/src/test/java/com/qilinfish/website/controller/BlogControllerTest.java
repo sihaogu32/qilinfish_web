@@ -121,7 +121,7 @@ class BlogControllerTest {
         // article-evidence B9–B13: the evidence is on the page in <template> (shown by qilinfish.js); [n] still goes to #r1
         String zh = ok("/blog/test-zh-solo");
         assertThat(zh).contains("<article class=\"bl-post\" data-ev-marks=\"這段話的出處\">",
-            "<sup class=\"cite\" data-e=\"E1\"><a href=\"#r1\">[1]</a></sup>", "/js/qilinfish.js?v=20261106-canvas");
+            "<sup class=\"cite\" data-e=\"E1\"><a href=\"#r1\">[1]</a></sup>", "/js/qilinfish.js?v=20261214-reading");
         assertThat(zh).containsSubsequence("<template data-ev-src=\"E1\">", "<b>測試出版者</b>", "<span>測試報告 2026</span>",
             "<time>2026-11-02</time>", ">原文引句<", "<p class=\"ev-line\">&quot;This is a test quote.&quot;</p>",
             "<p class=\"ev-tr\">這是測試用的引句。</p>", ">限定條件<", "測試用的限定條件：只代表測試資料。", ">原始網址<",
@@ -241,7 +241,7 @@ class BlogControllerTest {
         assertThat(ok("/blog/test-zh-solo/map")).contains("data-cv-switch=\"map\" aria-label=\"閱讀方式\"")
             .containsSubsequence("<a class=\"cv-switch__go cv-linear\" data-cv-to=\"linear\" href=\"/blog/test-zh-solo\">逐段閱讀</a>",
                 "<span class=\"cv-switch__on cv-here\" aria-current=\"page\">全貌閱讀</span>", "<h1>")
-            .contains("src=\"/js/qilinfish.js?v=20261106-canvas\"");
+            .contains("src=\"/js/qilinfish.js?v=20261214-reading\"");
         assertThat(ok("/en/blog/test-en-image/map"))
             .containsSubsequence("data-cv-to=\"linear\" href=\"/en/blog/test-en-image\">Read in order</a>", "aria-current=\"page\">See the whole</span>");
     }

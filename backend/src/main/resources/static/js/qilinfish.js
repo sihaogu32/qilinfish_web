@@ -57,6 +57,14 @@
   /** Reveal-on-scroll for elements tagged with [data-reveal]. */
   function initReveal() {
     var nodes = document.querySelectorAll('[data-reveal]');
+    // article page (ui-redesign D6): with reduced motion every block shows at once, and bar charts are drawn full
+    var article = document.querySelector('.qf-page > article.bl-post');
+    if (article && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var page = article.parentElement;
+      page.querySelectorAll('[data-reveal]').forEach(function (n) { n.classList.add('is-revealed'); });
+      page.querySelectorAll('[data-sv-grow]').forEach(function (n) { n.classList.add('is-grown'); });
+      nodes = Array.prototype.filter.call(nodes, function (n) { return !page.contains(n); });
+    }
     if (!('IntersectionObserver' in window)) {
       nodes.forEach(function (n) { n.classList.add('is-revealed'); });
       return;
@@ -765,7 +773,7 @@
         open = null;
       }
 
-      function toggle(__mark) {
+      function toggle(__mark, __link) {
         var same = open && open.mark === __mark;
         // keep the clicked mark where it is on screen when a panel above it closes
         var top = __mark.getBoundingClientRect().top;
@@ -776,6 +784,14 @@
           panel.id = panelId;
           panel.setAttribute('role', 'region');
           panel.setAttribute('aria-label', box.getAttribute('data-ev-marks') || '');
+          // the app's product page (ui-redesign D5): the panel says which E numbers the [n] stand for, "[14]＝E28 E31"
+          if (box.hasAttribute('data-ev-head')) {
+            var head = document.createElement('p');
+            head.className = 'ev-head';
+            head.textContent = Array.prototype.map.call(__mark.querySelectorAll('a'), function (a) { return a.textContent.trim(); }).join(' ')
+              + '＝' + __mark.getAttribute('data-e').trim().split(/\s+/).join(' ');
+            panel.appendChild(head);
+          }
           var cited = citedSentences(__mark);
           __mark.getAttribute('data-e').trim().split(/\s+/).forEach(function (id) {
             if (!store[id]) return;
@@ -789,7 +805,7 @@
           });
           place(__mark, panel);
           setLinks(__mark, true);
-          open = { mark: __mark, panel: panel };
+          open = { mark: __mark, panel: panel, link: __link || __mark.querySelector('a') };
         }
         var moved = __mark.getBoundingClientRect().top - top;
         if (Math.abs(moved) > 1) window.scrollBy(0, moved);
@@ -798,11 +814,19 @@
       box.querySelectorAll('sup.cite[data-e]').forEach(function (mark) {
         mark.querySelectorAll('a').forEach(function (a) {
           a.setAttribute('aria-expanded', 'false');
-          a.addEventListener('click', function (__e) { __e.preventDefault(); toggle(mark); });
+          a.addEventListener('click', function (__e) { __e.preventDefault(); toggle(mark, a); });
           a.addEventListener('keydown', function (__e) {
-            if (__e.key === ' ') { __e.preventDefault(); toggle(mark); }   // Enter already clicks a link
+            if (__e.key === ' ') { __e.preventDefault(); toggle(mark, a); }   // Enter already clicks a link
           });
         });
+      });
+
+      // ui-redesign D2: same as the app's ev.js, Esc closes the open panel and focus goes back to the [n] that opened it
+      document.addEventListener('keydown', function (__e) {
+        if (__e.key !== 'Escape' || !open) return;
+        var link = open.link;
+        close();
+        if (link) link.focus();
       });
     });
   }
@@ -868,7 +892,84 @@
     ['pointerdown', 'focus', 'click', 'mouseenter'].forEach(function (ev) { go.addEventListener(ev, aim); });
   }
 
+  /**
+   * ui-redesign D9, D17, B10: on a page whose <html> has data-reader (the article app adds it; the site does not),
+   * the H2s of the article become a contents list and a reading-progress bar shows at the top.
+   * 1124px and wider: the list is fixed at the left edge once the header has scrolled away (CSS makes wide blocks
+   * narrower so they never run under it). Narrower: the list is a closed "本文章節" box at the start of the article.
+   */
+  function initReader() {
+    if (!document.documentElement.hasAttribute('data-reader')) return;
+    var prose = document.querySelector('.qf-page > article.bl-post .bl-prose');
+    if (!prose) return;
+    var hs = Array.prototype.slice.call(prose.querySelectorAll(':scope > h2'));
+    if (!hs.length) return;
+    var en = (document.documentElement.lang || '').slice(0, 2) === 'en';
+    var label = en ? 'Contents' : '本文章節';
+    hs.forEach(function (h, i) { if (!h.id) h.id = 'sec-' + (i + 1); });
+
+    function list() {
+      var ol = document.createElement('ol');
+      hs.forEach(function (h) {
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.href = '#' + h.id;
+        a.textContent = h.textContent.trim();
+        li.appendChild(a);
+        ol.appendChild(li);
+      });
+      return ol;
+    }
+    var side = document.createElement('nav');
+    side.className = 'qf-toc qf-toc--side';
+    side.setAttribute('aria-label', label);
+    var title = document.createElement('p');
+    title.className = 'qf-toc__h';
+    title.textContent = label;
+    side.appendChild(title);
+    side.appendChild(list());
+    document.body.appendChild(side);
+
+    var inline = document.createElement('details');
+    inline.className = 'qf-toc qf-toc--inline';
+    var summary = document.createElement('summary');
+    summary.textContent = label + (en ? ' (' + hs.length + ')' : '（' + hs.length + '）');
+    inline.appendChild(summary);
+    inline.appendChild(list());
+    var tldr = prose.querySelector(':scope > .bl-tldr');
+    if (tldr) tldr.after(inline); else prose.prepend(inline);
+
+    var bar = document.createElement('div');
+    bar.className = 'qf-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    bar.appendChild(document.createElement('i'));
+    document.body.appendChild(bar);
+
+    var hero = document.querySelector('.qf-page > .ab-hero');
+    var refs = prose.querySelector(':scope > h2#refs');
+    var links = Array.prototype.slice.call(document.querySelectorAll('.qf-toc a'));
+    function onScroll() {
+      var y = window.scrollY, vh = window.innerHeight;
+      // progress: from the top of the column to the references (the whole column when there are none)
+      var start = prose.getBoundingClientRect().top + y;
+      var end = (refs ? refs.getBoundingClientRect().top + y : start + prose.offsetHeight) - vh * 0.6;
+      var p = Math.max(0, Math.min(1, (y - start + vh * 0.4) / Math.max(1, end - start + vh * 0.4)));
+      bar.style.setProperty('--p', p.toFixed(4));
+      side.classList.toggle('is-on', !hero || hero.getBoundingClientRect().bottom < 80);
+      var cur = null;
+      hs.forEach(function (h) { if (h.getBoundingClientRect().top < vh * 0.3) cur = h; });
+      links.forEach(function (a) {
+        if (cur && a.getAttribute('href') === '#' + cur.id) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    onScroll();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    initReader();
     initReveal();
     initTypewriter();
     initContactForm();
