@@ -171,7 +171,7 @@ docker cp qilinfish-web:/data/survey.db ./survey.db
 - 補上案例資料後解開 `cases.html` 的列表（VB 的 `empty=false`）
 - DB 啟用：解開 `application.yml` 的 datasource，移除 autoconfigure exclude
 - Cloudflare 部署：建議走 Cloudflare Tunnel 連到後端 Spring Boot
-- 文章 app 的對外產品名稱未定（2026-11-04 列入追蹤）。候選：Sourced／有據、Traceable／可溯、掛品牌名、不取名只用描述。決定後要查商標與網域，並更新產品頁、問卷標題、部落格文章最後那一行
+- 文章 app 的對外產品名稱（2026-11-04 列入追蹤）。決定後要查商標與網域，並更新產品頁、問卷標題、部落格文章最後那一行。**2026-12-14 名稱已定**：對外名稱是 Trunifact（product-plans D6、D14，規格與票單在 `design/features/product-plans/`）；產品頁由 product-plans 更新；商標、網域、問卷標題、部落格文章最後那一行還沒核對。官網還有哪些地方寫「文章 app」，見 CompanyofOne `docs/tracking.md` TR169
 - 每篇部落格文章都能「點一句看出處」（2026-11-04 列入追蹤）：文章包加帶證據（原文引句、限定條件、網址），網站讀它顯示。要同時改 CompanyofOne 的匯出與網站的啟動檢查。`/products/content` 的示範目前是手寫在網站裡的兩筆證據，做完這項後改讀文章包。**文章 app 產品頁驗收時要提醒使用者做這項**。2026-11-05 已討論定案（點 [n] 展開證據），規格將放在 `design/features/article-evidence/`。**2026-11-05 結案**：article-evidence AE1–AE5 實作完成，規格與票單在 `design/features/article-evidence/`
 - article-evidence 刪掉的產品頁手寫示範，殘留物（2026-11-05 登記，B18）：
   已刪：`products_content.properties` 的 `pc.demo.1.*`、`pc.demo.2.*`、`pc.ev.label.*`、`pc.ev.e10.*`、`pc.ev.e12.*`（29 個鍵）；
