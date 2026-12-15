@@ -248,12 +248,19 @@ public class LicenseServer {
     static String t(String zh, String en) { return en() ? en : zh; }
     /** 站內路徑：英文頁前面加 /en。 */
     static String P(String p) { return en() ? "/en" + p : p; }
+    /**
+     * 切換語言的連結要連到的頁（行為 4）：GET 是去掉 /en 之後的路徑加原來的查詢字串；
+     * 用表單送出才到的頁（POST）沒有可以再打開的網址，連到填 email 的 /checkout。
+     */
+    static final ThreadLocal<String> HERE = ThreadLocal.withInitial(() -> "/");
 
     // ---------- HTTP ----------
     static void handle(HttpExchange ex) throws IOException {
         String path = ex.getRequestURI().getPath(), method = ex.getRequestMethod();
         EN.set(path.equals("/en") || path.startsWith("/en/"));
         if (en()) { path = path.substring(3); if (path.isEmpty()) path = "/"; }
+        String rq = ex.getRequestURI().getRawQuery();
+        HERE.set(method.equals("POST") ? "/checkout" : path + (rq == null ? "" : "?" + rq));
         Map<String, String> q = parse(ex.getRequestURI().getRawQuery());
         String body = method.equals("POST") ? new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8) : "";
         String ct = ex.getRequestHeaders().getFirst("Content-Type");
@@ -711,9 +718,15 @@ public class LicenseServer {
         return "<div class=foot id=legal><a id=terms href='" + site + "/terms'>" + t("服務條款", "Terms of Service") + "</a><a id=privacy href='" + site + "/privacy'>" + t("隱私權政策", "Privacy Policy") + "</a>"
             + "<a id=refund href='" + site + "/refund'>" + t("退款政策", "Refund Policy") + "</a></div>";
     }
+    /** 切換語言的連結（subscription-english 行為 4、D5、D9）：放在頁首區塊的外面。中文頁顯示 English，英文頁顯示 中文。 */
+    static String langSwitch() {
+        String to = en() ? HERE.get() : "/en" + HERE.get();
+        return "<div id=lang style='max-width:624px;margin:0 auto 12px;text-align:right;font-size:13px'><a id=lang-switch href='" + esc(to) + "' "
+            + (en() ? "lang=zh-Hant hreflang=zh-Hant>中文" : "lang=en hreflang=en>English") + "</a></div>";
+    }
     static String shell(String title, String body) {
         return "<!doctype html><html lang=" + t("zh-Hant", "en") + "><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>" + title + "</title>" + CSS
-            + "<body><div class=top id=top>" + topLine() + "</div><div class=card>" + body + "</div>" + footer() + "</body></html>";
+            + "<body><div class=top id=top>" + topLine() + "</div>" + langSwitch() + "<div class=card>" + body + "</div>" + footer() + "</body></html>";
     }
     static String pageSubscribe() {
         if (en()) return shell("Subscribe to Trunifact", "<h1>Choose a plan</h1><div style='border:2px solid #1f4e8c;border-radius:10px;padding:16px 20px'>"

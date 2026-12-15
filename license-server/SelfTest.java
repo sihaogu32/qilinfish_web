@@ -120,6 +120,12 @@ public class SelfTest {
     static String enSite = "https://qilinfish.com";
     static HttpResponse<String> enGet(String p) throws Exception { HttpResponse<String> r = get(p); linkCheck("GET " + p, r); return r; }
     static HttpResponse<String> enForm(String p, String f) throws Exception { HttpResponse<String> r = form(p, f); linkCheck("POST " + p, r); return r; }
+    /** 頁面上切換語言的連結：{href, 連結文字}；沒有回 null。 */
+    static String[] switchOf(String page) {
+        Matcher m = Pattern.compile("<a id=lang-switch href='([^']*)' [^>]*>([^<]*)</a>").matcher(page);
+        return m.find() ? new String[]{m.group(1), m.group(2)} : null;
+    }
+    static boolean switchIs(String page, String href, String text) { String[] s = switchOf(page); return s != null && s[0].equals(href) && s[1].equals(text); }
     static String hideToken(String s) { return s.replaceAll("t=[A-Za-z0-9_-]{32}", "t=<token>"); }
     /**
      * 連結檢查（行為 10）：英文頁的轉址 Location、站內的 href、表單 action、JS 的 location.href 要以 /en/ 開頭。
@@ -134,6 +140,7 @@ public class SelfTest {
             String b = r.body();
             Matcher s = SWITCH.matcher(b);
             if (s.find()) { enSwitches.add(hideToken(req + " -> " + s.group(1))); b = b.substring(0, s.start()) + b.substring(s.end()).replaceFirst("[^<]*</a>", "</a>"); }
+            else enLeaks.add(hideToken(req) + " 沒有切換語言的連結（行為 4）");
             Matcher m = Pattern.compile("(href|action)=(?:'([^']*)'|\"([^\"]*)\"|([^\\s'\">]+))").matcher(b);
             while (m.find()) vals.add(new String[]{m.group(1), m.group(2) != null ? m.group(2) : m.group(3) != null ? m.group(3) : m.group(4)});
             m = Pattern.compile("location\\.href='([^']*)'").matcher(b);
@@ -444,6 +451,18 @@ public class SelfTest {
         HttpResponse<String> st = enForm("/en/start", "email=a%40example.com");
         check(T + "假付款模式 POST /en/start → 303 /en/checkout", st.statusCode() == 303 && st.headers().firstValue("Location").orElse("").equals("/en/checkout"), st.statusCode() + "");
         expectErr(T + "啟用用的 JSON API 只在原來的路徑：POST /en/api/key → 404 not-found", post("/en/api/key", "{\"install\":\"" + install() + "\"}"), 404, "not-found");
+
+        // ---- SE3：切換語言的連結（行為 4、D9） ----
+        String S = "[SE3] ";
+        String zhSub = get("/subscribe").body();
+        check(S + "中文頁的切換連結顯示 English，連到同一頁的英文版；放在頁首區塊外面", switchIs(zhSub, "/en/subscribe", "English") && zhSub.contains("<div class=top id=top>Trunifact 訂閱（測試用的本機伺服器，不會真的收費）</div><div id=lang "), String.valueOf(Arrays.toString(switchOf(zhSub))));
+        check(S + "英文頁的切換連結顯示 中文，連到同一頁的中文版", switchIs(sp, "/subscribe", "中文"), Arrays.toString(switchOf(sp)));
+        check(S + "保留查詢字串：/checkout?plan=early-access ↔ /en/checkout?plan=early-access", switchIs(get("/checkout?plan=early-access").body(), "/en/checkout?plan=early-access", "English") && switchIs(co, "/checkout?plan=early-access", "中文"), "");
+        check(S + "保留多個參數的查詢字串（& 寫成 &amp;）", switchIs(enGet("/en/nope?a=1&b=2").body(), "/nope?a=1&amp;b=2", "中文") && switchIs(get("/nope?a=1&b=2").body(), "/en/nope?a=1&amp;b=2", "English"), "");
+        check(S + "完成頁的切換連結保留 token", switchIs(th, loc.replace("/en/thanks", "/thanks"), "中文") && switchIs(get(loc.replace("/en/thanks", "/thanks")).body(), loc, "English"), "");
+        check(S + "表單送出才到的頁（POST /pay 填錯）連到另一個語言的填 email 頁", switchIs(enForm("/en/pay", "plan=early-access&email=abc").body(), "/checkout", "中文") && switchIs(form("/pay", "plan=early-access&email=abc").body(), "/en/checkout", "English"), "");
+        check(S + "說明頁、404 頁也有切換連結", switchIs(hb, "/download/help", "中文") && switchIs(get("/download/help").body(), "/en/download/help", "English") && switchIs(get("/nope").body(), "/en/nope", "English"), "");
+
         Set<String> walked = crawl("/en/", "/en/download/help");
         System.out.println("      從 /en/ 和 /en/download/help 跟著連結走過：" + walked);
         linkReport(T);
@@ -977,6 +996,11 @@ public class SelfTest {
             HttpResponse<String> bill = enGet("/en/billing");
             check(T + "Paddle 模式 GET /en/billing → 302 到 customer portal", bill.statusCode() == 302 && bill.headers().firstValue("Location").orElse("").equals(PORTAL), bill.statusCode() + "");
             expect(T + "Paddle 模式 POST /en/pay → 404 英文", enForm("/en/pay", "email=a%40example.com"), 404, "Page not found");
+            // ---- SE3：Paddle 模式的切換連結 ----
+            check("[SE3] Paddle 模式：付款頁、擋住頁（表單送出才到）連到另一個語言的 /checkout", switchIs(co[1], "/checkout", "中文") && switchIs(coZh[1], "/en/checkout", "English") && switchIs(dup[1], "/checkout", "中文"), "");
+            check("[SE3] Paddle 模式：/en/pay?_ptxn=… 連到 /pay?_ptxn=…（保留查詢字串），/en/checkout 連到 /checkout", switchIs(a.body(), "/pay?_ptxn=txn_01h2b0qpjc0xt8k5aw6nsdec4p", "中文") && switchIs(ce, "/checkout", "中文")
+                && switchIs(get("/pay?_ptxn=txn_01h2b0qpjc0xt8k5aw6nsdec4p").body(), "/en/pay?_ptxn=txn_01h2b0qpjc0xt8k5aw6nsdec4p", "English"), "");
+            check("[SE3] Paddle 模式：完成頁（確認中、已取消）的切換連結保留 token", switchIs(cs.body(), "/thanks?t=" + co[2], "中文") && switchIs(get("/thanks?t=" + co[2]).body(), "/en/thanks?t=" + co[2], "English"), "");
             enGet("/en/subscribe");
             crawl("/en/", "/en/download/help");
             linkReport(T);
