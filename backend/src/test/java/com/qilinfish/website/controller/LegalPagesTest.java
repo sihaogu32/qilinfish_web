@@ -157,6 +157,33 @@ class LegalPagesTest {
     }
 
     @Test
+    void theRefundPolicySaysAiCostsAreNotRefunded() {
+        Map<String, String[]> pages = Map.of(
+            "/refund", new String[] { "/terms#terms-ai-keys",
+                "退款退的是你付給 Trunifact 的訂閱費用。你付給 AI 服務的費用不在退款範圍內，我們不能退還，請依那個服務自己的規則處理（見",
+                "服務條款第 6 段</a>）。" },
+            "/en/refund", new String[] { "/en/terms#terms-ai-keys",
+                "A refund gives back the subscription fee you paid for Trunifact. What you paid to an AI service is not part of the refund. "
+                    + "We cannot refund it; for those charges, follow that service's own rules (see ",
+                "section 6 of the Terms of Service</a>)." });
+        pages.forEach((path, expected) -> {
+            String body = ok(path);
+            int start = body.indexOf("<h2 id=\"refund-paddle\"");
+            int end = body.indexOf("<h2 id=\"refund-cancels\"");
+            assertThat(start).as(path + " has section 4").isGreaterThan(-1);
+            assertThat(end).as(path + " has section 5 after section 4").isGreaterThan(start);
+            String section4 = body.substring(start, end);
+            assertThat(section4).as(path + " section 4").contains(expected[1], expected[2],
+                "<a href=\"" + expected[0] + "\">");
+            String added = section4.substring(section4.indexOf(expected[1]));
+            for (String bad : FORBIDDEN) {
+                assertThat(added.toLowerCase()).as(path + " new paragraph must not contain: " + bad)
+                    .doesNotContain(bad.toLowerCase());
+            }
+        });
+    }
+
+    @Test
     void everyPageLinksToTheThreePagesInItsOwnLanguage() {
         String[] pages = { "/about", "/products", "/products/content", "/blog", "/cases", "/contact", "/resources",
             "/survey/verify", "/survey/content", "/terms", "/privacy", "/refund" };
