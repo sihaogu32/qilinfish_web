@@ -980,12 +980,12 @@ public class LicenseServer {
 
         // ----- 訂閱頁 → 檢查 email → 結帳 -----
         static void start(HttpExchange ex, String email) throws Exception {
-            if (email == null || !EMAIL.matcher(email.trim()).matches()) { html(ex, 400, pageEmail("請填一個有效的 email。", email)); return; }
+            if (email == null || !EMAIL.matcher(email.trim()).matches()) { html(ex, 400, pageEmail(t("請填一個有效的 email。", "Enter a valid email address."), email)); return; }
             email = email.trim().toLowerCase(Locale.ROOT); // Paddle 存 email 時轉小寫、去空白；我方也一樣，查詢和比對才一致
             long t0 = System.nanoTime();
             String[] hit;
             try { hit = existing(email); }
-            catch (Exception e) { log("PRECHECK error " + e); html(ex, 503, pageEmail("現在無法向付款服務確認這個 email，請稍後再試。", email)); return; }
+            catch (Exception e) { log("PRECHECK error " + e); html(ex, 503, pageEmail(t("現在無法向付款服務確認這個 email，請稍後再試。", "We cannot check this email with the payment service right now. Try again later."), email)); return; }
             long ms = (System.nanoTime() - t0) / 1_000_000;
             log("PRECHECK email=" + email + " -> " + (hit == null ? "none" : hit[0] + " (" + hit[1] + ")") + " " + ms + "ms");
             if (hit != null) { html(ex, 409, pageBlocked(email, hit[0])); return; }
@@ -1020,16 +1020,23 @@ public class LicenseServer {
 
         static void thanks(HttpExchange ex, String t) throws IOException {
             Order o = orderByToken(t);
-            if (o == null) { html(ex, 404, shell("找不到這筆訂閱", "<h1 class=bad>找不到這筆訂閱</h1><p>網址不完整或不正確。授權碼也會寄到你的 email。</p>")); return; }
+            if (o == null) { html(ex, 404, shell(t("找不到這筆訂閱", "Subscription not found"), t("<h1 class=bad>找不到這筆訂閱</h1><p>網址不完整或不正確。授權碼也會寄到你的 email。</p>",
+                "<h1 class=bad>Subscription not found</h1><p>The link is incomplete or incorrect. Your license code will also be sent to your email.</p>"))); return; }
             Sub s;
             synchronized (LicenseServer.class) { s = o.sub == null ? null : subs.get(o.sub); }
             if (s != null && s.status.equals("active")) { html(ex, 200, pageThanks(s)); return; }
             if (s != null) {
+                if (en()) {
+                    String st = s.status.equals("canceled") ? "is cancelled" : s.status.equals("past_due") ? "has a failed payment" : "is not active (" + esc(s.status) + ")";
+                    html(ex, 200, shell("Subscription status", "<h1 class=bad id=sub-status>This subscription " + st + "</h1><p>The license code is not shown. Subscription ID " + s.id + "</p>")); return;
+                }
                 String st = s.status.equals("canceled") ? "已取消" : s.status.equals("past_due") ? "扣款失敗" : "不是有效狀態（" + esc(s.status) + "）";
                 html(ex, 200, shell("訂閱狀態", "<h1 class=bad id=sub-status>這份訂閱" + st + "</h1><p>授權碼不會顯示。訂閱編號 " + s.id + "</p>")); return;
             }
-            html(ex, 200, shellRefresh("正在確認付款", 2, "<h1 id=confirming>正在確認付款</h1><p>Paddle 通知我們付款完成之後，這一頁會顯示授權碼和下載。通常幾秒鐘。</p>"
-                + "<p class=meta>這一頁每 2 秒自動重新整理。也可以關掉這一頁，授權碼會寄到 " + esc(o.email) + "。</p>"));
+            html(ex, 200, shellRefresh(t("正在確認付款", "Confirming payment"), 2, t("<h1 id=confirming>正在確認付款</h1><p>Paddle 通知我們付款完成之後，這一頁會顯示授權碼和下載。通常幾秒鐘。</p>"
+                + "<p class=meta>這一頁每 2 秒自動重新整理。也可以關掉這一頁，授權碼會寄到 " + esc(o.email) + "。</p>",
+                "<h1 id=confirming>Confirming payment</h1><p>When Paddle tells us that the payment is complete, this page shows your license code and the download. This usually takes a few seconds.</p>"
+                + "<p class=meta>This page reloads every 2 seconds. You can also close it; we send the license code to " + esc(o.email) + ".</p>")));
         }
         static void thanksStatus(HttpExchange ex, String t) throws IOException {
             Order o = orderByToken(t);
@@ -1090,12 +1097,25 @@ public class LicenseServer {
 
         // ----- 頁面 -----
         static String pageEmail(String err, String email) {
+            if (en()) return shell("Subscribe to Early Access", "<h1>Subscribe to Early Access</h1><p>Plan: Early Access · US$5 per month" + (live ? "" : "<span id=sandbox-note> (Paddle sandbox; test cards are not charged)</span>") + "</p>"
+                + (err == null ? "" : "<p class=bad id=error>" + esc(err) + "</p>")
+                + "<form method=post action=/en/start><p><label>Email (we send your license code here; you also use it to pay)<br><input type=email name=email id=email required value='" + esc(email == null ? "" : email) + "'></label></p>"
+                + "<button class=btn id=next>Next: payment</button></form>");
             return shell("訂閱 Early Access", "<h1>訂閱 Early Access</h1><p>方案：Early Access　US$5／月" + (live ? "" : "<span id=sandbox-note>（Paddle sandbox，測試卡不會真的收費）</span>") + "</p>"
                 + (err == null ? "" : "<p class=bad id=error>" + esc(err) + "</p>")
                 + "<form method=post action=/start><p><label>Email（收授權碼，也是付款用的 email）<br><input type=email name=email id=email required value='" + esc(email == null ? "" : email) + "'></label></p>"
                 + "<button class=btn id=next>下一步：付款</button></form>");
         }
         static String pageBlocked(String email, String status) {
+            if (en()) {
+                String body = status.equals("past_due")
+                    ? "<h1 class=bad id=blocked>The last payment for this email's subscription failed</h1><p>" + esc(email) + " already has an Early Access subscription, and the most recent charge failed. You do not need to subscribe again. Update your payment method instead.</p>"
+                      + "<p><a class=btn id=portal href='/en/billing'>Update your payment method on Paddle's customer page</a></p><p class=meta>You sign in to the customer page with your email. Paddle sends a sign-in link to this email.</p>"
+                    : "<h1 class=bad id=blocked>This email already has an active subscription</h1><p>" + esc(email) + " already has an Early Access subscription. One email can have only one active subscription.</p>"
+                      + "<p>Your license code is in the email we sent when you subscribed. You can also enter this email in Trunifact and activate with a 6-digit verification code.</p>"
+                      + "<p id=undo-cancel>Did you cancel earlier and now want to keep using Trunifact? Go to <a href='/en/billing'>Paddle's customer page</a> and click \"Don't cancel\". You do not need to subscribe again.</p>";
+                return shell("Already subscribed", body + "<p><a href='/en/checkout'>Use a different email</a></p>");
+            }
             String body = status.equals("past_due")
                 ? "<h1 class=bad id=blocked>這個 email 的訂閱付款沒有成功</h1><p>" + esc(email) + " 已經有一份 Early Access 訂閱，最近一次扣款失敗。不用再訂一次，請更新付款方式。</p>"
                   + "<p><a class=btn id=portal href='/billing'>到 Paddle 的客戶頁面更新付款方式</a></p><p class=meta>客戶頁面用 email 登入，Paddle 會寄登入連結到這個 email。</p>"
@@ -1109,12 +1129,13 @@ public class LicenseServer {
             // 正式環境不呼叫 Paddle.Environment.set（官方文件：沒有呼叫就是 production）
             String js = "window.__events=[];" + (live ? "" : "Paddle.Environment.set('sandbox');")
                 + "Paddle.Initialize({token:" + jsq(clientToken) + ",eventCallback:function(e){window.__events.push({t:Date.now(),name:e.name,data:e.data});"
-                + "if(e.name==='checkout.completed'){document.getElementById('st').textContent='付款已送出，正在轉到完成頁…';location.href='/thanks?t='+" + jsq(o.token) + ";}"
-                + "else if(e.name==='checkout.closed'){document.getElementById('st').textContent='結帳視窗已關閉。';document.getElementById('reopen').style.display='inline-block';}}});"
+                + "if(e.name==='checkout.completed'){document.getElementById('st').textContent='" + t("付款已送出，正在轉到完成頁…", "Payment sent. Opening the confirmation page…") + "';location.href='" + P("/thanks") + "?t='+" + jsq(o.token) + ";}"
+                + "else if(e.name==='checkout.closed'){document.getElementById('st').textContent='" + t("結帳視窗已關閉。", "The checkout window is closed.") + "';document.getElementById('reopen').style.display='inline-block';}}});"
                 + "function openCo(){document.getElementById('reopen').style.display='none';Paddle.Checkout.open({items:[{priceId:" + jsq(priceId) + ",quantity:1}],"
-                + "customer:{email:" + jsq(o.email) + "},customData:{order:" + jsq(o.id) + "},settings:{displayMode:'overlay',allowLogout:false}});}openCo();";
-            return shell("付款", "<h1>付款</h1><p>方案：Early Access　US$5／月</p><p>Email：<b id=pay-email>" + esc(o.email) + "</b></p>"
-                + "<p id=st>正在開啟 Paddle 結帳…</p><button class=btn id=reopen style='display:none' onclick='openCo()'>重新開啟結帳</button>"
+                + "customer:{email:" + jsq(o.email) + "},customData:{order:" + jsq(o.id) + "},settings:{displayMode:'overlay',allowLogout:false," + locale() + "}});}openCo();";
+            return shell(t("付款", "Payment"), t("<h1>付款</h1><p>方案：Early Access　US$5／月</p><p>Email：<b id=pay-email>", "<h1>Payment</h1><p>Plan: Early Access · US$5 per month</p><p>Email: <b id=pay-email>") + esc(o.email) + "</b></p>"
+                + t("<p id=st>正在開啟 Paddle 結帳…</p><button class=btn id=reopen style='display:none' onclick='openCo()'>重新開啟結帳</button>",
+                    "<p id=st>Opening Paddle checkout…</p><button class=btn id=reopen style='display:none' onclick='openCo()'>Open checkout again</button>")
                 + "<script src='https://cdn.paddle.com/paddle/v2/paddle.js'></script><script>" + js + "</script>");
         }
         /**
@@ -1127,15 +1148,19 @@ public class LicenseServer {
         static String pageDefaultPay(String ptxn) {
             boolean has = ptxn != null && ptxn.matches("txn_[a-z0-9]{1,64}");
             String js = "window.__events=[];" + (live ? "" : "Paddle.Environment.set('sandbox');")
-                + "Paddle.Initialize({token:" + jsq(clientToken) + ",checkout:{settings:{displayMode:'overlay',allowLogout:false}},eventCallback:function(e){window.__events.push({t:Date.now(),name:e.name});"
+                + "Paddle.Initialize({token:" + jsq(clientToken) + ",checkout:{settings:{displayMode:'overlay',allowLogout:false," + locale() + "}},eventCallback:function(e){window.__events.push({t:Date.now(),name:e.name});"
                 + "var st=document.getElementById('st');if(!st)return;"
-                + "if(e.name==='checkout.completed'){st.textContent='已完成。Paddle 會寄確認信到你的 email。';}"
-                + "else if(e.name==='checkout.closed'){st.textContent='付款視窗已關閉。要重新開啟，請再按一次信裡的連結。';}}});";
+                + "if(e.name==='checkout.completed'){st.textContent='" + t("已完成。Paddle 會寄確認信到你的 email。", "Done. Paddle sends a confirmation to your email.") + "';}"
+                + "else if(e.name==='checkout.closed'){st.textContent='" + t("付款視窗已關閉。要重新開啟，請再按一次信裡的連結。", "The payment window is closed. To open it again, click the link in the email again.") + "';}}});";
             String body = has
-                ? "<h1>付款</h1><p id=st>正在開啟 Paddle 的付款視窗…</p><p class=meta>付款和更新付款方式都在 Paddle 的視窗裡完成。</p>"
-                : "<h1>付款</h1><p id=no-txn>這一頁用來開啟 Paddle 的付款視窗，但網址裡沒有要付款的項目。要訂閱 Trunifact，請到<a href='/subscribe'>訂閱頁</a>。</p>";
-            return shell("付款", body + "<script src='https://cdn.paddle.com/paddle/v2/paddle.js'></script><script>" + js + "</script>");
+                ? t("<h1>付款</h1><p id=st>正在開啟 Paddle 的付款視窗…</p><p class=meta>付款和更新付款方式都在 Paddle 的視窗裡完成。</p>",
+                    "<h1>Payment</h1><p id=st>Opening the Paddle payment window…</p><p class=meta>You pay and update your payment method in the Paddle window.</p>")
+                : t("<h1>付款</h1><p id=no-txn>這一頁用來開啟 Paddle 的付款視窗，但網址裡沒有要付款的項目。要訂閱 Trunifact，請到<a href='/subscribe'>訂閱頁</a>。</p>",
+                    "<h1>Payment</h1><p id=no-txn>This page opens the Paddle payment window, but the link has no item to pay for. To subscribe to Trunifact, go to the <a href='/en/subscribe'>subscription page</a>.</p>");
+            return shell(t("付款", "Payment"), body + "<script src='https://cdn.paddle.com/paddle/v2/paddle.js'></script><script>" + js + "</script>");
         }
+        /** 結帳視窗的語言（subscription-english D7）：英文頁 en，中文頁 zh-TW（Paddle 的語言清單沒有 zh-Hant）。 */
+        static String locale() { return "locale:'" + t("zh-TW", "en") + "'"; }
         static String jsq(String s) {
             StringBuilder b = new StringBuilder("\"");
             for (char c : s.toCharArray()) { if (c < 0x20 || c == '"' || c == '\\' || c == '<' || c == '>' || c == '&' || c == '\'') b.append(String.format("\\u%04x", (int) c)); else b.append(c); }

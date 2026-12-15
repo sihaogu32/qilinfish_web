@@ -925,6 +925,62 @@ public class SelfTest {
             Matcher t = Pattern.compile("location.href='/thanks\\?t='\\+\"([A-Za-z0-9_-]+)\"").matcher(r.body()), o = Pattern.compile("customData:\\{order:\"(ord_[a-z0-9]+)\"\\}").matcher(r.body());
             return new String[]{"" + r.statusCode(), r.body(), t.find() ? t.group(1) : null, o.find() ? o.group(1) : null};
         }
+        /** 英文的填 email 頁 → 付款頁。回 {HTTP 狀態, 頁面, 完成頁 token, 結帳編號}。經過連結檢查。 */
+        static String[] checkoutEn(String email) throws Exception {
+            HttpResponse<String> r = enForm("/en/start", "email=" + URLEncoder.encode(email, StandardCharsets.UTF_8));
+            Matcher t = Pattern.compile("location.href='/en/thanks\\?t='\\+\"([A-Za-z0-9_-]+)\"").matcher(r.body()), o = Pattern.compile("customData:\\{order:\"(ord_[a-z0-9]+)\"\\}").matcher(r.body());
+            return new String[]{"" + r.statusCode(), r.body(), t.find() ? t.group(1) : null, o.find() ? o.group(1) : null};
+        }
+        /** subscription-english SE2：Paddle 模式（sandbox、假的 API）的英文頁和 locale。每一個英文回應都經過連結檢查。 */
+        static void englishPaddle(String ts) throws Exception {
+            String T = "[SE2] ";
+            String ce = enGet("/en/checkout").body();
+            check(T + "/en/checkout：英文的 email 表單送到 /en/start，sandbox 的說明是英文", ce.startsWith("<!doctype html><html lang=en>") && ce.contains("<form method=post action=/en/start>")
+                && ce.contains("id=sandbox-note> (Paddle sandbox; test cards are not charged)<") && ce.contains("id=next>Next: payment<") && footerOkEn(ce, "https://qilinfish.com"), "");
+            expect(T + "POST /en/start email 格式不對 → 400 英文", enForm("/en/start", "email=abc"), 400, "id=error>Enter a valid email address.<");
+            apiFails = true;
+            HttpResponse<String> r = enForm("/en/start", "email=" + URLEncoder.encode("se2+fail" + ts + "@example.com", StandardCharsets.UTF_8));
+            apiFails = false;
+            check(T + "向 Paddle 查詢失敗 → 503 英文，不開結帳", r.statusCode() == 503 && r.body().contains("Try again later.") && !r.body().contains("Paddle.Checkout.open"), r.statusCode() + "");
+            String emailN = "se2+n" + ts + "@example.com";
+            String[] co = checkoutEn(emailN);
+            check(T + "英文付款頁：Checkout.open 的 settings 有 locale:'en'，付款後跳到 /en/thanks，狀態文字是英文", co[0].equals("200") && co[1].contains("settings:{displayMode:'overlay',allowLogout:false,locale:'en'}")
+                && co[2] != null && co[1].contains("textContent='Payment sent. Opening the confirmation page…'") && co[1].contains("id=st>Opening Paddle checkout…<") && co[1].contains("Paddle.Environment.set('sandbox');"), co[0]);
+            String[] coZh = checkout("se2+zh" + ts + "@example.com");
+            check(T + "中文付款頁：Checkout.open 的 settings 有 locale:'zh-TW'，付款後跳到 /thanks", coZh[0].equals("200") && coZh[1].contains("settings:{displayMode:'overlay',allowLogout:false,locale:'zh-TW'}") && coZh[2] != null, coZh[0]);
+            Files.writeString(data.resolve("page-pay-en.html"), co[1], StandardCharsets.UTF_8);
+            Files.writeString(data.resolve("page-pay-zh.html"), coZh[1], StandardCharsets.UTF_8);
+            HttpResponse<String> conf = enGet("/en/thanks?t=" + co[2]);
+            check(T + "/en/thanks（確認中）：英文，每 2 秒重新整理", conf.statusCode() == 200 && conf.body().contains("<h1 id=confirming>Confirming payment</h1>") && conf.body().contains("http-equiv=refresh content=2"), conf.statusCode() + "");
+            FSub sn = fsub(emailN, co[3]);
+            send("evt_selftest_en1", "subscription.created", sn);
+            String thEn = enGet("/en/thanks?t=" + co[2]).body();
+            check(T + "/en/thanks（付款完成）：英文，授權碼和下載", thEn.contains("<h1 class=ok>Payment complete</h1>") && codeOn(thEn) != null && thEn.contains("id=download"), "");
+            String[] dup = checkoutEn(emailN);
+            check(T + "已有有效訂閱的 email → 409 英文，連到 /en/billing 和 /en/checkout", dup[0].equals("409") && dup[1].contains("This email already has an active subscription") && dup[1].contains("<a href='/en/billing'>Paddle's customer page</a>")
+                && dup[1].contains("href='/en/checkout'") && !dup[1].contains("Paddle.Checkout.open"), dup[0]);
+            String emailP = "se2+p" + ts + "@example.com";
+            FSub sp = fsub(emailP, null); sp.status = "past_due";
+            String[] pd = checkoutEn(emailP);
+            check(T + "扣款失敗的 email → 409 英文，按鈕連到 /en/billing", pd[0].equals("409") && pd[1].contains("id=portal href='/en/billing'") && pd[1].contains("Update your payment method"), pd[0]);
+            fsubs.remove(sp.id);
+            update("evt_selftest_en2", sn, "canceled", null);
+            HttpResponse<String> cs = enGet("/en/thanks?t=" + co[2]);
+            check(T + "/en/thanks（訂閱已取消）：英文的狀態頁，不顯示授權碼", cs.body().contains("<h1 class=bad id=sub-status>This subscription is cancelled</h1>") && codeOn(cs.body()) == null, "");
+            expect(T + "/en/thanks 錯的 token → 404 英文", enGet("/en/thanks?t=" + b64u(new byte[24])), 404, "Subscription not found");
+            HttpResponse<String> a = enGet("/en/pay?_ptxn=txn_01h2b0qpjc0xt8k5aw6nsdec4p"), b = enGet("/en/pay");
+            check(T + "/en/pay?_ptxn=…：Paddle.Initialize 的 checkout.settings 有 locale:'en'，沒有 Checkout.open，文字是英文", a.statusCode() == 200
+                && a.body().contains("checkout:{settings:{displayMode:'overlay',allowLogout:false,locale:'en'}}") && !a.body().contains("Checkout.open") && a.body().contains("id=st>Opening the Paddle payment window…<"), a.statusCode() + "");
+            check(T + "/pay?_ptxn=…（中文）：Paddle.Initialize 的 checkout.settings 有 locale:'zh-TW'", get("/pay?_ptxn=txn_01h2b0qpjc0xt8k5aw6nsdec4p").body().contains("checkout:{settings:{displayMode:'overlay',allowLogout:false,locale:'zh-TW'}}"), "");
+            check(T + "/en/pay（沒有 _ptxn）：英文，連到 /en/subscribe", b.statusCode() == 200 && b.body().contains("id=no-txn>") && b.body().contains("href='/en/subscribe'"), b.statusCode() + "");
+            Files.writeString(data.resolve("page-default-pay-en.html"), a.body(), StandardCharsets.UTF_8);
+            HttpResponse<String> bill = enGet("/en/billing");
+            check(T + "Paddle 模式 GET /en/billing → 302 到 customer portal", bill.statusCode() == 302 && bill.headers().firstValue("Location").orElse("").equals(PORTAL), bill.statusCode() + "");
+            expect(T + "Paddle 模式 POST /en/pay → 404 英文", enForm("/en/pay", "email=a%40example.com"), 404, "Page not found");
+            enGet("/en/subscribe");
+            crawl("/en/", "/en/download/help");
+            linkReport(T);
+        }
         static String codeOn(String page) { Matcher m = Pattern.compile("id=license-code>([A-Z0-9-]+)<").matcher(page); return m.find() ? m.group(1) : null; }
         static String otpFor(String email) throws Exception { start(email); return otpFromMail(); }
 
@@ -1140,6 +1196,7 @@ public class SelfTest {
             check("[PC2] 重啟後，處理過的通知還是只算重複（去重紀錄存在資料夾）", r.statusCode() == 200 && counter("duplicate") == 1, "duplicate=" + counter("duplicate"));
             r = get("/billing");
             check("[PC2] 重啟後 /billing 還是 302 到 portal", r.statusCode() == 302 && r.headers().firstValue("Location").orElse("").equals(PORTAL), "");
+            englishPaddle(ts);
 
             // ---- paddle-live PL1：正式環境的 key（假的）加假的 API ----
             stopServer();
