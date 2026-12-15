@@ -107,6 +107,85 @@ public class SelfTest {
     }
     static String textOf(String html) { return html.replaceAll("<[^>]+>", ""); }
 
+    // ---- subscription-english：英文頁（行為 1、2、10） ----
+    /** 英文頁的頁尾連到官網的 /en/terms、/en/privacy、/en/refund。 */
+    static boolean footerOkEn(String page, String site) {
+        return page.contains("href='" + site + "/en/terms'>Terms of Service</a>") && page.contains("href='" + site + "/en/privacy'>Privacy Policy</a>") && page.contains("href='" + site + "/en/refund'>Refund Policy</a>");
+    }
+    static final Pattern SWITCH = Pattern.compile("<a id=lang-switch [^>]*?href='([^']*)'[^>]*>");
+    static final Pattern CJK = Pattern.compile("[\\p{IsHan}\\u3000-\\u303F\\uFF00-\\uFFEF]");
+    static final List<String> enLeaks = new ArrayList<>(), enHan = new ArrayList<>(), enSwitches = new ArrayList<>();
+    static final Map<String, Integer> enExceptions = new TreeMap<>();
+    static int enResponses = 0;
+    static String enSite = "https://qilinfish.com";
+    static HttpResponse<String> enGet(String p) throws Exception { HttpResponse<String> r = get(p); linkCheck("GET " + p, r); return r; }
+    static HttpResponse<String> enForm(String p, String f) throws Exception { HttpResponse<String> r = form(p, f); linkCheck("POST " + p, r); return r; }
+    static String hideToken(String s) { return s.replaceAll("t=[A-Za-z0-9_-]{32}", "t=<token>"); }
+    /**
+     * 連結檢查（行為 10）：英文頁的轉址 Location、站內的 href、表單 action、JS 的 location.href 要以 /en/ 開頭。
+     * 例外只有：安裝檔下載（/download、/download/Trunifact-*.exe）、圖片（/download/help/*.png）、/api/、切換語言的連結（id=lang-switch）。
+     * 連到官網的連結要是官網的 /en/ 版。英文頁的文字（切換語言的連結以外）不能有中文字。
+     */
+    static void linkCheck(String req, HttpResponse<String> r) {
+        enResponses++;
+        List<String[]> vals = new ArrayList<>();
+        r.headers().firstValue("Location").ifPresent(v -> vals.add(new String[]{"Location", v}));
+        if (r.headers().firstValue("Content-Type").orElse("").startsWith("text/html")) {
+            String b = r.body();
+            Matcher s = SWITCH.matcher(b);
+            if (s.find()) { enSwitches.add(hideToken(req + " -> " + s.group(1))); b = b.substring(0, s.start()) + b.substring(s.end()).replaceFirst("[^<]*</a>", "</a>"); }
+            Matcher m = Pattern.compile("(href|action)=(?:'([^']*)'|\"([^\"]*)\"|([^\\s'\">]+))").matcher(b);
+            while (m.find()) vals.add(new String[]{m.group(1), m.group(2) != null ? m.group(2) : m.group(3) != null ? m.group(3) : m.group(4)});
+            m = Pattern.compile("location\\.href='([^']*)'").matcher(b);
+            while (m.find()) vals.add(new String[]{"location.href", m.group(1)});
+            String visible = textOf(b.replaceAll("(?s)<style>.*?</style>", "")); // 含 <script> 裡的字（付款頁的狀態文字）
+            Matcher h = CJK.matcher(visible);
+            if (h.find()) enHan.add(hideToken(req) + " 「" + visible.substring(Math.max(0, h.start() - 10), Math.min(visible.length(), h.end() + 10)) + "」");
+        }
+        for (String[] kv : vals) {
+            String v = kv[1].replace("&amp;", "&"), verdict = judge(v);
+            if (verdict.startsWith("LEAK")) enLeaks.add(hideToken(req + "  " + kv[0] + "=" + v) + "  (" + verdict + ")");
+            else if (verdict.startsWith("exception")) enExceptions.merge(verdict + " " + v.replaceAll("Trunifact[^/]*\\.exe", "Trunifact-*.exe").replace(base, "<public-url>"), 1, Integer::sum);
+        }
+    }
+    static String judge(String v) {
+        String p = v;
+        if (p.startsWith(base + "/")) p = p.substring(base.length());
+        else if (p.startsWith(enSite + "/")) return p.startsWith(enSite + "/en/") ? "ok-site" : "LEAK-site";
+        else if (!p.startsWith("/") || p.startsWith("//")) return "external";
+        if (p.startsWith("/en/")) return "ok";
+        if (p.startsWith("/api/")) return "exception-api";
+        if (p.matches("/download/help/[A-Za-z0-9-]+\\.png")) return "exception-image";
+        if (p.equals("/download") || p.matches("/download/Trunifact[^/]*\\.exe")) return "exception-installer";
+        return "LEAK";
+    }
+    /** 從 start 開始，跟著英文頁的 GET 連結和轉址走（只走 /en/ 底下，不跟到圖片和安裝檔）。回傳走過的路徑。 */
+    static Set<String> crawl(String... start) throws Exception {
+        Deque<String> qd = new ArrayDeque<>(List.of(start)); Set<String> seen = new LinkedHashSet<>();
+        while (!qd.isEmpty() && seen.size() < 60) {
+            String p = qd.poll(); if (!seen.add(p)) continue;
+            HttpResponse<String> r = enGet(p);
+            List<String> next = new ArrayList<>();
+            r.headers().firstValue("Location").ifPresent(next::add);
+            if (r.headers().firstValue("Content-Type").orElse("").startsWith("text/html")) {
+                Matcher m = Pattern.compile("href='([^']*)'").matcher(SWITCH.matcher(r.body()).replaceAll(""));
+                while (m.find()) next.add(m.group(1).replace("&amp;", "&"));
+            }
+            for (String n : next) { if (n.startsWith(base)) n = n.substring(base.length()); if (n.startsWith("/en/") && !n.matches(".*\\.(png|exe)$")) qd.add(n); }
+        }
+        return seen;
+    }
+    /** 連結檢查的結果：一個 check，並印出例外和切換連結。 */
+    static void linkReport(String tag) {
+        System.out.println("      連結檢查：英文頁的回應 " + enResponses + " 個；例外（照規則放行）：");
+        enExceptions.forEach((k, v) -> System.out.println("        " + k + " ×" + v));
+        for (String s : new LinkedHashSet<>(enSwitches)) System.out.println("        切換連結 " + s);
+        check(tag + "連結檢查：英文頁的轉址、href、action、location.href 都在 /en/ 底下（例外：安裝檔、圖片、/api/、切換連結），官網連結是 /en/ 版",
+            enResponses > 0 && enLeaks.isEmpty(), enResponses + " 個回應" + (enLeaks.isEmpty() ? "" : "，漏到中文的 " + enLeaks.size() + " 個：" + String.join("；", new LinkedHashSet<>(enLeaks))));
+        check(tag + "英文頁的文字沒有中文字（切換語言的連結除外）", enHan.isEmpty(), String.join("；", new LinkedHashSet<>(enHan)));
+        enLeaks.clear(); enHan.clear(); enSwitches.clear(); enExceptions.clear(); enResponses = 0;
+    }
+
     static String otpFromMail() throws Exception { return get("/admin/outbox/latest?kind=otp").body().replaceAll("(?s).*驗證碼：(\\d{6}).*", "$1"); }
     static String sha(Path p) throws Exception { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(p))); }
     static long mails() throws Exception { try (var s = Files.list(data.resolve("outbox"))) { return s.count(); } }
@@ -303,6 +382,8 @@ public class SelfTest {
         HttpResponse<String> bill = get("/billing");
         check("假付款模式 GET /billing → 302 /subscribe", bill.statusCode() == 302 && bill.headers().firstValue("Location").orElse("").equals("/subscribe"), bill.statusCode() + " " + bill.headers().firstValue("Location").orElse(""));
 
+        englishFake(assetsDir, site);
+
         check("全部回應都沒有 Set-Cookie", cookies == 0, cookies + " 個");
         Files.writeString(memo, String.join("\n", i2, i3, sub, code, sha(pubFile), sha(privFile)));
         if (posixFs(privFile)) { // 模擬部署線看到的 644：重啟時伺服器要補設成 600
@@ -311,6 +392,61 @@ public class SelfTest {
         }
         System.out.println("RESULT pass=" + pass + " fail=" + fail + " sub=" + sub + " code=" + code);
         System.exit(fail == 0 ? 0 : 1);
+    }
+
+    /** subscription-english SE1：假付款模式的英文頁（/en/ 前綴）。每一個英文回應都經過連結檢查。這時 downloads/ 已經有安裝檔。 */
+    static void englishFake(Path assetsDir, String site) throws Exception {
+        String T = "[SE1] ";
+        for (String p : List.of("/en/", "/en")) {
+            HttpResponse<String> r = enGet(p);
+            check(T + "GET " + p + " → 303 /en/subscribe", r.statusCode() == 303 && r.headers().firstValue("Location").orElse("").equals("/en/subscribe"), r.statusCode() + " " + r.headers().firstValue("Location").orElse(""));
+        }
+        String sp = enGet("/en/subscribe").body();
+        check(T + "/en/subscribe：<html lang=en>，英文的方案和價格，按鈕連到 /en/checkout", sp.startsWith("<!doctype html><html lang=en>") && sp.contains("Trunifact Early Access · US$5 per month")
+            && sp.contains("id=plan-early-access href='/en/checkout?plan=early-access'>Choose Early Access</a>"), "");
+        check(T + "英文頁的頁尾連到官網的 /en/terms、/en/privacy、/en/refund", footerOkEn(sp, site), "");
+        check(T + "不帶 /en 的訂閱頁還是中文（D2）", get("/subscribe").body().startsWith("<!doctype html><html lang=zh-Hant>"), "");
+        String co = enGet("/en/checkout?plan=early-access").body();
+        check(T + "/en/checkout：英文的 email 表單，送到 /en/pay", co.contains("<form method=post action=/en/pay>") && co.contains("Email (we send your license code here)") && co.contains("id=pay>Complete payment (fake)<"), "");
+        expect(T + "POST /en/pay email 格式不對 → 400，英文的錯誤訊息", enForm("/en/pay", "plan=early-access&email=abc"), 400, "id=error>Enter a valid email address.<");
+        String email = "en-buyer+" + System.currentTimeMillis() + "@example.com";
+        HttpResponse<String> pay = enForm("/en/pay", "plan=early-access&email=" + URLEncoder.encode(email, StandardCharsets.UTF_8));
+        String loc = pay.headers().firstValue("Location").orElse("");
+        check(T + "POST /en/pay → 303 /en/thanks?t=<token>", pay.statusCode() == 303 && loc.matches("/en/thanks\\?t=[A-Za-z0-9_-]{32}"), pay.statusCode() + "");
+        String th = enGet(loc).body();
+        check(T + "/en/thanks：授權碼、下載 <public-url>/download、說明頁 <public-url>/en/download/help", th.contains("<h1 class=ok>Payment complete</h1>") && th.matches("(?s).*id=license-code>TRUN-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}<.*")
+            && th.contains("id=download href='" + base + "/download'>Download the Trunifact installer<") && th.contains("id=help href='" + base + "/en/download/help'"), "");
+        expect(T + "/en/thanks 錯的 token → 404 英文", enGet("/en/thanks?t=" + b64u(new byte[24])), 404, "<h1 class=bad>Subscription not found</h1>");
+        HttpResponse<String> dl = enGet("/en/download");
+        check(T + "/en/download → 302 到安裝檔（例外：安裝檔不在 /en/ 底下）", dl.statusCode() == 302 && dl.headers().firstValue("Location").orElse("").startsWith("/download/Trunifact"), dl.statusCode() + "");
+        expect(T + "/en/download/<不存在的檔> → 404 英文", enGet("/en/download/Trunifact-9.exe"), 404, "<h1 class=bad>Installer not found</h1>");
+        // 英文說明頁：8 個英文步驟；圖片用 assets/ 裡的 en-*.png，有幾張就顯示幾張，不顯示中文的截圖
+        String hb = enGet("/en/download/help").body();
+        List<String> enImgs = new ArrayList<>();
+        for (String n : List.of("en-edge-1", "en-edge-2", "en-edge-3", "en-edge-4", "en-edge-5", "en-chrome-1", "en-chrome-2", "en-chrome-3")) if (Files.isRegularFile(assetsDir.resolve(n + ".png"))) enImgs.add(n);
+        long shown = Pattern.compile("<img src='/download/help/en-(edge-[1-5]|chrome-[1-3])\\.png'").matcher(hb).results().count();
+        long steps = Pattern.compile("<li>").matcher(hb).results().count();
+        check(T + "/en/download/help：英文，Edge 和 Chrome 共 8 步，英文截圖 " + enImgs.size() + " 張都顯示，沒有中文的截圖", hb.contains("<h1>Browser warnings when you download the installer</h1>") && steps == 8
+            && shown == enImgs.size() && !hb.contains("src='/download/help/edge-") && !hb.contains("src='/download/help/chrome-"), steps + " 步，" + shown + " 張");
+        int same = 0;
+        for (String n : enImgs) {
+            HttpResponse<byte[]> im = http.send(HttpRequest.newBuilder(URI.create(base + "/download/help/" + n + ".png")).build(), HttpResponse.BodyHandlers.ofByteArray());
+            if (im.statusCode() == 200 && Arrays.equals(im.body(), Files.readAllBytes(assetsDir.resolve(n + ".png")))) same++;
+        }
+        check(T + "英文截圖都回 200，內容和 assets/ 的檔一樣", same == enImgs.size(), same + "/" + enImgs.size());
+        HttpResponse<String> img404 = enGet("/en/download/help/edge-9.png");
+        check(T + "/en/download/help/<不在清單上的圖> → 404 英文，連回 /en/download/help", img404.statusCode() == 404 && img404.body().contains("<h1 class=bad>Image not found</h1>") && img404.body().contains("href='/en/download/help'"), img404.statusCode() + "");
+        HttpResponse<String> nf = enGet("/en/nope");
+        check(T + "/en/<不存在的頁> → 404 英文，連回 /en/subscribe", nf.statusCode() == 404 && nf.body().contains("<h1 class=bad>Page not found</h1>") && nf.body().contains("href='/en/subscribe'"), nf.statusCode() + "");
+        expect(T + "假付款模式 GET /en/pay → 404 英文", enGet("/en/pay?_ptxn=txn_01h2b0qpjc0xt8k5aw6nsdec4p"), 404, "Page not found");
+        HttpResponse<String> bill = enGet("/en/billing");
+        check(T + "假付款模式 GET /en/billing → 302 /en/subscribe", bill.statusCode() == 302 && bill.headers().firstValue("Location").orElse("").equals("/en/subscribe"), bill.statusCode() + "");
+        HttpResponse<String> st = enForm("/en/start", "email=a%40example.com");
+        check(T + "假付款模式 POST /en/start → 303 /en/checkout", st.statusCode() == 303 && st.headers().firstValue("Location").orElse("").equals("/en/checkout"), st.statusCode() + "");
+        expectErr(T + "啟用用的 JSON API 只在原來的路徑：POST /en/api/key → 404 not-found", post("/en/api/key", "{\"install\":\"" + install() + "\"}"), 404, "not-found");
+        Set<String> walked = crawl("/en/", "/en/download/help");
+        System.out.println("      從 /en/ 和 /en/download/help 跟著連結走過：" + walked);
+        linkReport(T);
     }
 
     /** 驗證碼限速（PL2、D17）：伺服器用 --otp-min-gap-seconds <gap> --otp-max-per-hour 5 啟動。客戶和非客戶的 email 同時走一遍。 */

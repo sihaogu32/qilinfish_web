@@ -240,26 +240,38 @@ public class LicenseServer {
         return b.toString();
     }
 
+    // ---------- 語言（subscription-english D1、D2）：/en 開頭的請求是英文，其他一律中文 ----------
+    /** 這個請求是不是英文頁。每個請求在 handle() 一開始設定；webhook 和寄信的執行緒不用它（信一律英文，D6）。 */
+    static final ThreadLocal<Boolean> EN = ThreadLocal.withInitial(() -> false);
+    static boolean en() { return EN.get(); }
+    /** 中文頁用 zh，英文頁用 en。 */
+    static String t(String zh, String en) { return en() ? en : zh; }
+    /** 站內路徑：英文頁前面加 /en。 */
+    static String P(String p) { return en() ? "/en" + p : p; }
+
     // ---------- HTTP ----------
     static void handle(HttpExchange ex) throws IOException {
         String path = ex.getRequestURI().getPath(), method = ex.getRequestMethod();
+        EN.set(path.equals("/en") || path.startsWith("/en/"));
+        if (en()) { path = path.substring(3); if (path.isEmpty()) path = "/"; }
         Map<String, String> q = parse(ex.getRequestURI().getRawQuery());
         String body = method.equals("POST") ? new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8) : "";
         String ct = ex.getRequestHeaders().getFirst("Content-Type");
         if (ct != null && ct.startsWith("application/x-www-form-urlencoded")) q.putAll(parse(body));
-        log("REQ " + method + " " + (path.startsWith("/thanks") ? path + "?t=…" : ex.getRequestURI()));
+        log("REQ " + method + " " + (path.startsWith("/thanks") ? ex.getRequestURI().getPath() + "?t=…" : ex.getRequestURI()));
+        if (en() && path.startsWith("/api/")) { json(ex, 404, "{\"error\":\"not-found\"}"); return; } // 啟用用的 JSON API 只在原來的路徑
         try {
             if (method.equals("GET") && path.equals("/download/help")) { html(ex, 200, pageHelp()); return; }
             if (method.equals("GET") && path.startsWith("/download/help/")) { helpImage(ex, path.substring("/download/help/".length())); return; }
             if (method.equals("GET") && path.equals("/download")) { downloadLatest(ex); return; }
             if (method.equals("GET") && path.startsWith("/download/")) { download(ex, path.substring("/download/".length())); return; }
             switch (method + " " + path) {
-                case "GET /" -> redirect(ex, "/subscribe");
+                case "GET /" -> redirect(ex, P("/subscribe"));
                 case "GET /subscribe" -> html(ex, 200, pageSubscribe());
                 case "GET /checkout" -> html(ex, 200, paddleMode ? Paddle.pageEmail(null, null) : pageCheckout(null));
-                case "GET /pay" -> { if (paddleMode) html(ex, 200, Paddle.pageDefaultPay(q.get("_ptxn"))); else html(ex, 404, shell("找不到這一頁", "<h1 class=bad>找不到這一頁</h1><p><a href='/subscribe'>回訂閱頁</a></p>")); }
-                case "POST /pay" -> { if (paddleMode) html(ex, 404, shell("找不到這一頁", "<h1 class=bad>找不到這一頁</h1>")); else pay(ex, q.get("email")); }
-                case "POST /start" -> { if (paddleMode) Paddle.start(ex, q.get("email")); else redirect(ex, "/checkout"); }
+                case "GET /pay" -> { if (paddleMode) html(ex, 200, Paddle.pageDefaultPay(q.get("_ptxn"))); else html(ex, 404, pageNotFound(true)); }
+                case "POST /pay" -> { if (paddleMode) html(ex, 404, pageNotFound(false)); else pay(ex, q.get("email")); }
+                case "POST /start" -> { if (paddleMode) Paddle.start(ex, q.get("email")); else redirect(ex, P("/checkout")); }
                 case "GET /thanks" -> { if (paddleMode) Paddle.thanks(ex, q.get("t")); else thanks(ex, q.get("t")); }
                 case "GET /thanks/status" -> { if (paddleMode) Paddle.thanksStatus(ex, q.get("t")); else json(ex, 404, "{\"error\":\"not-found\"}"); }
                 case "GET /billing" -> billing(ex);
@@ -269,13 +281,18 @@ public class LicenseServer {
                 case "POST /api/key" -> apiKey(ex, body);
                 default -> {
                     if (path.startsWith("/api/")) json(ex, 404, "{\"error\":\"not-found\"}");
-                    else html(ex, 404, shell("找不到這一頁", "<h1 class=bad>找不到這一頁</h1><p><a href='/subscribe'>回訂閱頁</a></p>"));
+                    else html(ex, 404, pageNotFound(true));
                 }
             }
         } catch (Exception e) {
             log("ERR " + e);
-            text(ex, 500, "伺服器錯誤：" + e);
+            text(ex, 500, t("伺服器錯誤：", "Server error: ") + e);
         }
+    }
+    /** 「找不到這一頁」。back：要不要附回訂閱頁的連結。 */
+    static String pageNotFound(boolean back) {
+        return shell(t("找不到這一頁", "Page not found"), t("<h1 class=bad>找不到這一頁</h1>", "<h1 class=bad>Page not found</h1>")
+            + (back ? "<p><a href='" + P("/subscribe") + "'>" + t("回訂閱頁", "Back to the subscription page") + "</a></p>" : ""));
     }
 
     /** 管理請求：只在管理埠（只綁 127.0.0.1）。主埠的路由表裡沒有這些路徑。 */
@@ -361,7 +378,7 @@ public class LicenseServer {
 
     // ---------- 購買 ----------
     static void pay(HttpExchange ex, String email) throws IOException {
-        if (email == null || !EMAIL.matcher(email.trim()).matches()) { html(ex, 400, pageCheckout("請填一個有效的 email。")); return; }
+        if (email == null || !EMAIL.matcher(email.trim()).matches()) { html(ex, 400, pageCheckout(t("請填一個有效的 email。", "Enter a valid email address."))); return; }
         Sub s = new Sub();
         synchronized (LicenseServer.class) {
             do { s.id = "sub_" + rid(10, LOWER); } while (subs.containsKey(s.id));
@@ -372,7 +389,7 @@ public class LicenseServer {
         }
         log("PAY sub=" + s.id + " email=" + s.email);
         mailCode(s);
-        redirect(ex, "/thanks?t=" + s.token);
+        redirect(ex, P("/thanks") + "?t=" + s.token);
     }
     /** 授權碼信：固定的下載連結和說明頁連結（paddle-live 行為 6、9，F7：信裡寫文字步驟，截圖在說明頁）。 */
     static void mailCode(Sub s) throws IOException {
@@ -403,9 +420,10 @@ public class LicenseServer {
 
     /** 更新付款方式（paddle-checkout 介面、F1）：Paddle 模式轉到 customer portal 的登入頁（通用連結，不帶 token）；假付款模式轉到訂閱頁。 */
     static void billing(HttpExchange ex) throws IOException {
-        if (!paddleMode) { redirect(ex, 302, "/subscribe"); return; }
+        if (!paddleMode) { redirect(ex, 302, P("/subscribe")); return; }
         if (Paddle.portalUrl == null || Paddle.portalUrl.isBlank()) {
-            html(ex, 503, shell("付款方式的管理頁", "<h1 class=bad>付款方式的管理頁還沒設定</h1><p>請稍後再試。</p>")); return;
+            html(ex, 503, shell(t("付款方式的管理頁", "Payment method"), t("<h1 class=bad>付款方式的管理頁還沒設定</h1><p>請稍後再試。</p>",
+                "<h1 class=bad>The payment method page is not set up yet</h1><p>Try again later.</p>"))); return;
         }
         redirect(ex, 302, Paddle.portalUrl);
     }
@@ -413,7 +431,8 @@ public class LicenseServer {
     static void thanks(HttpExchange ex, String t) throws IOException {
         Sub s;
         synchronized (LicenseServer.class) { s = subByToken(t); }
-        if (s == null) { html(ex, 404, shell("找不到這筆訂閱", "<h1 class=bad>找不到這筆訂閱</h1><p>網址不完整或不正確。授權碼也寄到你的 email 了。</p>")); return; }
+        if (s == null) { html(ex, 404, shell(t("找不到這筆訂閱", "Subscription not found"), t("<h1 class=bad>找不到這筆訂閱</h1><p>網址不完整或不正確。授權碼也寄到你的 email 了。</p>",
+            "<h1 class=bad>Subscription not found</h1><p>The link is incomplete or incorrect. Your license code was also sent to your email.</p>"))); return; }
         html(ex, 200, pageThanks(s));
     }
 
@@ -433,14 +452,16 @@ public class LicenseServer {
     static void downloadLatest(HttpExchange ex) throws IOException {
         String to = releaseUrl;
         if (to == null) { String n = installerName(); to = n == null ? null : "/download/" + n; }
-        if (to == null) { log("DOWNLOAD-REDIRECT missing"); html(ex, 404, shell("找不到安裝檔", "<h1 class=bad>找不到安裝檔</h1><p>安裝檔還沒放上來，請稍後再試。</p>")); return; }
+        if (to == null) { log("DOWNLOAD-REDIRECT missing"); html(ex, 404, shell(t("找不到安裝檔", "Installer not found"), t("<h1 class=bad>找不到安裝檔</h1><p>安裝檔還沒放上來，請稍後再試。</p>",
+            "<h1 class=bad>Installer not found</h1><p>The installer is not available yet. Try again later.</p>"))); return; }
         log("DOWNLOAD-REDIRECT " + to);
         ex.getResponseHeaders().add("Cache-Control", "no-store");
         redirect(ex, 302, to);
     }
     static void download(HttpExchange ex, String name) throws IOException {
         Path f = FILE.matcher(name).matches() ? downloads.resolve(name) : null;
-        if (f == null || !Files.isRegularFile(f)) { log("DOWNLOAD missing " + name); html(ex, 404, shell("找不到安裝檔", "<h1 class=bad>找不到安裝檔</h1><p>伺服器上還沒有這個安裝檔。</p>")); return; }
+        if (f == null || !Files.isRegularFile(f)) { log("DOWNLOAD missing " + name); html(ex, 404, shell(t("找不到安裝檔", "Installer not found"), t("<h1 class=bad>找不到安裝檔</h1><p>伺服器上還沒有這個安裝檔。</p>",
+            "<h1 class=bad>Installer not found</h1><p>This installer is not on the server.</p>"))); return; }
         long len = Files.size(f);
         log("DOWNLOAD " + name + " bytes=" + len);
         ex.getResponseHeaders().add("Content-Type", "application/octet-stream");
@@ -463,14 +484,28 @@ public class LicenseServer {
         {"chrome-1.png", "下載完成後，Chrome 不會自己跳出提示。按工具列的下載圖示，會看到「已封鎖可疑的下載作業」。按這個檔案。"},
         {"chrome-2.png", "按「下載可疑的檔案」。"},
         {"chrome-3.png", "顯示「完成」。按檔名執行安裝檔。"}};
-    static final Pattern HELP_IMG = Pattern.compile("(edge-[1-5]|chrome-[1-3])\\.png");
+    // 英文說明頁（subscription-english 行為 7、D4）：截圖是 assets/ 的 en-*.png，Windows 11 上用 --lang=en-US 開的 Edge 和 Chrome。
+    static final String[][] HELP_EDGE_EN = {
+        {"en-edge-1.png", "When the download finishes, the downloads panel says \"Trunifact-….exe isn't commonly downloaded. Make sure you trust Trunifact-….exe before you open it.\" If the panel has closed, click the downloads icon in the toolbar to open it."},
+        {"en-edge-2.png", "Point to the file, click \"…\" (More actions), and then click \"Keep\"."},
+        {"en-edge-3.png", "A dialog opens: \"Make sure you trust Trunifact-….exe before you open it.\" The publisher is \"Unknown\". Do not click \"Delete\". Click the arrow next to it."},
+        {"en-edge-4.png", "Click \"Keep anyway\"."},
+        {"en-edge-5.png", "The file is kept. Click the file name to run the installer."}};
+    static final String[][] HELP_CHROME_EN = {
+        {"en-chrome-1.png", "When the download finishes, Chrome does not show a prompt. Click the downloads icon in the toolbar. It says \"Suspicious download blocked\". Click the file."},
+        {"en-chrome-2.png", "Click \"Download suspicious file\"."},
+        {"en-chrome-3.png", "The download shows as \"Done\". Click the file name to run the installer."}};
+    static final Pattern HELP_IMG = Pattern.compile("(en-)?(edge-[1-5]|chrome-[1-3])\\.png");
     static String pageHelp() {
         List<String> missing = new ArrayList<>();
-        StringBuilder b = new StringBuilder("<h1>下載安裝檔時，瀏覽器的警告怎麼處理</h1>"
+        StringBuilder b = new StringBuilder(t("<h1>下載安裝檔時，瀏覽器的警告怎麼處理</h1>"
             + "<p>Trunifact 的安裝檔還沒有數位簽章。剛下載完，Edge 和 Chrome 會先把檔案擋下來，顯示「不常下載」或「可疑」的警告。"
-            + "這是預期的。照下面的步驟保留檔案，再執行安裝檔。</p>"
-            + "<p><a class=btn id=download href='" + esc(publicUrl) + "/download'>下載 Trunifact 安裝檔</a></p>");
-        for (Object[] sec : new Object[][]{{"edge", "Microsoft Edge", HELP_EDGE}, {"chrome", "Google Chrome", HELP_CHROME}}) {
+            + "這是預期的。照下面的步驟保留檔案，再執行安裝檔。</p>",
+            "<h1>Browser warnings when you download the installer</h1>"
+            + "<p>The Trunifact installer does not have a digital signature yet. Right after the download, Edge and Chrome block the file and warn that it is \"not commonly downloaded\" or \"suspicious\". "
+            + "This is expected. Follow the steps below to keep the file, and then run the installer.</p>")
+            + "<p><a class=btn id=download href='" + esc(publicUrl) + "/download'>" + t("下載 Trunifact 安裝檔", "Download the Trunifact installer") + "</a></p>");
+        for (Object[] sec : new Object[][]{{"edge", "Microsoft Edge", en() ? HELP_EDGE_EN : HELP_EDGE}, {"chrome", "Google Chrome", en() ? HELP_CHROME_EN : HELP_CHROME}}) {
             b.append("<h2 id=").append(sec[0]).append(">").append(sec[1]).append("</h2><ol>");
             for (String[] st : (String[][]) sec[2]) {
                 b.append("<li>").append(esc(st[1]));
@@ -480,15 +515,19 @@ public class LicenseServer {
             }
             b.append("</ol>");
         }
-        b.append("<h2 id=run>執行安裝檔</h2><p>如果 Windows 顯示「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」。</p>"
+        b.append(t("<h2 id=run>執行安裝檔</h2><p>如果 Windows 顯示「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」。</p>"
             + "<p>安裝完成後打開 Trunifact，貼上授權碼就能啟用。</p>"
-            + "<p class=meta>截圖是 Windows 11 繁體中文版的 Edge 和 Chrome。瀏覽器的版本不同時，文字和位置可能稍有不同。</p>");
+            + "<p class=meta>截圖是 Windows 11 繁體中文版的 Edge 和 Chrome。瀏覽器的版本不同時，文字和位置可能稍有不同。</p>",
+            "<h2 id=run>Run the installer</h2><p>If Windows shows \"Windows protected your PC\", click \"More info\", and then click \"Run anyway\".</p>"
+            + "<p>When the installation is complete, open Trunifact and paste your license code to activate it.</p>"
+            + "<p class=meta>The screenshots show Edge and Chrome in English on Windows 11. In other browser versions, the text and positions can be slightly different.</p>"));
         if (!missing.isEmpty()) log("HELP missing " + String.join(",", missing) + " in " + assets);
-        return shell("下載安裝檔的說明", b.toString());
+        return shell(t("下載安裝檔的說明", "Help with the installer download"), b.toString());
     }
     static void helpImage(HttpExchange ex, String name) throws IOException {
         Path f = HELP_IMG.matcher(name).matches() ? assets.resolve(name) : null;
-        if (f == null || !Files.isRegularFile(f)) { log("HELP missing " + name); html(ex, 404, shell("找不到這張圖", "<h1 class=bad>找不到這張圖</h1><p><a href='/download/help'>回說明頁</a></p>")); return; }
+        if (f == null || !Files.isRegularFile(f)) { log("HELP missing " + name); html(ex, 404, shell(t("找不到這張圖", "Image not found"), t("<h1 class=bad>找不到這張圖</h1>", "<h1 class=bad>Image not found</h1>")
+            + "<p><a href='" + P("/download/help") + "'>" + t("回說明頁", "Back to the help page") + "</a></p>")); return; }
         byte[] img = Files.readAllBytes(f);
         ex.getResponseHeaders().add("Content-Type", "image/png");
         ex.getResponseHeaders().add("Cache-Control", "public, max-age=86400");
@@ -663,24 +702,32 @@ public class LicenseServer {
         + ".foot{max-width:624px;margin:16px auto 0;color:#666;font-size:13px;text-align:center}.foot a{color:#555;margin:0 8px}</style>";
     /** 頁面上方的一行：假付款模式和 sandbox 寫明不會真的收費；正式環境只寫「Trunifact 訂閱」（paddle-live 行為 4）。 */
     static String topLine() {
-        if (!paddleMode) return "Trunifact 訂閱（測試用的本機伺服器，不會真的收費）";
-        return Paddle.live ? "Trunifact 訂閱" : "Trunifact 訂閱（Paddle sandbox，測試卡不會真的收費）";
+        if (!paddleMode) return t("Trunifact 訂閱（測試用的本機伺服器，不會真的收費）", "Trunifact subscription (local test server; you are not charged)");
+        return Paddle.live ? t("Trunifact 訂閱", "Trunifact subscription") : t("Trunifact 訂閱（Paddle sandbox，測試卡不會真的收費）", "Trunifact subscription (Paddle sandbox; test cards are not charged)");
     }
-    /** 每一頁的頁尾：官網的服務條款、隱私權政策、退款政策（paddle-live 行為 2）。 */
+    /** 每一頁的頁尾：官網的服務條款、隱私權政策、退款政策（paddle-live 行為 2）。英文頁連到官網的 /en/ 版（subscription-english 行為 2）。 */
     static String footer() {
-        return "<div class=foot id=legal><a id=terms href='" + esc(siteUrl) + "/terms'>服務條款</a><a id=privacy href='" + esc(siteUrl) + "/privacy'>隱私權政策</a>"
-            + "<a id=refund href='" + esc(siteUrl) + "/refund'>退款政策</a></div>";
+        String site = esc(siteUrl) + (en() ? "/en" : "");
+        return "<div class=foot id=legal><a id=terms href='" + site + "/terms'>" + t("服務條款", "Terms of Service") + "</a><a id=privacy href='" + site + "/privacy'>" + t("隱私權政策", "Privacy Policy") + "</a>"
+            + "<a id=refund href='" + site + "/refund'>" + t("退款政策", "Refund Policy") + "</a></div>";
     }
     static String shell(String title, String body) {
-        return "<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>" + title + "</title>" + CSS
+        return "<!doctype html><html lang=" + t("zh-Hant", "en") + "><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>" + title + "</title>" + CSS
             + "<body><div class=top id=top>" + topLine() + "</div><div class=card>" + body + "</div>" + footer() + "</body></html>";
     }
     static String pageSubscribe() {
+        if (en()) return shell("Subscribe to Trunifact", "<h1>Choose a plan</h1><div style='border:2px solid #1f4e8c;border-radius:10px;padding:16px 20px'>"
+            + "<span class=tag>Early Access</span><h2 style='margin:8px 0'>Trunifact Early Access · US$5 per month</h2>"
+            + "<p>Monthly subscription. You can use Trunifact while your subscription is active.</p><a class=btn id=plan-early-access href='/en/checkout?plan=early-access'>Choose Early Access</a></div>");
         return shell("訂閱 Trunifact", "<h1>選擇方案</h1><div style='border:2px solid #1f4e8c;border-radius:10px;padding:16px 20px'>"
             + "<span class=tag>Early Access</span><h2 style='margin:8px 0'>Trunifact Early Access　US$5／月</h2>"
             + "<p>每月訂閱。訂閱有效時，Trunifact 才能使用。</p><a class=btn id=plan-early-access href='/checkout?plan=early-access'>選擇 Early Access</a></div>");
     }
     static String pageCheckout(String err) {
+        if (en()) return shell("Payment", "<h1>Payment</h1><p>Plan: Early Access · US$5 per month</p><p>This is a test page with a fake payment. The button creates an active subscription. You are not charged.</p>"
+            + (err == null ? "" : "<p class=bad id=error>" + esc(err) + "</p>")
+            + "<form method=post action=/en/pay><input type=hidden name=plan value=early-access><p><label>Email (we send your license code here)<br><input type=email name=email id=email required></label></p>"
+            + "<button class=btn id=pay>Complete payment (fake)</button></form>");
         return shell("付款", "<h1>付款</h1><p>方案：Early Access　US$5／月</p><p>這一頁是測試用的假付款。按下按鈕就建立一筆有效的訂閱，不會收費。</p>"
             + (err == null ? "" : "<p class=bad id=error>" + esc(err) + "</p>")
             + "<form method=post action=/pay><input type=hidden name=plan value=early-access><p><label>Email（收授權碼）<br><input type=email name=email id=email required></label></p>"
@@ -689,6 +736,18 @@ public class LicenseServer {
     /** 有沒有安裝檔可以下載。 */
     static boolean downloadAvailable() { return releaseUrl != null || installerName() != null; }
     static String pageThanks(Sub s) {
+        if (en()) {
+            String dl = downloadAvailable() ? "<a class=btn id=download href='" + esc(publicUrl) + "/download'>Download the Trunifact installer</a>"
+                                            : "<span class=bad id=no-installer>The installer is not available yet. Come back to this page later.</span>";
+            return shell("Payment complete", "<h1 class=ok>Payment complete</h1><p>Your Early Access subscription is active. We also sent your license code to " + esc(s.email) + ".</p>"
+                + "<p>Your license code:<br><span class=code id=license-code>" + s.code + "</span></p>"
+                + "<ol><li>" + dl + "</li>"
+                + "<li>Run the installer.</li>"
+                + "<li>Open Trunifact and paste your license code to activate it. If you lose the license code, you can also enter this email in Trunifact and activate with the 6-digit verification code that we email to you.</li></ol>"
+                + "<p class=note id=unsigned-note><b>Your browser blocks the installer at first.</b> The installer does not have a digital signature yet, so Edge and Chrome warn that it is \"not commonly downloaded\" or \"suspicious\". "
+                + "This is expected. Follow the steps to keep the file, and then install it: <a id=help href='" + esc(publicUrl) + "/en/download/help'>see the steps with screenshots</a>.</p>"
+                + "<p class=meta>One subscription works on one computer. If you activate it on another computer, the first computer stops working with it.<br>Subscription ID " + s.id + "</p>");
+        }
         String dl = downloadAvailable() ? "<a class=btn id=download href='" + esc(publicUrl) + "/download'>下載 Trunifact 安裝檔</a>"
                                         : "<span class=bad id=no-installer>安裝檔還沒放上來，請稍後再回到這一頁。</span>";
         return shell("付款完成", "<h1 class=ok>付款完成</h1><p>Early Access 訂閱已生效。授權碼也寄到了 " + esc(s.email) + "。</p>"
