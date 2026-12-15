@@ -126,6 +126,7 @@
 10. **檢查對外。** 從自己的電腦：
     ```powershell
     curl.exe -s -o NUL -w "%{http_code}`n" https://trunifact.qilinfish.com/subscribe          # 200
+    curl.exe -s -o NUL -w "%{http_code}`n" https://trunifact.qilinfish.com/en/subscribe       # 200（英文頁）
     curl.exe -s -o NUL -w "%{http_code}`n" https://trunifact.qilinfish.com/admin/state        # 404
     curl.exe -s -o NUL -w "%{http_code}`n" -X POST https://trunifact.qilinfish.com/webhooks/paddle   # 401（沒有簽章）
     curl.exe -s -o NUL -w "%{http_code}`n" https://trunifact.qilinfish.com/pay                # 200（default payment link 的那一頁）
@@ -263,14 +264,14 @@ docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cance
       docker exec trunifact awk -F'\t' '$5=="active"||$5=="past_due"{print $2}' /data/subscriptions.tsv | sort -u
       ```
    2. 用 `qilinfish@qilinfish.com` 寄。收件人全部放**密件副本**，不要讓買家看到彼此的 email。寄信的工具：上線時驗證（PL8）。
-   3. 信的內容（範本）：
+   3. 信的內容（範本）。信一律用英文，和伺服器寄的兩封信相同（subscription-english D6）：
       ```
-      主旨：Trunifact <版本> 可以下載了
+      Subject: Trunifact <version> is ready to download
 
-      Trunifact 有新版 <版本>。改了什麼：<一到三行>。
-      下載：https://trunifact.qilinfish.com/download
-      安裝前先關掉 Trunifact。直接安裝在舊版上面就可以，文章和設定都會留著，不用重新啟用。
-      瀏覽器出現警告時，照這一頁的步驟：https://trunifact.qilinfish.com/download/help
+      A new version of Trunifact, <version>, is available. What changed: <one to three lines>.
+      Download: https://trunifact.qilinfish.com/download
+      Close Trunifact before you install. Install over the old version. Your articles and settings stay, and you do not need to activate again.
+      If your browser shows a warning, follow the steps on this page: https://trunifact.qilinfish.com/en/download/help
       ```
    4. Trunifact 開著的時候安裝新版會怎樣：上線時驗證（PL8）。
 
@@ -348,14 +349,15 @@ docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cance
    2. **備份之後才換電腦的買家**：新電腦會顯示「這台電腦還沒啟用」，舊電腦又能用，直到他在新電腦重新啟用。
       找法：`/data/pre-restore-<時間>/server.log` 裡，時間晚於備份檔名時間的 `ACTIVATE` 行（訂閱編號對到 `/admin/state` 的 email）。
    狀態檔整個不見、沒有備份可以還原時，每一位買家都會收到新的授權碼信，全部都要寫。
-   信的內容（範本）：
+   信的內容（範本）。信一律用英文（subscription-english D6）；Trunifact 的畫面目前只有中文（TR174），
+   所以信裡照畫面引用中文訊息，後面加英文說明：
    ```
-   主旨：Trunifact 授權碼的說明
+   Subject: About your Trunifact license code
 
-   我們的訂閱伺服器在 <日期> 從備份還原，所以你剛剛收到一封新的授權碼信。
-   請用新信裡的授權碼。之前那一封的授權碼已經不能用。
-   Trunifact 顯示「這台電腦還沒啟用」時，貼上新的授權碼，或用你訂閱的 email 收驗證碼，就能繼續使用。
-   你的訂閱和扣款沒有改變。造成不便，很抱歉。
+   We restored our subscription server from a backup on <date>. Because of this, you have just received a new license code email.
+   Use the license code in the new email. The license code in the earlier email does not work any more.
+   If Trunifact shows 「這台電腦還沒啟用」 (this computer is not activated yet), paste the new license code, or get a verification code at the email address of your subscription. Then you can continue to use Trunifact.
+   Your subscription and your payments did not change. We are sorry for the trouble.
    ```
    寄法同第 6 節第 7 步（密件副本）。上線時驗證（PL8）。
 7. 確認沒問題後，刪掉 `pre-restore-<時間>/`（裡面有買家的資料，第 11 節）：

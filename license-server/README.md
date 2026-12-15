@@ -16,7 +16,7 @@ Trunifact 的訂閱伺服器。有兩種模式，用啟動參數 `--mode` 切換
 | 通知埠 `--webhook-port` | 主埠 + 1 | 只有 Paddle 模式開，只有 `/webhooks/paddle` |
 | 管理埠 `--admin-port` | 主埠 + 2 | 只有 `/admin/`，只綁 127.0.0.1。不經 tunnel，在 VPS 本機或 SSH 轉埠呼叫 |
 
-- `--site-url <網址>`（預設 `https://qilinfish.com`）：每一頁的頁尾連到 `<網址>/terms`、`/privacy`、`/refund`。
+- `--site-url <網址>`（預設 `https://qilinfish.com`）：每一頁的頁尾連到 `<網址>/terms`、`/privacy`、`/refund`；英文頁連到 `<網址>/en/terms`、`/en/privacy`、`/en/refund`。
 - `--public-url <網址>`（預設 `http://127.0.0.1:<主埠>`）：信和頁面裡的連結用它，例如 `https://trunifact.qilinfish.com`。
 
 ## 寄信（paddle-live PL2）
@@ -29,7 +29,9 @@ Trunifact 的訂閱伺服器。有兩種模式，用啟動參數 `--mode` 切換
 - 真的寄信在另一個執行緒依序做，不擋請求。寄信失敗時：授權碼照樣產生、完成頁照樣顯示；`server.log` 寫
   `MAIL-ERR <種類> to=<email> cloudflare -> <狀態碼> <錯誤訊息>`；信存成 `outbox\<時間>-<種類>-failed.txt`，可以手動補寄。
   紀錄不寫 token。
-- 授權碼信寫固定的下載連結 `<public-url>/download`、Edge 和 Chrome 的文字步驟、說明頁 `<public-url>/download/help`。
+- 授權碼信（主旨 `Your Trunifact license code`）和驗證碼信（主旨 `Your Trunifact verification code`）只有英文版，
+  中文頁買的也收英文信（subscription-english D6）。伺服器不存買家的語言，資料檔格式不變（D8）。
+- 授權碼信寫固定的下載連結 `<public-url>/download`、Edge 和 Chrome 的文字步驟、英文說明頁 `<public-url>/en/download/help`。
 
 ## 驗證碼限速（paddle-live D17）
 
@@ -41,7 +43,9 @@ Trunifact 的訂閱伺服器。有兩種模式，用啟動參數 `--mode` 切換
 ## 說明頁 `GET /download/help`
 
 怎麼通過 Edge 和 Chrome 對未簽章安裝檔的警告，附 8 張截圖。截圖放在這個檔旁邊的 `assets\`
-（`edge-1.png`…`edge-5.png`、`chrome-1.png`…`chrome-3.png`），網址 `/download/help/<檔名>`。部署時 `assets\` 要跟著
+（`edge-1.png`…`edge-5.png`、`chrome-1.png`…`chrome-3.png`），網址 `/download/help/<檔名>`。
+英文說明頁 `/en/download/help` 用英文截圖 `en-edge-1.png`…`en-edge-5.png`、`en-chrome-1.png`…`en-chrome-3.png`
+（網址一樣是 `/download/help/<檔名>`），8 張都在 `assets\`。部署時 `assets\` 要跟著
 `LicenseServer.java` 一起複製（或用 `--assets <資料夾>` 指定）。`assets\` 或某一張圖不見時：說明頁照樣回 200，
 那一步只留文字；`server.log` 寫 `HELP missing <檔名>`；那張圖的網址回 404。
 
@@ -85,6 +89,12 @@ powershell -File license-server\stop.ps1
 `/thanks?t=<token>`（付款完成頁：授權碼、下載按鈕 `<public-url>/download`、瀏覽器警告的說明和說明頁連結）。
 付款完成頁的網址只能用付款時產生的 token 打開，只知道訂閱編號打不開。
 
+英文頁（subscription-english）：每一頁的英文版是原路徑前面加 `/en`，例如 `/en/subscribe`、`/en/thanks?t=<token>`；
+`/en`、`/en/` 轉到 `/en/subscribe`。英文頁是 `<html lang=en>`，站內連結、表單、轉址都留在 `/en/` 底下
+（安裝檔下載 `/download`、截圖 `/download/help/<檔名>` 不加前綴）。不帶前綴的網址永遠是中文，不看瀏覽器語言，不用 cookie。
+每一頁在頁首區塊（`<div class=top id=top>`）下面有切換語言的連結 `id=lang-switch`：中文頁顯示 `English`，英文頁顯示 `中文`，
+連到同一頁的另一個語言，保留查詢字串；用表單送出才到的頁（例如 email 填錯）連到另一個語言的填 email 頁 `/checkout`。
+
 ## 給 Trunifact 的請求（JSON，POST）
 
 | 請求 | 內容 | 成功 | 失敗（403） |
@@ -95,6 +105,7 @@ powershell -File license-server\stop.ps1
 | `/api/key` | `{"install"}` | `{"key":"<JWS>"}` | `not-activated`、`install-replaced`、`subscription-canceled`、`subscription-past_due` |
 
 - 失敗回 `{"error":"<代碼>"}`；格式不對回 400 `{"error":"bad-request"}`。`install` 是 32 個十六進位字。
+- 這些請求只在原來的路徑；`/en/api/…` 一律回 404 `{"error":"not-found"}`。
 - 金鑰是 JWS compact：標頭 `{"alg":"ES512"}`，內容 `{"sub","install","plan":"early-access","iat","exp"}`，
   簽章是 132 bytes 的 R‖S（`SHA512withECDSAinP1363Format`）。
 - 訂閱不是 active 時，啟用請求不綁安裝識別碼，也不取代原來的安裝。
@@ -113,7 +124,7 @@ GET  /admin/outbox/latest?kind=code|otp                    最新的一封授權
 
 ## 更新付款方式
 
-`GET /billing`：假付款模式回 302 到 `/subscribe`；Paddle 模式回 302 到 Paddle customer portal 的登入頁
+`GET /billing`：假付款模式回 302 到 `/subscribe`（`/en/billing` 到 `/en/subscribe`）；Paddle 模式回 302 到 Paddle customer portal 的登入頁
 （設定檔的 `PORTAL_URL`，通用連結，不帶 token；買家用 email 登入）。app 的「訂閱扣款失敗」頁連到這裡。
 
 ## Paddle 模式
@@ -183,6 +194,9 @@ PID 寫在 `<資料夾>\paddle.pid`（cloudflared、java 各一行）；`stop-pa
 - 查詢失敗：不開結帳，請買家稍後再試。
 - 沒有：開 Paddle 結帳視窗，email 帶入而且鎖住（`allowLogout:false`）。email 先轉小寫、去空白（和 Paddle 一樣）。
 
+結帳視窗的語言跟著頁面（subscription-english D7）：`Paddle.Checkout.open` 和 `/pay` 的 `Paddle.Initialize` 傳
+`locale:'zh-TW'`（中文頁）或 `locale:'en'`（英文頁）。英文頁付款後跳到 `/en/thanks?t=<token>`。
+
 `GET /pay`（paddle-live F10）：Paddle 的 default payment link 指到這一頁（正式環境設成 `https://trunifact.qilinfish.com/pay`）。
 只在 Paddle 模式提供（假付款模式回 404）。頁面載入 Paddle.js，照環境初始化（sandbox 才呼叫 `Environment.set`），不呼叫
 `Checkout.open`：網址有 `?_ptxn=txn_…` 時 Paddle.js 自己開結帳視窗（付款連結、Paddle 信裡的「更新付款方式」）。
@@ -236,6 +250,11 @@ powershell -File license-server\test.ps1            # 用埠 18081，另用 +1 �
 
 自測扮演瀏覽器和 Trunifact：購買、付款完成頁、下載、三組請求的成功和每一種失敗、
 金鑰格式和簽章、訂閱狀態、取代、驗證碼的次數和過期；再重啟伺服器，確認訂閱和金鑰對還在。
+
+英文頁另有連結檢查：每一個英文頁的回應，轉址 `Location`、站內的 `href`、表單 `action`、JS 的 `location.href`
+都要以 `/en/` 開頭，連到官網的要是官網的 `/en/` 版，頁面文字（切換連結以外）不能有中文字。例外只有：安裝檔下載
+（`/download`、`/download/Trunifact-*.exe`）、截圖（`/download/help/*.png`）、`/api/`、切換語言的連結。
+自測印出放行的例外和每一頁的切換連結。
 
 Paddle 模式的自測不連真的 Paddle、不用網路：它開一個假的 Paddle API、自己啟動和停止伺服器，
 用本機的 secret 簽通知。涵蓋訂閱頁的擋法、結帳頁、完成頁、驗簽失敗、別的價格、模擬器的通知、
