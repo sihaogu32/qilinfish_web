@@ -34,7 +34,7 @@
 
     <h2 id="terms-subscription">4. Subscription, renewal and cancellation</h2>
     <ul>
-        <li>The Early Access plan costs US$5 per month, charged by Paddle. The amount you actually pay, including any tax that applies where you live, is the amount shown at Paddle's checkout.</li>
+        <li>The Early Access plan costs US$5 per month, charged by Paddle. The amount you actually pay, including any tax that applies where you live, is the amount shown at Paddle's checkout. This price pays for the Trunifact software only. It does not include AI costs (see section 6).</li>
         <li>The subscription renews and is charged automatically every month until you cancel.</li>
         <li>You can cancel at any time on Paddle's customer page. <a href="https://trunifact.qilinfish.com/billing" rel="noopener">trunifact.qilinfish.com/billing</a> takes you there; log in with the email address you subscribed with. You can also write to us and we will cancel it for you. After you cancel there are no more charges, and you can keep using Trunifact until the end of the current billing period.</li>
         <li>About once a day, Trunifact connects to our subscription server to confirm that your subscription is still active, so your computer needs an internet connection.</li>
@@ -44,11 +44,14 @@
     <h2 id="terms-refund">5. Refunds</h2>
     <p>Within 14 days after any charge, you can ask for the full amount of that charge back, without giving a reason. When we refund a charge, that subscription is cancelled at the same time. The full rules are in the <a th:href="${lp + '/refund'}" href="/en/refund">Refund Policy</a>.</p>
 
-    <h2 id="terms-ai-keys">6. Your own AI service API keys and costs</h2>
+    <h2 id="terms-ai-keys">6. You provide the AI; its costs have no connection with us</h2>
     <ul>
-        <li>Trunifact does not include an AI service. You use your own AI service account and API key (for example Anthropic or OpenAI, or a compatible service you set up yourself), or a local model on your own computer.</li>
-        <li>You pay the AI service directly. Its costs are not included in the subscription.</li>
-        <li>When you use an AI service, that service's own terms and privacy policy apply.</li>
+        <li>Trunifact does not provide or resell any AI service, and does not buy one for you. The subscription fee pays for the Trunifact software only.</li>
+        <li>You provide the AI that Trunifact needs. You can use a cloud AI service or a model that you run yourself.</li>
+        <li>If you use a compatible service you set up yourself, web search and page reading also need your own Parallel account and API key. Third-party services like Parallel that you connect to Trunifact are related services, and you provide them too. What this section says about an "AI service" and "AI costs" applies in the same way to related services and their costs.</li>
+        <li>In both cases, you pay all the AI costs. You pay a cloud service's usage charges directly to that service. If you run a model yourself, you pay for the hardware, the electricity and any other costs. These costs do not pass through us. We do not charge them, collect them or take a share of them, and they have no connection with us.</li>
+        <li>Your relationship with an AI service is covered by that service's own terms and privacy policy, not by these terms. We do not control an AI service's prices, quotas, outages, changes or shutdown, and we are not responsible for them.</li>
+        <li>The <a th:href="${lp + '/refund'}" href="/en/refund">Refund Policy</a> refunds your subscription fee. We cannot refund what you paid to an AI service. For those charges, follow that service's own rules.</li>
         <li>Your API keys are stored on your computer. Trunifact sends each key only to its AI service, never to us.</li>
     </ul>
 

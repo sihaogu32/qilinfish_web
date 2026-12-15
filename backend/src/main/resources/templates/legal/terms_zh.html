@@ -36,7 +36,7 @@
 
     <h2 id="terms-subscription">4. 訂閱、續訂和取消</h2>
     <ul>
-        <li>Early Access 方案每月 US$5，由 Paddle 向你扣款。實際要付的金額，包含依你所在地要加的稅，以 Paddle 結帳畫面顯示的為準。</li>
+        <li>Early Access 方案每月 US$5，由 Paddle 向你扣款。實際要付的金額，包含依你所在地要加的稅，以 Paddle 結帳畫面顯示的為準。這個價格只是 Trunifact 軟體的費用，不含 AI 的費用（見第 6 段）。</li>
         <li>訂閱每個月自動續訂，自動扣款，直到你取消。</li>
         <li>你可以隨時取消：到 Paddle 的客戶頁面取消。<a href="https://trunifact.qilinfish.com/billing" rel="noopener">trunifact.qilinfish.com/billing</a> 會帶你到那一頁，用你訂閱時的 email 登入。你也可以寫信請我們幫你取消。取消後不會再扣款，你可以用到這一期結束。</li>
         <li>Trunifact 大約每天會連到我們的訂閱伺服器一次，確認訂閱還有效。所以你的電腦需要能連上網路。</li>
@@ -46,11 +46,14 @@
     <h2 id="terms-refund">5. 退款</h2>
     <p>每一次扣款後的 14 天內，你都可以申請退回那一次的全部金額，不需要說明原因。退款時，那一份訂閱會同時取消。完整的規則寫在<a th:href="${lp + '/refund'}" href="/refund">退款政策</a>。</p>
 
-    <h2 id="terms-ai-keys">6. 你自己的 AI 服務 API key 和費用</h2>
+    <h2 id="terms-ai-keys">6. AI 由你自己準備，費用和我們無關</h2>
     <ul>
-        <li>Trunifact 不包含 AI 服務。你要使用自己的 AI 服務帳號和 API key（例如 Anthropic 或 OpenAI，或你自己設定的相容服務），也可以用自己電腦上的本機模型。</li>
-        <li>AI 服務的費用由你直接付給那個服務，不包含在訂閱費用裡。</li>
-        <li>你使用 AI 服務時，適用那個服務自己的條款和隱私權政策。</li>
+        <li>Trunifact 不提供、不轉售、也不代購任何 AI 服務。訂閱費用只是 Trunifact 這個軟體的費用。</li>
+        <li>Trunifact 需要的 AI 由你自己準備。你可以用雲端的 AI 服務，也可以用你自己架設的模型。</li>
+        <li>用你自己設定的相容服務時，上網搜尋和讀取網頁還需要你自己的 Parallel 帳號和 API key。Parallel 這一類你為了使用 Trunifact 而連接的第三方服務，是相關衍生服務，也由你自己準備。這一段對「AI 服務」和「AI 的費用」的規定，同樣適用於相關衍生服務和它們的費用。</li>
+        <li>不論用哪一種，AI 的全部費用都由你自己負擔。雲端服務的使用費由你直接付給那個服務；自己架設時，硬體、電費和其他成本由你自己承擔。這些費用不經過我們，我們不收取、不代收、也不抽成，和我們沒有關係。</li>
+        <li>你和 AI 服務之間的關係，適用那個服務自己的條款和隱私權政策，不適用這份條款。AI 服務的價格、額度、中斷、變更或停止，我們不能控制，也不負責。</li>
+        <li><a th:href="${lp + '/refund'}" href="/refund">退款政策</a>退的是訂閱費用。你付給 AI 服務的費用，我們不能退還，請依那個服務自己的規則處理。</li>
         <li>你的 API key 存在你的電腦上，Trunifact 只把它送給對應的 AI 服務，不會送給我們。</li>
     </ul>
 

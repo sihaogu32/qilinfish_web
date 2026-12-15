@@ -78,4 +78,4 @@ qilinfish:
   # Empty = the three pages answer 404 and the footer has no links to them.
   legal:
     name: ${LEGAL_NAME:}
-    updated: 2026-12-09                        # "last updated" / effective date shown on all three pages
+    updated: 2026-12-15                        # "last updated" / effective date shown on all three pages

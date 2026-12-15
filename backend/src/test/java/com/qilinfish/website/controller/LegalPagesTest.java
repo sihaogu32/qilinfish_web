@@ -117,6 +117,46 @@ class LegalPagesTest {
     }
 
     @Test
+    void theTermsSayTheBuyerProvidesTheAiAndPaysForIt() {
+        String zh = ok("/terms");
+        assertThat(zh).contains(
+            "6. AI 由你自己準備，費用和我們無關",
+            "Trunifact 不提供、不轉售、也不代購任何 AI 服務。訂閱費用只是 Trunifact 這個軟體的費用。",
+            "Trunifact 需要的 AI 由你自己準備。你可以用雲端的 AI 服務，也可以用你自己架設的模型。",
+            "用你自己設定的相容服務時，上網搜尋和讀取網頁還需要你自己的 Parallel 帳號和 API key。",
+            "Parallel 這一類你為了使用 Trunifact 而連接的第三方服務，是相關衍生服務，也由你自己準備。",
+            "這一段對「AI 服務」和「AI 的費用」的規定，同樣適用於相關衍生服務和它們的費用。",
+            "不論用哪一種，AI 的全部費用都由你自己負擔。",
+            "雲端服務的使用費由你直接付給那個服務；自己架設時，硬體、電費和其他成本由你自己承擔。",
+            "這些費用不經過我們，我們不收取、不代收、也不抽成，和我們沒有關係。",
+            "你和 AI 服務之間的關係，適用那個服務自己的條款和隱私權政策，不適用這份條款。",
+            "AI 服務的價格、額度、中斷、變更或停止，我們不能控制，也不負責。",
+            "<a href=\"/refund\">退款政策</a>退的是訂閱費用。",
+            "你付給 AI 服務的費用，我們不能退還，請依那個服務自己的規則處理。",
+            "你的 API key 存在你的電腦上，Trunifact 只把它送給對應的 AI 服務，不會送給我們。",
+            "以 Paddle 結帳畫面顯示的為準。這個價格只是 Trunifact 軟體的費用，不含 AI 的費用（見第 6 段）。</li>")
+            .doesNotContain("你自己的 AI 服務 API key 和費用");
+        String en = ok("/en/terms");
+        assertThat(en).contains(
+            "6. You provide the AI; its costs have no connection with us",
+            "Trunifact does not provide or resell any AI service, and does not buy one for you. The subscription fee pays for the Trunifact software only.",
+            "You provide the AI that Trunifact needs. You can use a cloud AI service or a model that you run yourself.",
+            "If you use a compatible service you set up yourself, web search and page reading also need your own Parallel account and API key.",
+            "Third-party services like Parallel that you connect to Trunifact are related services, and you provide them too.",
+            "What this section says about an \"AI service\" and \"AI costs\" applies in the same way to related services and their costs.",
+            "In both cases, you pay all the AI costs. You pay a cloud service's usage charges directly to that service.",
+            "If you run a model yourself, you pay for the hardware, the electricity and any other costs.",
+            "These costs do not pass through us. We do not charge them, collect them or take a share of them, and they have no connection with us.",
+            "Your relationship with an AI service is covered by that service's own terms and privacy policy, not by these terms.",
+            "We do not control an AI service's prices, quotas, outages, changes or shutdown, and we are not responsible for them.",
+            "The <a href=\"/en/refund\">Refund Policy</a> refunds your subscription fee.",
+            "We cannot refund what you paid to an AI service. For those charges, follow that service's own rules.",
+            "Your API keys are stored on your computer. Trunifact sends each key only to its AI service, never to us.",
+            "is the amount shown at Paddle's checkout. This price pays for the Trunifact software only. It does not include AI costs (see section 6).</li>")
+            .doesNotContain("Your own AI service API keys and costs");
+    }
+
+    @Test
     void everyPageLinksToTheThreePagesInItsOwnLanguage() {
         String[] pages = { "/about", "/products", "/products/content", "/blog", "/cases", "/contact", "/resources",
             "/survey/verify", "/survey/content", "/terms", "/privacy", "/refund" };
