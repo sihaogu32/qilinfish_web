@@ -398,17 +398,20 @@ public class LicenseServer {
         mailCode(s);
         redirect(ex, P("/thanks") + "?t=" + s.token);
     }
-    /** 授權碼信：固定的下載連結和說明頁連結（paddle-live 行為 6、9，F7：信裡寫文字步驟，截圖在說明頁）。 */
+    /**
+     * 授權碼信：固定的下載連結和說明頁連結（paddle-live 行為 6、9，F7：信裡寫文字步驟，截圖在說明頁）。
+     * 一律英文（subscription-english D6），說明頁連到英文版；伺服器不存買家的語言（D8）。
+     */
     static void mailCode(Sub s) throws IOException {
-        writeMail("code", s.email, "你的 Trunifact 授權碼",
-            "感謝訂閱 Trunifact Early Access。\n\n授權碼：" + s.code
-            + "\n\n下載安裝檔：" + publicUrl + "/download"
-            + "\n\n安裝檔還沒有數位簽章，所以下載時瀏覽器會先把檔案擋下來。照下面的步驟保留檔案："
-            + "\n・Edge：在下載面板按「…」，按「保留」；出現對話框時，按「刪除」旁邊的箭頭，再按「仍要保留」。"
-            + "\n・Chrome：按工具列的下載圖示，按這個檔案，再按「下載可疑的檔案」。"
-            + "\n執行安裝檔時，如果 Windows 顯示「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」。"
-            + "\n有截圖的說明：" + publicUrl + "/download/help"
-            + "\n\n安裝後打開 Trunifact，貼上授權碼就能啟用。也可以在 Trunifact 裡輸入這個 email，用信裡的 6 位數驗證碼啟用。");
+        writeMail("code", s.email, "Your Trunifact license code",
+            "Thank you for subscribing to Trunifact Early Access.\n\nLicense code: " + s.code
+            + "\n\nDownload the installer: " + publicUrl + "/download"
+            + "\n\nThe installer does not have a digital signature yet, so your browser blocks the file at first. Follow these steps to keep the file:"
+            + "\n- Edge: In the Downloads panel, select \"…\" (More actions) > \"Keep\", then select the arrow next to \"Delete\" > \"Keep anyway\"."
+            + "\n- Chrome: Select the Downloads icon on the toolbar, select the file, then select \"Download suspicious file\"."
+            + "\nWhen you run the installer, if Windows shows \"Windows protected your PC\", select \"More info\", then select \"Run anyway\"."
+            + "\nHelp with screenshots: " + publicUrl + "/en/download/help"
+            + "\n\nAfter installation, open Trunifact and paste your license code to activate it. You can also enter this email in Trunifact and activate with the 6-digit verification code that we email to you.");
     }
     static Sub subByCode(String code) { for (Sub s : subs.values()) if (s.code.equals(code)) return s; return null; }
     /** 假付款模式：這個 email 最後一份訂閱。Paddle 模式：這個 email 唯一一份不是 canceled 的訂閱；沒有就回最後一份（讓啟用回 subscription-canceled）。 */
@@ -492,16 +495,17 @@ public class LicenseServer {
         {"chrome-2.png", "按「下載可疑的檔案」。"},
         {"chrome-3.png", "顯示「完成」。按檔名執行安裝檔。"}};
     // 英文說明頁（subscription-english 行為 7、D4）：截圖是 assets/ 的 en-*.png，Windows 11 上用 --lang=en-US 開的 Edge 和 Chrome。
+    // Edge 1–4 的文字照 2026-12-15 實拍的英文畫面（Edge 159）。Edge 5、Chrome 1–2 的寫法還要再確認（見 SE5）。
     static final String[][] HELP_EDGE_EN = {
-        {"en-edge-1.png", "When the download finishes, the downloads panel says \"Trunifact-….exe isn't commonly downloaded. Make sure you trust Trunifact-….exe before you open it.\" If the panel has closed, click the downloads icon in the toolbar to open it."},
-        {"en-edge-2.png", "Point to the file, click \"…\" (More actions), and then click \"Keep\"."},
-        {"en-edge-3.png", "A dialog opens: \"Make sure you trust Trunifact-….exe before you open it.\" The publisher is \"Unknown\". Do not click \"Delete\". Click the arrow next to it."},
-        {"en-edge-4.png", "Click \"Keep anyway\"."},
-        {"en-edge-5.png", "The file is kept. Click the file name to run the installer."}};
+        {"en-edge-1.png", "After the download finishes, the Downloads panel shows \"Trunifact-….exe isn't commonly downloaded. Make sure you trust … before you open it.\" If the panel is closed, select the Downloads icon on the toolbar to open it."},
+        {"en-edge-2.png", "Move the pointer over the file, select \"…\" (More actions), then select \"Keep\"."},
+        {"en-edge-3.png", "A dialog \"Make sure you trust Trunifact-….exe before you open it\" opens. It shows \"Publisher: Unknown\". Do not select \"Delete\". Select the arrow next to it."},
+        {"en-edge-4.png", "Select \"Keep anyway\"."},
+        {"en-edge-5.png", "The file is kept. Select the file name to run the installer."}};
     static final String[][] HELP_CHROME_EN = {
-        {"en-chrome-1.png", "When the download finishes, Chrome does not show a prompt. Click the downloads icon in the toolbar. It says \"Suspicious download blocked\". Click the file."},
-        {"en-chrome-2.png", "Click \"Download suspicious file\"."},
-        {"en-chrome-3.png", "The download shows as \"Done\". Click the file name to run the installer."}};
+        {"en-chrome-1.png", "After the download finishes, Chrome does not show a prompt. Select the Downloads icon on the toolbar. It shows \"Suspicious download blocked\". Select the file."},
+        {"en-chrome-2.png", "Select \"Download suspicious file\"."},
+        {"en-chrome-3.png", "The download history shows \"Done\". Select the file name to run the installer."}};
     static final Pattern HELP_IMG = Pattern.compile("(en-)?(edge-[1-5]|chrome-[1-3])\\.png");
     static String pageHelp() {
         List<String> missing = new ArrayList<>();
@@ -525,7 +529,7 @@ public class LicenseServer {
         b.append(t("<h2 id=run>執行安裝檔</h2><p>如果 Windows 顯示「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」。</p>"
             + "<p>安裝完成後打開 Trunifact，貼上授權碼就能啟用。</p>"
             + "<p class=meta>截圖是 Windows 11 繁體中文版的 Edge 和 Chrome。瀏覽器的版本不同時，文字和位置可能稍有不同。</p>",
-            "<h2 id=run>Run the installer</h2><p>If Windows shows \"Windows protected your PC\", click \"More info\", and then click \"Run anyway\".</p>"
+            "<h2 id=run>Run the installer</h2><p>If Windows shows \"Windows protected your PC\", select \"More info\", then select \"Run anyway\".</p>"
             + "<p>When the installation is complete, open Trunifact and paste your license code to activate it.</p>"
             + "<p class=meta>The screenshots show Edge and Chrome in English on Windows 11. In other browser versions, the text and positions can be slightly different.</p>"));
         if (!missing.isEmpty()) log("HELP missing " + String.join(",", missing) + " in " + assets);
@@ -612,7 +616,9 @@ public class LicenseServer {
                 otps.put(s.email.toLowerCase(Locale.ROOT), o); // 新的驗證碼取代同一個 email 的舊驗證碼
             }
         }
-        if (s != null) writeMail("otp", s.email, "你的 Trunifact 驗證碼", "驗證碼：" + o.otp + "\n\n" + (otpSeconds / 60) + " 分鐘內有效，只能用一次。輸入錯 " + OTP_TRIES + " 次就作廢，要重新取得。");
+        // 驗證碼信一律英文（subscription-english D6）
+        if (s != null) writeMail("otp", s.email, "Your Trunifact verification code", "Verification code: " + o.otp + "\n\nThis code is valid for " + (otpSeconds / 60)
+            + " minutes and works only once. After " + OTP_TRIES + " incorrect attempts, it stops working and you need to request a new one.");
         else log("OTP-START no subscription");
         json(ex, 200, "{\"ok\":true}"); // 沒有訂閱的 email 也回一樣的答案，不透露誰是客戶
     }

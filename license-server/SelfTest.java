@@ -193,7 +193,7 @@ public class SelfTest {
         enLeaks.clear(); enHan.clear(); enSwitches.clear(); enExceptions.clear(); enResponses = 0;
     }
 
-    static String otpFromMail() throws Exception { return get("/admin/outbox/latest?kind=otp").body().replaceAll("(?s).*驗證碼：(\\d{6}).*", "$1"); }
+    static String otpFromMail() throws Exception { return get("/admin/outbox/latest?kind=otp").body().replaceAll("(?s).*Verification code: (\\d{6}).*", "$1"); }
     static String sha(Path p) throws Exception { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(p))); }
     static long mails() throws Exception { try (var s = Files.list(data.resolve("outbox"))) { return s.count(); } }
 
@@ -263,8 +263,10 @@ public class SelfTest {
         expect("空的 token → 404", get("/thanks?t="), 404, "找不到這筆訂閱");
         String mail = get("/admin/outbox/latest?kind=code").body();
         check("「寄出」的授權碼信寫成檔案：收件人、授權碼", mail.contains("To: " + email) && mail.contains(code), mail.split("\n")[0]);
-        check("[PL2] 授權碼信有固定的下載連結、說明頁連結、Edge 和 Chrome 的文字步驟", mail.contains("下載安裝檔：" + base + "/download\n") && mail.contains("有截圖的說明：" + base + "/download/help")
-            && mail.contains("仍要保留") && mail.contains("下載可疑的檔案"), "");
+        check("[PL2] 授權碼信有固定的下載連結、說明頁連結、Edge 和 Chrome 的文字步驟", mail.contains("Download the installer: " + base + "/download\n") && mail.contains("Help with screenshots: " + base + "/en/download/help")
+            && mail.contains("Keep anyway") && mail.contains("Download suspicious file"), "");
+        check("[SE4] 中文頁買的也收英文的授權碼信：subject「Your Trunifact license code」，內文沒有中文字，說明頁連到 /en/download/help", mail.contains("Subject: Your Trunifact license code\n")
+            && mail.contains("License code: " + code) && !CJK.matcher(mail).find(), "");
         check("[PL2] 授權碼信和完成頁沒有「金鑰」「使用憑證」", !mail.contains("金鑰") && !mail.contains("使用憑證") && !thanks.contains("金鑰") && !thanks.contains("使用憑證"), "");
 
         // ---- 說明頁（PL2、F7） ----
@@ -346,6 +348,9 @@ public class SelfTest {
         check("「寄出」一封信", mails() == before + 1, "");
         String otp = otpFromMail();
         check("信裡是 6 位數驗證碼", otp.matches("\\d{6}"), otp);
+        String otpMail = get("/admin/outbox/latest?kind=otp").body();
+        check("[SE4] 驗證碼信是英文：subject「Your Trunifact verification code」，有效時間和次數，內文沒有中文字", otpMail.contains("Subject: Your Trunifact verification code\n")
+            && otpMail.contains("Verification code: " + otp + "\n\nThis code is valid for 10 minutes and works only once. After 5 incorrect attempts,") && !CJK.matcher(otpMail).find(), "");
         String wrong = otp.equals("000000") ? "111111" : "000000";
         expectErr("錯的驗證碼 → 403 bad-otp", finish(email, wrong, i2), 403, "bad-otp");
         expectErr("沒有訂閱的 email 的驗證碼 → 403 bad-otp", finish("nobody@example.com", otp, i2), 403, "bad-otp");
@@ -383,7 +388,7 @@ public class SelfTest {
         String site = "https://qilinfish.com";
         check("[PL1] 訂閱頁、結帳頁、付款完成頁、找不到的頁的頁尾都有服務條款、隱私權政策、退款政策（預設 --site-url）",
             footerOk(get("/subscribe").body(), site) && footerOk(get("/checkout").body(), site) && footerOk(get(loc).body(), site) && footerOk(get("/nope").body(), site), site);
-        check("[PL1] 授權碼信的連結用 --public-url（預設 http://127.0.0.1:<主埠>）", mail.contains(base + "/download/"), base);
+        check("[PL1] 授權碼信的連結用 --public-url（預設 http://127.0.0.1:<主埠>）", mail.contains(base + "/download\n") && mail.contains(base + "/en/download/help"), base);
 
         // ---- 更新付款方式的路徑（paddle-checkout 介面）：假付款模式轉到訂閱頁 ----
         HttpResponse<String> bill = get("/billing");
@@ -424,6 +429,12 @@ public class SelfTest {
         check(T + "/en/thanks：授權碼、下載 <public-url>/download、說明頁 <public-url>/en/download/help", th.contains("<h1 class=ok>Payment complete</h1>") && th.matches("(?s).*id=license-code>TRUN-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}<.*")
             && th.contains("id=download href='" + base + "/download'>Download the Trunifact installer<") && th.contains("id=help href='" + base + "/en/download/help'"), "");
         expect(T + "/en/thanks 錯的 token → 404 英文", enGet("/en/thanks?t=" + b64u(new byte[24])), 404, "<h1 class=bad>Subscription not found</h1>");
+        String enMail = get("/admin/outbox/latest?kind=code").body();
+        check("[SE4] 英文頁買的授權碼信：英文，下載 <public-url>/download，說明頁 <public-url>/en/download/help", enMail.contains("To: " + email + "\nSubject: Your Trunifact license code\n")
+            && enMail.contains("Download the installer: " + base + "/download\n") && enMail.contains("Help with screenshots: " + base + "/en/download/help\n") && !CJK.matcher(enMail).find(), enMail.split("\n")[0]);
+        List<String> badRows = new ArrayList<>();
+        for (String l : Files.readAllLines(data.resolve("subscriptions.tsv"), StandardCharsets.UTF_8)) if (!l.isBlank() && l.split("\t", -1).length != 16) badRows.add(l.split("\t")[0] + "=" + l.split("\t", -1).length);
+        check("[SE4] subscriptions.tsv 每一列還是 16 欄（不存語言，D8）", badRows.isEmpty(), String.join(",", badRows));
         HttpResponse<String> dl = enGet("/en/download");
         check(T + "/en/download → 302 到安裝檔（例外：安裝檔不在 /en/ 底下）", dl.statusCode() == 302 && dl.headers().firstValue("Location").orElse("").startsWith("/download/Trunifact"), dl.statusCode() + "");
         expect(T + "/en/download/<不存在的檔> → 404 英文", enGet("/en/download/Trunifact-9.exe"), 404, "<h1 class=bad>Installer not found</h1>");
@@ -641,10 +652,11 @@ public class SelfTest {
                 r1 != null && r1[0].equals("POST /client/v4/accounts/" + ACCOUNT + "/email/sending/send"), r1 == null ? "沒收到" : r1[0]);
             check("[PL2] 請求帶 Authorization: Bearer <CF_EMAIL_API_TOKEN>、Content-Type: application/json", r1 != null && ("Bearer " + TOKEN).equals(r1[1]) && r1[2] != null && r1[2].startsWith("application/json"), "");
             Object j = r1 == null ? null : LicenseJson.parse(r1[3]);
-            check("[PL2] 請求的 from、to、subject 對", j instanceof Map<?, ?> m && "qilinfish@qilinfish.com".equals(m.get("from")) && email.equals(m.get("to")) && "你的 Trunifact 授權碼".equals(m.get("subject")), r1 == null ? "" : r1[3].substring(0, Math.min(120, r1[3].length())));
+            check("[PL2] 請求的 from、to、subject 對", j instanceof Map<?, ?> m && "qilinfish@qilinfish.com".equals(m.get("from")) && email.equals(m.get("to")) && "Your Trunifact license code".equals(m.get("subject")), r1 == null ? "" : r1[3].substring(0, Math.min(120, r1[3].length())));
             String text = j instanceof Map<?, ?> m ? String.valueOf(m.get("text")) : "";
-            check("[PL2] 內文有授權碼、固定的下載連結 <public-url>/download、說明頁連結、文字步驟", text.contains("授權碼：" + code) && text.contains("下載安裝檔：" + PUB + "/download\n")
-                && text.contains("有截圖的說明：" + PUB + "/download/help") && text.contains("仍要保留") && text.contains("下載可疑的檔案"), code);
+            check("[PL2] 內文有授權碼、固定的下載連結 <public-url>/download、說明頁連結、文字步驟", text.contains("License code: " + code) && text.contains("Download the installer: " + PUB + "/download\n")
+                && text.contains("Help with screenshots: " + PUB + "/en/download/help") && text.contains("Keep anyway") && text.contains("Download suspicious file"), code);
+            check("[SE4] 經 API 寄的授權碼信也是英文，沒有中文字", !text.isEmpty() && !CJK.matcher(text).find(), "");
             Files.writeString(data.resolve("mail-code-text.txt"), text, StandardCharsets.UTF_8);
             long files1; try (var s = Files.list(data.resolve("outbox"))) { files1 = s.count(); }
             check("[PL2] 真的寄出時不寫成檔案", files1 == files0, files1 + " 個檔");
@@ -656,8 +668,8 @@ public class SelfTest {
             HttpResponse<String> s1 = start(email);
             String[] r2 = waitGot(2);
             Object j2 = r2 == null ? null : LicenseJson.parse(r2[3]);
-            check("[PL2] 驗證碼信也經假 API 寄出（subject「你的 Trunifact 驗證碼」，內文 6 位數）", s1.statusCode() == 200 && j2 instanceof Map<?, ?> m2 && "你的 Trunifact 驗證碼".equals(m2.get("subject"))
-                && String.valueOf(m2.get("text")).matches("(?s)驗證碼：\\d{6}.*"), s1.statusCode() + "");
+            check("[PL2] 驗證碼信也經假 API 寄出（subject「Your Trunifact verification code」，內文 6 位數）", s1.statusCode() == 200 && j2 instanceof Map<?, ?> m2 && "Your Trunifact verification code".equals(m2.get("subject"))
+                && String.valueOf(m2.get("text")).matches("(?s)Verification code: \\d{6}\n.*"), s1.statusCode() + "");
             HttpResponse<String> s2 = start(email);
             long ra = s2.statusCode() == 429 ? Long.parseLong(s2.body().replaceAll("\\D", "")) : -1;
             System.out.println("      預設限速，60 秒內第 2 次：" + s2.statusCode() + " " + s2.body() + " Retry-After: " + s2.headers().firstValue("Retry-After").orElse("-"));
@@ -734,7 +746,7 @@ public class SelfTest {
             check("[PL3] 完成頁的下載按鈕是 <public-url>/download", th.contains("id=download href='" + PUB + "/download'"), "");
             Thread.sleep(300);
             Path latest; try (var s = Files.list(data.resolve("outbox"))) { latest = s.filter(x -> x.toString().endsWith("-code.txt")).max(Comparator.naturalOrder()).orElse(null); }
-            check("[PL3] 信的下載連結是 <public-url>/download", latest != null && Files.readString(latest, StandardCharsets.UTF_8).contains("下載安裝檔：" + PUB + "/download\n"), "");
+            check("[PL3] 信的下載連結是 <public-url>/download", latest != null && Files.readString(latest, StandardCharsets.UTF_8).contains("Download the installer: " + PUB + "/download\n"), "");
             stopServer();
             // 2. 給 --release-url：302 到那個網址（本機有安裝檔也一樣）
             String rel = "https://github.com/example/trunifact/releases/download/v0.0.1/Trunifact-0.0.1.exe";
@@ -975,6 +987,13 @@ public class SelfTest {
             send("evt_selftest_en1", "subscription.created", sn);
             String thEn = enGet("/en/thanks?t=" + co[2]).body();
             check(T + "/en/thanks（付款完成）：英文，授權碼和下載", thEn.contains("<h1 class=ok>Payment complete</h1>") && codeOn(thEn) != null && thEn.contains("id=download"), "");
+            String pm = get("/admin/outbox/latest?kind=code").body();
+            check("[SE4] Paddle 模式（通知觸發）的授權碼信是英文，說明頁連到 /en/download/help", pm.contains("To: " + emailN + "\nSubject: Your Trunifact license code\n") && pm.contains("License code: " + codeOn(thEn))
+                && pm.contains(base + "/en/download/help") && !CJK.matcher(pm).find(), pm.split("\n")[0]);
+            List<String> bad = new ArrayList<>();
+            for (String[] fc : new String[][]{{"subscriptions.tsv", "16"}, {"orders.tsv", "5"}})
+                for (String l : Files.readAllLines(data.resolve(fc[0]), StandardCharsets.UTF_8)) if (!l.isBlank() && l.split("\t", -1).length != Integer.parseInt(fc[1])) bad.add(fc[0] + ":" + l.split("\t")[0]);
+            check("[SE4] Paddle 模式的資料檔欄數不變：subscriptions.tsv 16 欄、orders.tsv 5 欄（不存語言，D8）", bad.isEmpty(), String.join(",", bad));
             String[] dup = checkoutEn(emailN);
             check(T + "已有有效訂閱的 email → 409 英文，連到 /en/billing 和 /en/checkout", dup[0].equals("409") && dup[1].contains("This email already has an active subscription") && dup[1].contains("<a href='/en/billing'>Paddle's customer page</a>")
                 && dup[1].contains("href='/en/checkout'") && !dup[1].contains("Paddle.Checkout.open"), dup[0]);
