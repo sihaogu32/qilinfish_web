@@ -495,13 +495,13 @@ public class LicenseServer {
         {"chrome-2.png", "按「下載可疑的檔案」。"},
         {"chrome-3.png", "顯示「完成」。按檔名執行安裝檔。"}};
     // 英文說明頁（subscription-english 行為 7、D4）：截圖是 assets/ 的 en-*.png，Windows 11 上用 --lang=en-US 開的 Edge 和 Chrome。
-    // Edge 1–4 的文字照 2026-12-15 實拍的英文畫面（Edge 159）。Edge 5、Chrome 1–2 的寫法還要再確認（見 SE5）。
+    // Edge 1–5 的文字照 2026-12-15 實拍的英文畫面（Edge 159）。Chrome 1–2 的按鈕名稱還沒有核對過英文畫面（SE5，等使用者決定）。
     static final String[][] HELP_EDGE_EN = {
         {"en-edge-1.png", "After the download finishes, the Downloads panel shows \"Trunifact-….exe isn't commonly downloaded. Make sure you trust … before you open it.\" If the panel is closed, select the Downloads icon on the toolbar to open it."},
         {"en-edge-2.png", "Move the pointer over the file, select \"…\" (More actions), then select \"Keep\"."},
         {"en-edge-3.png", "A dialog \"Make sure you trust Trunifact-….exe before you open it\" opens. It shows \"Publisher: Unknown\". Do not select \"Delete\". Select the arrow next to it."},
         {"en-edge-4.png", "Select \"Keep anyway\"."},
-        {"en-edge-5.png", "The file is kept. Select the file name to run the installer."}};
+        {"en-edge-5.png", "The file is kept. Select \"Open file\" under the file name to run the installer."}};
     static final String[][] HELP_CHROME_EN = {
         {"en-chrome-1.png", "After the download finishes, Chrome does not show a prompt. Select the Downloads icon on the toolbar. It shows \"Suspicious download blocked\". Select the file."},
         {"en-chrome-2.png", "Select \"Download suspicious file\"."},
@@ -732,6 +732,7 @@ public class LicenseServer {
     }
     static String shell(String title, String body) {
         return "<!doctype html><html lang=" + t("zh-Hant", "en") + "><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>" + title + "</title>" + CSS
+            + (en() ? "<style>.meta{word-break:normal;overflow-wrap:anywhere}</style>" : "")   // 英文頁：.meta 不在單字中間斷行；中文頁不變
             + "<body><div class=top id=top>" + topLine() + "</div>" + langSwitch() + "<div class=card>" + body + "</div>" + footer() + "</body></html>";
     }
     static String pageSubscribe() {

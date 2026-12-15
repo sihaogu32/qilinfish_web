@@ -452,6 +452,8 @@ public class SelfTest {
             if (im.statusCode() == 200 && Arrays.equals(im.body(), Files.readAllBytes(assetsDir.resolve(n + ".png")))) same++;
         }
         check(T + "英文截圖都回 200，內容和 assets/ 的檔一樣", same == enImgs.size(), same + "/" + enImgs.size());
+        check("[SE5] 英文說明頁：Edge 第 5 步寫畫面上的 \"Open file\"；中文說明頁還是 8 張中文截圖", hb.contains("Select &quot;Open file&quot; under the file name to run the installer.")
+            && Pattern.compile("<img src='/download/help/(edge-[1-5]|chrome-[1-3])\\.png'").matcher(get("/download/help").body()).results().count() == 8, "英文截圖 " + enImgs);
         HttpResponse<String> img404 = enGet("/en/download/help/edge-9.png");
         check(T + "/en/download/help/<不在清單上的圖> → 404 英文，連回 /en/download/help", img404.statusCode() == 404 && img404.body().contains("<h1 class=bad>Image not found</h1>") && img404.body().contains("href='/en/download/help'"), img404.statusCode() + "");
         HttpResponse<String> nf = enGet("/en/nope");
