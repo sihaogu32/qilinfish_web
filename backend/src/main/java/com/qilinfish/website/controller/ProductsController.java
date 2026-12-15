@@ -135,12 +135,13 @@ public class ProductsController {
         }
         __model.addAttribute("planRows", rows);
         __model.addAttribute("plans", plans);
-        __model.addAttribute("subscribeUrl", subscribeUrl(subscriptionServerUrl));
+        // subscription-english behaviour 8, D1: the English page's button goes to the server's English entrance <url>/en/
+        __model.addAttribute("subscribeUrl", subscribeUrl(subscriptionServerUrl) + (en ? "en/" : ""));
         return "products_content";
     }
 
     /**
-     * The subscription server's entrance, the same on both languages (B4): the setting plus "/". A setting that is null,
+     * The subscription server's entrance (B4): the setting plus "/"; the English page adds "en/" (subscription-english D1). A setting that is null,
      * empty or only spaces gives the default (an empty environment variable is not "missing" to Spring); a trailing
      * slash in the setting is not doubled.
      */

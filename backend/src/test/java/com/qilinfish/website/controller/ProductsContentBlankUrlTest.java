@@ -26,9 +26,12 @@ class ProductsContentBlankUrlTest {
 
     @Test
     void anEmptySettingGivesTheRealServer() {
-        for (String path : new String[] { "/products/content", "/en/products/content" }) {
+        // subscription-english behaviour 8, D1: the Chinese button goes to <url>/ , the English one to <url>/en/
+        String[][] pages = { { "/products/content", "https://trunifact.qilinfish.com/" }, { "/en/products/content", "https://trunifact.qilinfish.com/en/" } };
+        for (String[] p : pages) {
+            String path = p[0];
             assertThat(http.getForObject(path, String.class)).as(path)
-                .contains("id=\"plan-cta-early-access\" href=\"https://trunifact.qilinfish.com/\"")
+                .contains("id=\"plan-cta-early-access\" href=\"" + p[1] + "\"")
                 .doesNotContain("id=\"plan-cta-early-access\" href=\"/\"");
         }
     }

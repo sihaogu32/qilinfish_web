@@ -28,11 +28,14 @@ class ProductsContentPlansSettingTest {
 
     @Test
     void theButtonsGoToTheSetAddressAndEveryPlanIdIsAColumn() {
-        for (String path : new String[] { "/products/content", "/en/products/content" }) {
+        // subscription-english behaviour 8, D1: the Chinese buttons go to <url>/ , the English ones to <url>/en/
+        String[][] pages = { { "/products/content", "http://127.0.0.1:18282/" }, { "/en/products/content", "http://127.0.0.1:18282/en/" } };
+        for (String[] p : pages) {
+            String path = p[0];
             String page = http.getForObject(path, String.class);
             assertThat(page).as(path).contains(
-                "id=\"plan-cta-early-access\" href=\"http://127.0.0.1:18282/\"",
-                "id=\"plan-cta-second\" href=\"http://127.0.0.1:18282/\"");
+                "id=\"plan-cta-early-access\" href=\"" + p[1] + "\"",
+                "id=\"plan-cta-second\" href=\"" + p[1] + "\"");
             assertThat(page).as(path).doesNotContain("trunifact.qilinfish.com", "http://127.0.0.1:18282//");
             assertThat(page).as(path).containsSubsequence("<th scope=\"col\">Trunifact Early Access</th>",
                 "<th scope=\"col\">pc.plans.second.name</th>", "<td>pc.plans.second.row.1</td>", "<td>pc.plans.second.row.5</td>");

@@ -28,18 +28,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ProductsContentControllerTest {
 
     static final String ZH_BUTTON = "<a class=\"qf-btn qf-btn--primary\" id=\"plan-cta-early-access\" href=\"https://trunifact.qilinfish.com/\">訂閱 Early Access <span class=\"arr\">→</span></a>";
-    static final String EN_BUTTON = "<a class=\"qf-btn qf-btn--primary\" id=\"plan-cta-early-access\" href=\"https://trunifact.qilinfish.com/\">Subscribe to Early Access <span class=\"arr\">→</span></a>";
+    static final String EN_BUTTON = "<a class=\"qf-btn qf-btn--primary\" id=\"plan-cta-early-access\" href=\"https://trunifact.qilinfish.com/en/\">Subscribe to Early Access <span class=\"arr\">→</span></a>";
 
     @Autowired
     TestRestTemplate http;
 
     @Test
     void bothLanguagesHaveTheTitleAndTheSubscribeButtonToTheDefaultServer() {
-        // product-plans B4, B5, F2: without the setting both buttons go to https://trunifact.qilinfish.com/ ; B6: no survey link
+        // product-plans B4, B5, F2: without the setting the buttons go to https://trunifact.qilinfish.com/ ; B6: no survey link
+        // subscription-english behaviour 8, D1: the English button goes to .../en/ , the Chinese one stays .../
         String zh = ok("/products/content");
         assertThat(zh).contains("<h1 class=\"sc-title\">每個事實都附原文，也附上它的限度</h1>", "<title>每個事實都附原文，也附上它的限度 — 麒麟魚 Qilinfish Studio</title>",
             ZH_BUTTON);
-        assertThat(zh).doesNotContain("survey/content");
+        assertThat(zh).doesNotContain("survey/content", "trunifact.qilinfish.com/en/");
         String en = ok("/en/products/content");
         assertThat(en).contains("<h1 class=\"sc-title\">Every fact comes with its source — and its limits</h1>", EN_BUTTON,
             "<html lang=\"en\"");
