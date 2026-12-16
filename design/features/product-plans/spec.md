@@ -1,6 +1,7 @@
 # 產品頁方案表（product-plans）規格
 
 - 狀態：已完成（2026-12-14 驗收，提交 4b74e2d、598e9f5、aa1023c；CompanyofOne 98699cb、9f35fe6）。F7 對 B11、V6 的偏離，使用者同日確認。
+- 被取代：2026-12-16 起，B1、F3，以及 B9（只限 `/products` 的卡片標題和搜尋說明）由 `design/features/landing-page/spec.md` 取代（那份規格的 B1、F3、B12；見它的「取代的舊決定」表）。這份文件的內文不改寫。
 - 票單：`design/features/product-plans/tickets.md`
 - 追蹤：CompanyofOne `docs/tracking.md` TR169（縮小）、TR171、TR172
 - 術語：CompanyofOne `CONTEXT.md` 的 Trunifact、Early Access、訂閱伺服器、學習區、腦力激盪區

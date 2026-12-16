@@ -51,11 +51,13 @@ backend/
 │   │   ├── ResourceLinkModel.java
 │   │   ├── SurveyFormModel.java                    # 查核問卷；金額與聯絡方式的檢查兩份問卷共用
 │   │   ├── SurveyContentFormModel.java             # 文章 app 問卷；選項存值（中文）也在這裡
-│   │   └── ArticlePackageModel.java                # 文章包的 article.json
+│   │   ├── ArticlePackageModel.java                # 文章包的 article.json
+│   │   └── LandingDemoModel.java                   # 產品頁的一個可以點的示範（`landing/` 裡的一個檔）
 │   ├── repository/
 │   │   ├── SurveyRepository.java                   # 問卷答案寫進 SQLite（survey、survey_content 兩張表，同一個檔）
 │   │   ├── ArticlePackageRepository.java           # 啟動時讀所有文章包並檢查，有錯就拒絕啟動
-│   │   └── ArticlePairRepository.java              # 讀 article-pairs.txt 並檢查
+│   │   ├── ArticlePairRepository.java              # 讀 article-pairs.txt 並檢查
+│   │   └── LandingDemoRepository.java              # 啟動時讀產品頁的 6 個示範檔；少了、不是 JSON、有不認得的欄位或沒有列，就拒絕啟動並寫出檔名
 │   ├── service/MailService.java                    # 聯絡表單寄信
 │   └── vb/                                         # ViewBinder（MVVM 的 VM）
 │       ├── AboutViewBinder.java
@@ -70,6 +72,7 @@ backend/
 │       └── BlogViewBinder.java
 └── src/main/resources/
     ├── application.yml                             # DB 連接埠保留 (3306)，autoconfig 已停用
+    ├── landing/                                    # 產品頁三個示範的資料：<learning｜data｜brainstorm>-<zh｜en>.json，啟動時讀一次，少了或壞了就拒絕啟動
     ├── i18n/                                       # 每頁一組：<頁>.properties 中文、<頁>_en.properties 英文；新頁的 key 加頁面前綴（survey_content 用 sc.）
     ├── static/css/qilinfish.css
     ├── static/js/qilinfish.js
@@ -78,12 +81,13 @@ backend/
         ├── fragments/layout.html                   # navbar / footer / background fragment
         ├── fragments/head.html                     # 新頁的 <head>：title、description、og（D52）
         ├── fragments/blog.html                     # 文章清單卡片的封面
+        ├── fragments/landing.html                  # 產品頁三個示範共用的版面（點一列，右邊換成那一筆的原文）
         ├── blog.html                               # 文章列表
         ├── blog/article.html                       # 所有文章共用的模板：網站外框 + 頁首 + body.html（提問框補上問卷按鈕）
         ├── about.html
         ├── products_index.html                     # 產品方案入口頁 /products（兩張產品卡）
         ├── products.html                           # 查核產品頁 /products/verify
-        ├── products_content.html                   # 文章 app 產品頁 /products/content
+        ├── products_content.html                   # Trunifact 產品頁（landing page）/products/content：六段，前三段各有一個可以點的示範
         ├── cases.html
         ├── contact.html
         ├── resources.html
@@ -180,5 +184,5 @@ docker cp qilinfish-web:/data/survey.db ./survey.db
   `qilinfish.js` 的 `initEvidenceDemo`；`qilinfish.css` 的 `.pc-cite`、`.pc-sent`、`.pc-evs`、`.pc-ev*`、`.pc-demo-wrap.is-open` 兩欄排法（兩份 CSS 一起刪）；
   `ProductsContentControllerTest.eachSentenceOpensItsEvidenceWordForWord` 與其他測試裡手寫句子的斷言（改測文章包段落）。
   還在引用已刪內容的文件：`design/features/content-product/spec.md`、`tickets.md`（D20、D21、`pc.ev.*` 鍵的說明；決策文件，照原樣保留為歷史，已由 article-evidence 規格取代）。
-  `pc.demo.from` 的文章標題仍是手寫，文章改標題時要一起改
+  2026-12-16 landing-page 拿掉文章摘錄的示範，`pc.demo.from` 已刪；產品頁的示範改讀 `backend/src/main/resources/landing/*.json`，不再引用文章標題
 - 定位句「每一句都查得到出處」字面上不成立（2026-11-05 列入追蹤）：實測 solo-trust 46/91、ai-handover 7/44 個文字區塊（段落、列點、表格格子）沒有任何證據標記。這句出現在產品頁標題、產品總覽、部落格文章最後一行、問卷與 `CONTEXT.md`。待決：改定位句，或要求文章每一句都有標記。**2026-11-05 結案**：定位句改成「每個事實都附原文，也附上它的限度」，規格與票單在 `design/features/fact-limits/`

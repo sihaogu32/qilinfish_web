@@ -2,6 +2,8 @@
 
 狀態：FL1–FL5 已完成（2026-11-05 驗收，提交 CompanyofOne 1318b5c–186c3d1、qilinfish_web 5b2bead–e8449c9）；FL6 已完成（2026-11-06 驗收，提交 CompanyofOne 9b3a58c–edd5d5b、qilinfish_web aa7a3f5；D15 已由 D16 取代）
 
+被取代：2026-12-16 起，D5、D6，以及 B10、D8（只限標題、搜尋說明、眉標、「為什麼平常做不到」那一行和文章結尾那一行）由 `design/features/landing-page/spec.md` 取代（那份規格的 D2、D5、D8、D9、F3；見它的「取代的舊決定」表）。這份文件的內文不改寫。
+
 ## 目標
 
 文章 app 的定位改成「每個事實都附原文，也附上它的限度」，而且這句話對網站上每一篇帶證據標記的文章都成立：
