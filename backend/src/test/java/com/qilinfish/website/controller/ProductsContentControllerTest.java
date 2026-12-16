@@ -110,7 +110,7 @@ class ProductsContentControllerTest {
             "id=\"lz-E6\"", "id=\"lz-E5\"", "id=\"lz-E1\"");
         // B6: the Data zone shows both files' sentences at once under the "compare" line
         assertThat(zh).containsSubsequence("<div class=\"pc-lz pc-lz--compare\" data-pc-lz=\"dz\" data-pc-compare=\"true\">",
-            "我想弄懂公司的請假和報帳流程", "<p class=\"pc-lz__sub\">報帳流程</p>",
+            "我想弄懂公司的報帳規定", "<p class=\"pc-lz__sub\">公司的費用報帳規定</p>",
             "href=\"#dz-f1\"", "2026 報帳須知.pdf", "href=\"#dz-f2\"", "員工手冊.docx",
             "<p class=\"pc-lz__flag\">兩個以上的檔都寫到，請對照</p>",
             "id=\"dz-f1\"", "費用發生後 14 日內提出", "id=\"dz-f2\"", "費用發生後 30 日內提出申請");
@@ -122,12 +122,12 @@ class ProductsContentControllerTest {
             "<p class=\"pc-lz__k\">對照原文後，改成</p>", "<p class=\"pc-lz__q\">2023、2024、2025 年承諾合約占營收<mark>超過</mark> 88%、96%、98%。</p>",
             "<p class=\"pc-lz__k\">對照原文，數字一致</p>",
             "<p class=\"pc-stats\"><span><b>3</b> 個問題</span><span><b>39</b> 個原始頁面</span><span><b>46</b> 筆說法，每一筆都附原文</span></p>");
-        // B5: the English page has another, English learning record; the English topic is "Expense claims"
+        // B5: the English page has another, English learning record; F8: the topic is the program's own output
         String en = ok("/en/products/content");
         assertThat(en).containsSubsequence("What you want to understand: What is RAG? (select a row to see the source text)",
             "href=\"#lz-E3\"", "<b>Twilio</b> calls it a technique.<sup>[E3]</sup>", "href=\"#lz-E7\"", "<b>AWS</b> calls it a technique.",
             "<p class=\"pc-lz__k\">E3 Quote</p>",
-            "<p class=\"pc-lz__sub\">Expense claims</p>", "<p class=\"pc-lz__flag\">Two or more files cover this; compare them</p>",
+            "<p class=\"pc-lz__sub\">expense claims</p>", "<p class=\"pc-lz__flag\">Two or more files cover this; compare them</p>",
             "within 14 days", "within 30 days",
             "<p class=\"pc-lz__k\">After checking the source text, changed to</p>",
             "<p class=\"pc-stats\"><span><b>3</b> questions</span><span><b>39</b> source pages</span><span><b>46</b> claims, each with its source text</span></p>");
