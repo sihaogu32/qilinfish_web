@@ -26,13 +26,17 @@ class ProductsIndexControllerTest {
         assertThat(zh).contains("<h1 class=\"sc-title\">交出去之前，先確定它站得住</h1>",
             "<title>交出去之前，先確定它站得住 — 麒麟魚 Qilinfish Studio</title>");
         assertThat(zh).containsSubsequence("href=\"/products/verify\"", "src=\"/media/report_clean.jpg\"", "AI 說「做完了」",
-            "href=\"/products/content\"", "src=\"/media/content_clean.jpg\"", "每個事實都附原文，也附上它的限度",
+            "href=\"/products/content\"", "src=\"/media/content_clean.jpg\"", "飛越你的認知，就從獨一無二的事實開始。",
             "也接 Web 開發與專案設計 →", "<a href=\"/contact\">聯絡我們</a>");
         assertThat(zh.split("class=\"pd-scene pe-card\"", -1)).hasSize(3);
         assertThat(zh).doesNotContain("<video", "治療", "預防", "……");
         // cards carry only picture, title and the link (2026-11-18)
         assertThat(zh).doesNotContain("交出去之前，找出錯在哪裡", "做的時候就留下證據", "給誰", "pe-card__text", "pe-card__for");
+        // B12: the content card and the search description carry the new positioning, no "limits"
+        assertThat(zh).contains("交出 AI 做的東西之前找出錯在哪裡，以及弄懂一件事時，讓每個事實都附上原文。").doesNotContain("限度");
         String en = ok("/en/products");
+        assertThat(en).contains("<b>Soar beyond what you know, starting with one-of-a-kind facts.</b>",
+            "and, when you set out to understand something, give every fact its source text.").doesNotContain("its limits");
         assertThat(en).contains("Before you hand it over, make sure it holds up", "href=\"/en/products/verify\"",
             "href=\"/en/products/content\"", "<a href=\"/en/contact\">Contact us</a>");
         assertThat(en.toLowerCase()).doesNotContain("<video", "cure", "treat", "prevent");
