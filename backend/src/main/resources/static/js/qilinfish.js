@@ -712,7 +712,7 @@
   }
 
   /**
-   * article-evidence B9–B13: inside every [data-ev-marks] box (an article, the product page demo), a click on any [n]
+   * article-evidence B9–B13: inside every [data-ev-marks] box (an article), a click on any [n]
    * of an evidence mark (sup.cite[data-e]) opens one panel right under its passage (paragraph, list item or table)
    * with every piece of evidence the mark points at, in data-e order, copied from <template data-ev-src="E…">.
    * One panel at a time; the same mark again closes it; Enter and Space work on a focused [n] (D7).
@@ -746,7 +746,6 @@
       box.querySelectorAll('template[data-ev-src]').forEach(function (t) { store[t.getAttribute('data-ev-src')] = t; });
       var panelId = 'ev-panel-' + (k + 1);
       var open = null;   // { mark, panel }
-      box.classList.add('is-live');   // the demo's hint shows only when clicking works
 
       // where the panel goes: under the table, at the end of a list item, or right after the paragraph
       function place(__mark, __panel) {
@@ -968,6 +967,36 @@
     onScroll();
   }
 
+  /**
+   * landing-page B3, B4, B6: each [data-pc-lz] demo on the product page. The rows are links to their panels, so without
+   * JavaScript every panel shows and a row jumps to its panel; here each row gets role="button" and aria-pressed, Enter
+   * (the link's own click) and Space choose it, and only the chosen row's panel shows. In compare mode
+   * ([data-pc-compare], the Data zone) every panel stays and the chosen one gets is-on. The first row starts chosen.
+   */
+  function initLandingDemos() {
+    document.querySelectorAll('[data-pc-lz]').forEach(function (box) {
+      var rows = Array.prototype.slice.call(box.querySelectorAll('[data-pc-row]'));
+      var panels = Array.prototype.slice.call(box.querySelectorAll('[data-pc-panel]'));
+      if (!rows.length) return;
+      var compare = box.hasAttribute('data-pc-compare');
+      function pick(row) {
+        rows.forEach(function (r) { r.setAttribute('aria-pressed', r === row ? 'true' : 'false'); });
+        panels.forEach(function (p) {
+          var on = p.id === row.getAttribute('aria-controls');
+          if (compare) p.classList.toggle('is-on', on); else p.hidden = !on;
+        });
+      }
+      rows.forEach(function (r) {
+        r.setAttribute('role', 'button');
+        r.setAttribute('tabindex', '0');   // Safari's Tab skips plain links
+        r.addEventListener('click', function (e) { e.preventDefault(); pick(r); });
+        r.addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); pick(r); } });
+      });
+      box.classList.add('is-live');
+      pick(rows[0]);
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initReader();
     initReveal();
@@ -981,5 +1010,6 @@
     initEvidenceMarks();
     initLangSwitcher();
     initViewSwitch();
+    initLandingDemos();
   });
 })();

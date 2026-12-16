@@ -1,0 +1,65 @@
+{
+  "title": "What you want to understand: What is RAG? (select a row to see the source text)",
+  "rows": [
+    {
+      "id": "E3",
+      "lead": "Twilio",
+      "label": "calls it a technique.",
+      "tag": "[E3]",
+      "blocks": [
+        {
+          "kicker": "E3 Quote",
+          "quote": "Retrieval-augmented generation (RAG) is a technique in which relevant content (typically text) gets retrieved and pre-processed to augment the prompt that gets passed to a Large Language Model to provide up-to-date knowledge to the model, improve accuracy and reduce the risk of hallucinations.",
+          "source": "What is Retrieval-Augmented Generation (RAG)? | Twilio",
+          "url": "https://www.twilio.com/docs/glossary/what-is-retrieval-augmented-generation",
+          "host": "twilio.com"
+        }
+      ]
+    },
+    {
+      "id": "E4",
+      "lead": "Google Cloud",
+      "label": "calls it an AI framework.",
+      "tag": "[E4]",
+      "blocks": [
+        {
+          "kicker": "E4 Quote",
+          "quote": "RAG, which stands for Retrieval-Augmented Generation, is an AI framework that combines the strengths of traditional information retrieval systems (such as search and databases) with the capabilities of generative large language models (LLMs).",
+          "source": "What is Retrieval-Augmented Generation (RAG)?",
+          "url": "https://cloud.google.com/use-cases/retrieval-augmented-generation",
+          "host": "cloud.google.com"
+        }
+      ]
+    },
+    {
+      "id": "E5",
+      "lead": "IBM",
+      "label": "calls it an architecture.",
+      "tag": "[E5]",
+      "blocks": [
+        {
+          "kicker": "E5 Quote",
+          "quote": "Retrieval augmented generation, or RAG, is an architecture for optimizing the performance of an artificial intelligence (AI) model by connecting it with external knowledge bases.",
+          "source": "What is RAG (Retrieval Augmented Generation)? | IBM",
+          "url": "https://www.ibm.com/think/topics/retrieval-augmented-generation",
+          "host": "ibm.com"
+        }
+      ]
+    },
+    {
+      "id": "E7",
+      "lead": "AWS",
+      "label": "calls it a technique.",
+      "tag": "[E7]",
+      "blocks": [
+        {
+          "kicker": "E7 Quote",
+          "quote": "Retrieval-augmented generation (RAG) is a technique that combines information retrieval with text generation to create accurate and contextual responses.",
+          "source": "Basic reasoning agents - AWS Prescriptive Guidance",
+          "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-patterns/basic-reasoning-agents.html",
+          "host": "docs.aws.amazon.com"
+        }
+      ]
+    }
+  ]
+}

@@ -22,9 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "qilinfish.articles.dir=../content/articles",
     "qilinfish.survey.db-path=target/test-survey.db",
-    "qilinfish.mail.enabled=false",
-    "qilinfish.demo.zh=58896b5f:E10",
-    "qilinfish.demo.en=09df222c:E12"
+    "qilinfish.mail.enabled=false"
 })
 class BlogViewSwitchRealContentTest {
 

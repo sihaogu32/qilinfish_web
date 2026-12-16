@@ -1,10 +1,8 @@
 package com.qilinfish.website.controller;
 
 import com.qilinfish.website.config.LangLocaleResolver;
-import com.qilinfish.website.config.LangPathFilter;
 import com.qilinfish.website.model.ScenarioModel;
-import com.qilinfish.website.repository.ArticlePackageRepository;
-import com.qilinfish.website.vb.BlogViewBinder;
+import com.qilinfish.website.repository.LandingDemoRepository;
 import com.qilinfish.website.vb.ProductsContentViewBinder;
 import com.qilinfish.website.vb.ProductsIndexViewBinder;
 import com.qilinfish.website.vb.ProductsViewBinder;
@@ -22,16 +20,13 @@ import java.util.Locale;
 /**
  * /products is the entry page to the two products (i18n/products_index*.properties, pe. keys);
  * /products/verify the verification product page, moved there unchanged (i18n/products*.properties);
- * /products/content the article-app product page (i18n/products_content*.properties, pc. keys).
+ * /products/content the Trunifact product page (i18n/products_content*.properties, pc. keys; demos in resources/landing/).
  */
 @Controller
 public class ProductsController {
 
     private final MessageSource messages;
-    private final ArticlePackageRepository articles;
-
-    private final ArticlePackageRepository.Passage demoZh;   // the /products/content demo paragraphs, found once at start-up
-    private final ArticlePackageRepository.Passage demoEn;
+    private final LandingDemoRepository demos;   // the product page's three demos, read once at start-up (landing-page B15)
 
     /** product-plans B5, F2: the subscription server when the setting is missing or blank. The only place this address is written. */
     static final String DEFAULT_SUBSCRIPTION_SERVER_URL = "https://trunifact.qilinfish.com";
@@ -44,37 +39,9 @@ public class ProductsController {
     /** product-plans B2, B3: one column of the plan table; cells.get(i) is the value for row i. */
     public record PlanColumn(String id, String name, String cta, List<String> cells) {}
 
-    /**
-     * F12: the demo paragraphs (application.yml qilinfish.demo, <package>:<E number>) are found once, at start-up.
-     * When either is missing the site does not start; the message names the language and the setting.
-     */
-    public ProductsController(MessageSource __messages, ArticlePackageRepository __articles,
-                              @Value("${qilinfish.demo.zh}") String __demoZh, @Value("${qilinfish.demo.en}") String __demoEn) {
+    public ProductsController(MessageSource __messages, LandingDemoRepository __demos) {
         this.messages = __messages;
-        this.articles = __articles;
-        List<String> problems = new ArrayList<>();
-        this.demoZh = findDemo(__articles, "zh", __demoZh, "", problems);
-        this.demoEn = findDemo(__articles, "en", __demoEn, LangPathFilter.EN_PREFIX, problems);
-        if (!problems.isEmpty()) {
-            throw new IllegalStateException("/products/content demo not found:\n  - " + String.join("\n  - ", problems));
-        }
-    }
-
-    /** The first <p> of the package whose evidence mark points at the E number; null after adding a problem. */
-    private static ArticlePackageRepository.Passage findDemo(ArticlePackageRepository __articles, String __lang, String __setting,
-                                                             String __linkPrefix, List<String> __problems) {
-        String[] demo = __setting.split(":", 2);
-        String slug = demo[0].trim();
-        String eId = demo.length > 1 ? demo[1].trim() : "";
-        if (__articles.findBySlug(slug).isEmpty()) {
-            __problems.add("qilinfish.demo." + __lang + " (" + __setting + "): article package '" + slug + "' not found");
-            return null;
-        }
-        return __articles.findPassage(slug, eId, __linkPrefix + "/blog/" + slug).orElseGet(() -> {
-            __problems.add("qilinfish.demo." + __lang + " (" + __setting + "): " + slug
-                + " has no <p> with an evidence mark that points at '" + eId + "'");
-            return null;
-        });
+        this.demos = __demos;
     }
 
     /** The entry page (spec B1–B6): two still cards (picture, title, link), both AI-made pictures that say so (D63). */
@@ -109,21 +76,15 @@ public class ProductsController {
         return "products";
     }
 
-    /** The article-app product page (content-product B8–B12, product-plans B1–B8). Copy: i18n/products_content*.properties, every key pc. */
+    /** The Trunifact product page (landing-page B1–B11; plan table product-plans B2–B8). Copy: i18n/products_content*.properties, every key pc. */
     @GetMapping("/products/content")
     public String renderContentProduct(Model __model, Locale __locale, HttpServletRequest __request) {
         ProductsContentViewBinder vb = new ProductsContentViewBinder();
         boolean en = LangLocaleResolver.isEnglish(__request);
-        ArticlePackageRepository.Passage demo = en ? demoEn : demoZh;
-        vb.setDemoHtml(demo.html());
-        vb.setDemoEvidence(demo.evidence());
-        // real examples: same rule as the line at the end of an article (B12 = B30), page language only (D46)
-        vb.setCases(articles.findEvidenceMarkedByLang(en).stream()
-            .map(a -> new BlogViewBinder.Card(a.getSlug(), a.getTitle(), a.getSummary(), a.getDate(),
-                ArticlePackageRepository.mediaUrl(a, a.getCover())))
-            .toList());
-        vb.setBrokenSteps(numbered("pc.why.broken.step.", __locale));
-        vb.setLineSteps(numbered("pc.why.line.step.", __locale));
+        // landing-page B3–B7: the three demos in the page language (B5: the English page has its own learning record)
+        vb.setLearning(demos.find("learning", en));
+        vb.setData(demos.find("data", en));
+        vb.setBrainstorm(demos.find("brainstorm", en));
         __model.addAttribute("vb", vb);
         // product-plans B2–B4, B8: rows pc.plans.row.N; one column per id in qilinfish.plans, its cells pc.plans.<id>.row.N
         List<String> rows = numbered("pc.plans.row.", __locale);
@@ -135,7 +96,8 @@ public class ProductsController {
         }
         __model.addAttribute("planRows", rows);
         __model.addAttribute("plans", plans);
-        // subscription-english behaviour 8, D1: the English page's button goes to the server's English entrance <url>/en/
+        // subscription-english behaviour 8, D1: the English page's buttons go to the server's English entrance <url>/en/
+        // landing-page B2: the first screen's button and the plan table's button use this same address
         __model.addAttribute("subscribeUrl", subscribeUrl(subscriptionServerUrl) + (en ? "en/" : ""));
         return "products_content";
     }

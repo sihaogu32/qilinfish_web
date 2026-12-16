@@ -1,36 +1,28 @@
 package com.qilinfish.website.vb;
 
-import com.qilinfish.website.model.EvidenceModel;
-
-import java.util.List;
+import com.qilinfish.website.model.LandingDemoModel;
 
 /**
- * ViewBinder for the article-app product page (/products/content) — the "VM" in MVVM.
- * Four parts in order (product-plans B1): the demo excerpt (a real paragraph read from an article package, article-evidence B14), why it usually breaks (two rows of steps), real examples,
- * plans (the plan table; its rows and columns are model attributes set by ProductsController). Fixed copy comes from i18n/products_content*.properties (pc. keys).
+ * ViewBinder for the Trunifact product page (/products/content) — the "VM" in MVVM.
+ * Six parts in order (landing-page B1): 1 Learning zone (the first screen), 2 Data zone, 3 Brainstorming zone,
+ * 4 where the source text comes from, 5 before you start, 6 plans. Parts 1–3 each have a clickable demo
+ * (resources/landing/*.json, read at start-up by LandingDemoRepository); the plan table's rows and columns are model
+ * attributes set by ProductsController. Fixed copy comes from i18n/products_content*.properties (pc. keys).
  */
 public class ProductsContentViewBinder {
 
-    private String demoHtml;               // the demo paragraph from an article package, as it is there (B14); null: no demo
-    private List<EvidenceModel> demoEvidence = List.of();   // the evidence its marks point at (same panel as the blog, B15)
-    private List<String> brokenSteps;      // the usual way: one tool per step
-    private List<String> lineSteps;        // one line, from the question to the finished piece
-    private List<BlogViewBinder.Card> cases;   // articles with evidence marks in the page language; empty hides part 3 (D59)
+    private LandingDemoModel learning;     // part 1
+    private LandingDemoModel data;         // part 2
+    private LandingDemoModel brainstorm;   // part 3
 
     public ProductsContentViewBinder() { }
 
-    public String getDemoHtml() { return demoHtml; }
-    public void setDemoHtml(String __html) { this.demoHtml = __html; }
+    public LandingDemoModel getLearning() { return learning; }
+    public void setLearning(LandingDemoModel __demo) { this.learning = __demo; }
 
-    public List<EvidenceModel> getDemoEvidence() { return demoEvidence; }
-    public void setDemoEvidence(List<EvidenceModel> __evidence) { this.demoEvidence = __evidence; }
+    public LandingDemoModel getData() { return data; }
+    public void setData(LandingDemoModel __demo) { this.data = __demo; }
 
-    public List<String> getBrokenSteps() { return brokenSteps; }
-    public void setBrokenSteps(List<String> __steps) { this.brokenSteps = __steps; }
-
-    public List<String> getLineSteps() { return lineSteps; }
-    public void setLineSteps(List<String> __steps) { this.lineSteps = __steps; }
-
-    public List<BlogViewBinder.Card> getCases() { return cases; }
-    public void setCases(List<BlogViewBinder.Card> __cases) { this.cases = __cases; }
+    public LandingDemoModel getBrainstorm() { return brainstorm; }
+    public void setBrainstorm(LandingDemoModel __demo) { this.brainstorm = __demo; }
 }

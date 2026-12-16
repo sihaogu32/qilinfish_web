@@ -23,8 +23,6 @@ import static org.assertj.core.api.Assertions.assertThat;
     "qilinfish.articles.dir=src/test/resources/articles",
     "qilinfish.survey.db-path=target/test-survey.db",
     "qilinfish.mail.enabled=false",
-    "qilinfish.demo.zh=test-en-image:E1",
-    "qilinfish.demo.en=test-en-image:E1",
     "qilinfish.legal.name=（測試用名稱）",
     "qilinfish.legal.updated=2026-12-09"
 })

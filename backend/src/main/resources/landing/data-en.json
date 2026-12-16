@@ -1,0 +1,30 @@
+{
+  "compare": true,
+  "title": "I want to understand how leave and expense claims work at our company",
+  "sub": "Expense claims",
+  "notes": [
+    "Two or more files cover this; compare them"
+  ],
+  "rows": [
+    {
+      "id": "f1",
+      "label": "2026 Expense Claim Guide.pdf",
+      "blocks": [
+        {
+          "kicker": "2026 Expense Claim Guide.pdf",
+          "quote": "From 1 January 2026, expense claims must be submitted within 14 days of the date the expense was incurred, and the Finance Department will reject late claims."
+        }
+      ]
+    },
+    {
+      "id": "f2",
+      "label": "Employee Handbook.docx",
+      "blocks": [
+        {
+          "kicker": "Employee Handbook.docx",
+          "quote": "Expense claims must be submitted within 30 days of the date the expense was incurred; late claims are accepted only at the department manager's discretion."
+        }
+      ]
+    }
+  ]
+}

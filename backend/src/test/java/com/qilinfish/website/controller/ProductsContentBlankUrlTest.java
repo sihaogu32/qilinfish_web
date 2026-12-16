@@ -13,8 +13,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "qilinfish.articles.dir=src/test/resources/articles",
-    "qilinfish.demo.zh=test-zh-solo:E1",
-    "qilinfish.demo.en=test-en-image:E1",
     "qilinfish.survey.db-path=target/test-survey.db",
     "qilinfish.mail.enabled=false",
     "qilinfish.subscription-server.url="

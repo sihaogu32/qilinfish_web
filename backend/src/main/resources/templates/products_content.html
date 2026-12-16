@@ -1,68 +1,59 @@
 <!DOCTYPE html>
 <html th:lang="${htmlLang}" lang="zh-Hant-TW" xmlns:th="http://www.thymeleaf.org">
-<!--/* The article-app product page (content-product B8–B12, product-plans B1–B6): four parts in order, no scenario cards;
-       the plan table is the only place with a price. Every key is pc.* (i18n/products_content*.properties). */-->
+<!--/* The Trunifact product page (landing-page B1–B11): six parts, no eyebrows (F3); the plan table is the only place with a price (B8).
+       Every key is pc.* (i18n/products_content*.properties); the demos are LandingDemoModel (resources/landing/*.json). */-->
 <head th:replace="~{fragments/head :: headDesc(#{pc.title}, #{pc.description})}"></head>
 <body>
 <div th:replace="~{fragments/layout :: background}"></div>
 <nav th:replace="~{fragments/layout :: navbar('products')}"></nav>
 
 <main class="qf-page">
-
-    <!-- ---- 1 the demo: a real excerpt from one of our articles ---- -->
-    <section class="sv-section pc-open">
-        <div class="sv-eb" th:text="#{pc.eyebrow}">PRODUCT // every fact, with its limits</div>
-        <h1 class="sc-title" th:text="#{pc.title}">每個事實都附原文，也附上它的限度</h1>
-        <!--/* article-evidence B14–B15: a real paragraph from an article package (Chinese 58896b5f, English 09df222c,
-               application.yml qilinfish.demo); its [n] open the same panel as the article page (D5, D7), one at a time.
-               Without JavaScript the [n] go to the article's reference list (F7). */-->
-        <div class="pc-demo-wrap" th:if="${vb.demoHtml != null}" th:attr="data-ev-marks=#{blog.ev.panel}">
-            <figure class="pc-demo">
-                <div class="pc-demo__hint" th:text="#{pc.demo.hint}">點編號，看這段話的出處</div>
-                <div class="pc-demo__text" th:utext="${vb.demoHtml}"><p>Ipsos 2025 年在 30 個國家訪問了 23,216 人……</p></div>
-                <figcaption class="pc-demo__from" th:text="#{pc.demo.from}">摘自本站文章</figcaption>
-            </figure>
-            <th:block th:replace="~{fragments/blog :: evidenceStore(${vb.demoEvidence})}"></th:block>
+    <!-- ---- 1 Learning zone: the first screen (B2); its button is the plan table's button, same address ---- -->
+    <section class="sv-section pc-hero">
+        <div class="pc-name" th:text="#{pc.name}">Trunifact</div>
+        <h1 class="sc-title" th:text="#{pc.title}">飛越你的認知，就從獨一無二的事實開始。</h1>
+        <p class="sc-why" th:text="#{pc.hero.sub}">寫下您想弄懂的事。Trunifact 為您網羅、整理資料，附上原文；想法由您自己寫。</p>
+        <div class="pc-cta">
+            <a class="qf-btn qf-btn--primary" id="hero-cta" th:href="${subscribeUrl}" href="#"><th:block th:text="${plans[0].cta}">訂閱 Early Access</th:block> <span class="arr">→</span></a>
+            <small th:text="#{pc.hero.req}">Windows · AI 自備</small>
         </div>
+        <div th:replace="~{fragments/landing :: demo(${vb.learning}, 'lz')}"></div>
     </section>
 
-    <!-- ---- 2 why it usually breaks: five tools, five breaks; one line, one source trail ---- -->
+    <!-- ---- 2 Data zone (B6): both files' sentences show at once ---- -->
     <section class="sv-section sv-section--flush">
-        <div class="sv-eb" th:text="#{pc.why.eyebrow}">WHY // where the source gets lost</div>
-        <h2 class="pd-h2" th:text="#{pc.why.title}">為什麼平常做不到</h2>
-        <div class="pc-chain">
-            <div class="pc-chain__row pc-chain__row--broken">
-                <b class="pc-chain__label" th:text="#{pc.why.broken.label}">平常的做法：五個工具</b>
-                <ol class="pc-steps"><li th:each="st : ${vb.brokenSteps}" th:text="${st}">查資料</li></ol>
-                <p th:text="#{pc.why.broken.text}">每換一次工具，出處連結就斷一次。</p>
-            </div>
-            <div class="pc-chain__row pc-chain__row--line">
-                <b class="pc-chain__label" th:text="#{pc.why.line.label}">同一條線：從提問到成品</b>
-                <ol class="pc-steps"><li th:each="st : ${vb.lineSteps}" th:text="${st}">提問</li></ol>
-                <p th:text="#{pc.why.line.text}">從提問到成品都在同一條流程裡。</p>
-            </div>
+        <h2 class="pd-h2" th:text="#{pc.data.title}">也能只讀您自己的檔案</h2>
+        <p class="sc-why" th:text="#{pc.data.text}">公司內規、會議紀錄、研究報告。放進資料區，Trunifact 找出原句，標明是哪個檔。</p>
+        <div th:replace="~{fragments/landing :: demo(${vb.data}, 'dz')}"></div>
+        <p class="pc-note" th:text="#{pc.data.note}">示範資料，檔案內容是虛構的。</p>
+    </section>
+
+    <!-- ---- 3 Brainstorming zone (B7) ---- -->
+    <section class="sv-section sv-section--flush">
+        <h2 class="pd-h2" th:text="#{pc.bs.title}">把一個主題，逐筆驗證</h2>
+        <p class="sc-why" th:text="#{pc.bs.text}">腦力激盪區把主題拆成問題，找出各方說法，再一筆一筆回到原始頁面核對。找不到原文的說法，不算證據。</p>
+        <div th:replace="~{fragments/landing :: demo(${vb.brainstorm}, 'bz')}"></div>
+        <p class="pc-stats" th:if="${vb.brainstorm.stats != null}"><span th:each="st : ${vb.brainstorm.stats}"><b th:text="${st.n}">3</b> <th:block th:text="${st.t}">個問題</th:block></span></p>
+    </section>
+
+    <!-- ---- 4 where the source text comes from ---- -->
+    <section class="sv-section sv-section--flush">
+        <h2 class="pd-h2" th:text="#{pc.how.title}">原文由程式取下，不是 AI 寫的</h2>
+        <div class="pc-three">
+            <div th:each="n : ${#numbers.sequence(1, 3)}"><b th:text="#{${'pc.how.' + n + '.k'}}">找</b><p th:text="#{${'pc.how.' + n + '.t'}}">AI 找出哪一句和您的問題有關。</p></div>
         </div>
     </section>
 
-    <!-- ---- 3 real examples: our articles with evidence marks, in this language; no such article, no part 3 (D59) ---- -->
-    <section class="sv-section sv-section--flush" data-pc-cases th:unless="${#lists.isEmpty(vb.cases)}">
-        <div class="sv-eb" th:text="#{pc.cases.eyebrow}">CASES // made this way</div>
-        <h2 class="pd-h2" th:text="#{pc.cases.title}">實際案例</h2>
-        <div class="bl-list">
-            <a class="bl-card" th:each="c : ${vb.cases}" th:href="${lp + '/blog/' + c.slug}" href="/blog/58896b5f">
-                <div class="bl-card__img"><div th:replace="~{fragments/blog :: cardCover(${c.coverUrl})}"></div></div>
-                <div class="bl-card__tx">
-                    <time class="bl-date" th:datetime="${c.date}" th:text="${c.date}">2026-10-28</time>
-                    <b th:text="${c.title}">文章標題</b>
-                    <span class="pd-scene__go">[[#{blog.readMore}]] <span class="arr">→</span></span>
-                </div>
-            </a>
+    <!-- ---- 5 before you start ---- -->
+    <section class="sv-section sv-section--flush">
+        <h2 class="pd-h2" th:text="#{pc.need.title}">開始之前</h2>
+        <div class="pc-three">
+            <div th:each="n : ${#numbers.sequence(1, 3)}"><b th:text="#{${'pc.need.' + n + '.k'}}">一台 Windows 電腦</b><p th:text="#{${'pc.need.' + n + '.t'}}">一份訂閱用在一台電腦，要能上網確認訂閱。</p></div>
         </div>
     </section>
 
-    <!-- ---- 4 plans (product-plans B2–B4): rows are items, one column per plan in ${plans}; the last row holds the buttons ---- -->
+    <!-- ---- 6 plans (product-plans B2–B4, landing-page B8): rows are items, one column per plan in ${plans}; the last row holds the buttons ---- -->
     <section class="sv-section sv-section--flush" id="plans">
-        <div class="sv-eb" th:text="#{pc.plans.eyebrow}">PLANS // what the subscription includes</div>
         <h2 class="pd-h2" th:text="#{pc.plans.title}">方案</h2>
         <div class="bl-table pc-plans">
             <table>
@@ -86,6 +77,6 @@
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
-<script th:src="@{/js/qilinfish.js(v='20261105-evidence')}" src="/js/qilinfish.js"></script>
+<script th:src="@{/js/qilinfish.js(v='20261216-landing')}" src="/js/qilinfish.js"></script>
 </body>
 </html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* landing-page B3–B7: one clickable demo (LandingDemoModel), key is the id prefix of its panels (lz, dz, bz).
+       Every row is a link to its panel, so without JavaScript all panels show and a row jumps to its panel (B4).
+       qilinfish.js (initLandingDemos, [data-pc-lz]) gives the rows role="button" and aria-pressed, makes Space work, and
+       shows one panel at a time; in compare mode (the Data zone, B6) every panel stays and the chosen one is highlighted. */-->
+<div th:fragment="demo(d, key)" class="pc-lz" th:classappend="${d.compare} ? 'pc-lz--compare'"
+     th:attr="data-pc-lz=${key},data-pc-compare=${d.compare ? 'true' : null}">
+    <div class="pc-lz__list">
+        <p class="pc-lz__k" th:text="${d.title}">想弄懂的事：RAG 是什麼（點一列看原文）</p>
+        <p class="pc-lz__sub" th:if="${d.sub != null}" th:text="${d.sub}">AI 找到的說法（點一筆看核對）</p>
+        <ul>
+            <li th:each="r : ${d.rows}"><a class="pc-lz__row" th:href="${'#' + key + '-' + r.id}" th:attr="aria-controls=${key + '-' + r.id},data-pc-row=${r.id}"
+                ><b th:if="${r.lead != null}" th:text="${r.lead}">Microsoft</b><th:block th:if="${r.lead != null}"> </th:block><th:block th:text="${r.label}">稱它是模式</th:block><sup th:if="${r.tag != null}" th:text="${r.tag}">[E4]</sup></a></li>
+        </ul>
+    </div>
+    <div class="pc-lz__panels" th:attr="aria-live=${d.compare ? null : 'polite'}">
+        <th:block th:if="${d.compare and d.notes != null}"><p class="pc-lz__flag" th:each="t : ${d.notes}" th:text="${t}">兩個以上的檔都寫到，請對照</p></th:block>
+        <div class="pc-lz__panel" th:each="r : ${d.rows}" th:id="${key + '-' + r.id}" data-pc-panel>
+            <p class="pc-lz__for" th:unless="${d.compare}"><b th:if="${r.lead != null}" th:text="${r.lead + ' '}">Microsoft </b><th:block th:text="${r.label}">稱它是模式</th:block></p>
+            <th:block th:each="b : ${r.blocks}">
+                <p class="pc-lz__k" th:if="${b.kicker != null}" th:text="${b.kicker}">E4 原文引句</p>
+                <p class="pc-lz__q" th:if="${b.quote != null}" th:utext="${b.quote}">Retrieval augmented generation (RAG) is a pattern that combines search with large language models (LLMs) so responses are grounded in your data.</p>
+                <p class="pc-lz__src" th:if="${b.source != null}"><th:block th:text="${b.source}">Retrieval augmented generation (RAG) and indexes in Microsoft Foundry - Microsoft Foundry</th:block><th:block th:if="${b.url != null}"><br><a th:href="${b.url}" target="_blank" rel="noopener" th:text="${b.host}">learn.microsoft.com</a></th:block></p>
+            </th:block>
+        </div>
+    </div>
+</div>
+</body>
+</html>

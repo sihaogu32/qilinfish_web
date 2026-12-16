@@ -1,0 +1,65 @@
+{
+  "title": "想弄懂的事：RAG 是什麼（點一列看原文）",
+  "rows": [
+    {
+      "id": "E4",
+      "lead": "Microsoft",
+      "label": "稱它是模式",
+      "tag": "[E4]",
+      "blocks": [
+        {
+          "kicker": "E4 原文引句",
+          "quote": "Retrieval augmented generation (RAG) is a pattern that combines search with large language models (LLMs) so responses are grounded in your data.",
+          "source": "Retrieval augmented generation (RAG) and indexes in Microsoft Foundry - Microsoft Foundry",
+          "url": "https://learn.microsoft.com/azure/ai-studio/concepts/retrieval-augmented-generation?WT.mc_id=studentamb_225706",
+          "host": "learn.microsoft.com"
+        }
+      ]
+    },
+    {
+      "id": "E6",
+      "lead": "IBM",
+      "label": "稱它是架構",
+      "tag": "[E6]",
+      "blocks": [
+        {
+          "kicker": "E6 原文引句",
+          "quote": "Retrieval augmented generation, or RAG, is an architecture for optimizing the performance of an artificial intelligence (AI) model by connecting it with external knowledge bases.",
+          "source": "What is RAG (Retrieval Augmented Generation)? | IBM",
+          "url": "https://www.ibm.com/think/topics/retrieval-augmented-generation?cm_sp=ibmdev-_-developer-blogs-_-ibmcom",
+          "host": "ibm.com"
+        }
+      ]
+    },
+    {
+      "id": "E5",
+      "lead": "Twilio",
+      "label": "稱它是技術",
+      "tag": "[E5]",
+      "blocks": [
+        {
+          "kicker": "E5 原文引句",
+          "quote": "Retrieval-augmented generation (RAG) is a technique in which relevant content (typically text) gets retrieved and pre-processed to augment the prompt that gets passed to a Large Language Model to provide up-to-date knowledge to the model, improve accuracy and reduce the risk of hallucinations.",
+          "source": "What is Retrieval-Augmented Generation (RAG)? | Twilio",
+          "url": "https://www.twilio.com/docs/glossary/what-is-retrieval-augmented-generation",
+          "host": "twilio.com"
+        }
+      ]
+    },
+    {
+      "id": "E1",
+      "lead": "Google Cloud",
+      "label": "稱它是 AI 框架",
+      "tag": "[E1]",
+      "blocks": [
+        {
+          "kicker": "E1 原文引句",
+          "quote": "RAG, which stands for Retrieval-Augmented Generation, is an AI framework that combines the strengths of traditional information retrieval systems (such as search and databases) with the capabilities of generative large language models (LLMs).",
+          "source": "What is Retrieval-Augmented Generation (RAG)?",
+          "url": "https://cloud.google.com/use-cases/retrieval-augmented-generation",
+          "host": "cloud.google.com"
+        }
+      ]
+    }
+  ]
+}
