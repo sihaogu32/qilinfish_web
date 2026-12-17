@@ -197,6 +197,156 @@ class LegalPagesTest {
         assertThat(footer("/en/blog/test-en-image")).contains("<a href=\"/en/terms\">Terms of Service</a>");
     }
 
+    /** policy-peer-review behaviours 1–2 (P2, P8): section 4 gets the Early Access item after the price and the end-of-subscription item last. */
+    @Test
+    void termsSection4ExplainsEarlyAccessAndWhatHappensAfterTheSubscriptionEnds() {
+        List<String> zh = items(section(ok("/terms"), "terms-subscription", "terms-refund"));
+        assertThat(zh).as("/terms section 4 items").hasSize(7);
+        assertThat(zh.get(0)).startsWith("Early Access 方案每月 US$5");
+        assertThat(zh.get(1)).isEqualTo(
+            "Early Access 表示 Trunifact 還在持續開發，功能可能增加、調整或移除。這不影響你取消訂閱和申請退款的權利。");
+        assertThat(zh.get(2)).isEqualTo("訂閱每個月自動續訂，自動扣款，直到你取消。");
+        assertThat(zh.get(6)).isEqualTo(
+            "訂閱結束後，Trunifact 最晚在一天後停止運作，之後就不能再使用，包括查看和匯出文章。你的文章和檔案仍然留在你的電腦上，我們不會刪除。"
+                + "請在訂閱結束之前，匯出你需要的文章。重新訂閱後，你可以繼續使用原來的內容。");
+        List<String> en = items(section(ok("/en/terms"), "terms-subscription", "terms-refund"));
+        assertThat(en).as("/en/terms section 4 items").hasSize(7);
+        assertThat(en.get(0)).startsWith("The Early Access plan costs US$5 per month");
+        assertThat(en.get(1)).isEqualTo("Early Access means that Trunifact is still being developed, and features may be added, "
+            + "changed or removed. This does not affect your right to cancel your subscription or ask for a refund.");
+        assertThat(en.get(2)).isEqualTo("The subscription renews and is charged automatically every month until you cancel.");
+        assertThat(en.get(6)).isEqualTo("After your subscription ends, Trunifact stops working within one day. You can then no longer use it, and this includes viewing "
+            + "and exporting articles. Your articles and files stay on your computer, and we do not delete them. Please export "
+            + "the articles you need before your subscription ends. If you subscribe again, you can continue with the same content.");
+    }
+
+    /** policy-peer-review behaviour 3 (P4, P5): section 7 is these seven items in this order. */
+    @Test
+    void termsSection7HasTheSevenItemsOfTheSpec() {
+        assertThat(items(section(ok("/terms"), "terms-ai-output", "terms-prohibited"))).containsExactly(
+            "你用 Trunifact 產出的文章和其他內容，在你和我們之間歸你所有。我們不主張這些內容的權利。",
+            "我們只提供框架，不提供任何形式的答案。你必須對產出負責任。",
+            "AI 產出的內容可能有錯誤、遺漏或過時的資訊。Trunifact 的查核能幫你找出一部分問題，但不能保證找出全部。",
+            "AI 產出的內容不是法律、醫療、財務或其他專業建議。需要專業判斷時，請找合格的專業人員。"
+                + "AI 也可能為別人產出相似的內容，所以我們不保證你的內容獨一無二。",
+            "發表或使用之前，請自己檢查內容。",
+            "你放進 Trunifact 的資料（例如上傳的檔案），你要有權利使用。",
+            "你的文章和檔案存在你的電腦上。我們沒有副本，也不能幫你救回。請自己備份重要的內容。");
+        assertThat(ok("/terms")).doesNotContain("你要為你發表和使用的內容負責");
+        assertThat(items(section(ok("/en/terms"), "terms-ai-output", "terms-prohibited"))).containsExactly(
+            "As between you and us, the articles and other content you produce with Trunifact are yours. We claim no rights in them.",
+            "We provide only a framework. We do not provide answers of any kind. You must take responsibility for the output.",
+            "AI output can contain mistakes, gaps or out-of-date information. Trunifact's checks can help you find some of these "
+                + "problems, but they cannot promise to find all of them.",
+            "AI output is not legal, medical, financial or other professional advice. When you need professional judgment, ask a "
+                + "qualified professional. AI can also produce similar content for other people, so we do not promise that your "
+                + "content is unique.",
+            "Check the content yourself before you publish or use it.",
+            "You must have the right to use the material you put into Trunifact, such as files you upload.",
+            "Your articles and files are stored on your computer. We have no copy and cannot recover them for you. "
+                + "Please back up important content yourself.");
+        assertThat(ok("/en/terms")).doesNotContain("You are responsible for what you publish and use");
+    }
+
+    /** policy-peer-review behaviours 4–5 (P1, P6): four new prohibited uses before the last one, and the notice-and-refund paragraph last. */
+    @Test
+    void termsSection8AddsFourUsesAndTheRefundWhenWeStop() {
+        String zh = section(ok("/terms"), "terms-prohibited", "terms-warranty");
+        assertThat(items(zh)).containsExactly(
+            "做違反法律的事；",
+            "詐騙、發送垃圾訊息，或冒充別人；",
+            "侵害別人的著作權、商標或其他權利；",
+            "產生騷擾、仇恨、未經當事人同意的性內容，或其他傷害別人的內容；",
+            "繞過或干擾訂閱的確認和啟用，或攻擊、探測我們的訂閱伺服器和網站；",
+            "對 Trunifact 做反向工程、反編譯或試圖取得原始碼，但法律允許的情況除外；",
+            "製作或散布惡意程式；",
+            "未經本人同意，用 AI 產生或使用他人的肖像或聲音，包括深偽內容；",
+            "故意製作或散布假訊息；",
+            "轉售或分享你的訂閱。");
+        assertThat(paragraphs(zh)).containsExactly(
+            "使用 Trunifact 時，你不可以：",
+            "你嚴重違反這一段時，我們可以暫停或終止你的訂閱，並用 email 告訴你原因。",
+            "如果我們停止提供 Trunifact，或不是因為你違反條款而終止你的訂閱，我們會事先用 email 通知你，並退還這一期還沒使用的部分。");
+        String en = section(ok("/en/terms"), "terms-prohibited", "terms-warranty");
+        assertThat(items(en)).containsExactly(
+            "break the law;",
+            "commit fraud, send spam, or pretend to be someone else;",
+            "infringe anyone's copyright, trademark or other rights;",
+            "produce harassment, hate, sexual content made without the consent of the people shown, or other content that harms people;",
+            "get around or interfere with subscription checks and activation, or attack or probe our subscription server or website;",
+            "reverse engineer or decompile Trunifact or try to get its source code, except where the law allows it;",
+            "make or spread malware;",
+            "use AI to generate or use another person's likeness or voice without that person's consent, including deepfakes;",
+            "deliberately make or spread disinformation;",
+            "resell or share your subscription.");
+        assertThat(paragraphs(en)).containsExactly(
+            "When you use Trunifact, you may not:",
+            "If you seriously break this section, we may suspend or end your subscription, and we will tell you the reason by email.",
+            "If we stop providing Trunifact, or end your subscription for a reason other than you breaking these terms, we will tell "
+                + "you by email in advance and refund the unused part of the current billing period.");
+    }
+
+    /** policy-peer-review behaviour 6 (P3): price changes move out of item 1 into their own item after item 2. */
+    @Test
+    void termsSection10GivesPriceChanges30DaysNotice() {
+        assertThat(items(section(ok("/terms"), "terms-changes", "terms-law"))).containsExactly(
+            "我們要修改這份條款或退款政策時，會在生效之前用 email 通知訂閱中的買家，並在這裡更新日期。",
+            "你不同意時，可以在變更生效之前取消訂閱，之後就不會再扣款。",
+            "訂閱價格變更時，我們會在生效前至少 30 天用 email 通知你。新價格從生效後的下一次續訂開始適用。"
+                + "你不同意時，可以在那之前取消訂閱，之後就不會再扣款。",
+            "只改錯字或排版、不影響你權利的修改，我們只更新這裡的日期。");
+        assertThat(items(section(ok("/en/terms"), "terms-changes", "terms-law"))).containsExactly(
+            "Before a change to these terms or the Refund Policy takes effect, we tell current subscribers by email and update the date on this page.",
+            "If you do not agree, you can cancel before the change takes effect, and you will not be charged again.",
+            "If the subscription price changes, we tell you by email at least 30 days before the change takes effect. The new price "
+                + "applies from your next renewal after that. If you do not agree, you can cancel before then, and you will not be charged again.",
+            "For changes that only fix typos or layout and do not affect your rights, we only update the date on this page.");
+    }
+
+    /** policy-peer-review behaviour 7 (P9): the Chinese version applies, as the last paragraph of section 12. */
+    @Test
+    void termsSection12SaysTheChineseVersionApplies() {
+        List<String> zh = paragraphs(section(ok("/terms"), "terms-contact", "</article>"));
+        assertThat(zh).hasSize(3);
+        assertThat(zh.get(2)).isEqualTo("服務條款、退款政策和隱私權政策的中文版和英文版不一致時，以中文版為準。");
+        List<String> en = paragraphs(section(ok("/en/terms"), "terms-contact", "</article>"));
+        assertThat(en).hasSize(3);
+        assertThat(en.get(2)).isEqualTo(
+            "If the Chinese and English versions of the Terms of Service, the Refund Policy or the Privacy Policy differ, the Chinese version applies.");
+    }
+
+    /** policy-peer-review behaviour 9 (P15, F1): the same stop-or-end rule as the last exception in refund section 2. */
+    @Test
+    void refundSection2AddsTheRefundWhenWeStop() {
+        List<String> zh = items(section(ok("/refund"), "refund-after-14-days", "refund-how"));
+        assertThat(zh).hasSize(3);
+        assertThat(zh.get(0)).isEqualTo("你所在地的法律給你更多的退款權利。這時依法律處理。");
+        assertThat(zh.get(2)).isEqualTo(
+            "我們停止提供 Trunifact，或不是因為你違反條款而終止你的訂閱。這時我們會事先用 email 通知你，並退還這一期還沒使用的部分。");
+        List<String> en = items(section(ok("/en/refund"), "refund-after-14-days", "refund-how"));
+        assertThat(en).hasSize(3);
+        assertThat(en.get(0)).isEqualTo("The law where you live gives you a wider right to a refund. Then the law applies.");
+        assertThat(en.get(2)).isEqualTo("We stop providing Trunifact, or end your subscription for a reason other than you breaking "
+            + "the terms. Then we tell you by email in advance and refund the unused part of the current billing period.");
+    }
+
+    /** The part of a rendered page from {@code <h2 id="from">} up to {@code <h2 id="to">}, or up to {@code to} itself when it is a closing tag. */
+    String section(String body, String from, String to) {
+        int start = body.indexOf("<h2 id=\"" + from + "\"");
+        int end = body.indexOf(to.startsWith("</") ? to : "<h2 id=\"" + to + "\"", Math.max(start, 0));
+        assertThat(start).as("section " + from).isGreaterThan(-1);
+        assertThat(end).as("end of section " + from).isGreaterThan(start);
+        return body.substring(start, end);
+    }
+
+    static List<String> items(String html) {
+        return Pattern.compile("<li>(.*?)</li>", Pattern.DOTALL).matcher(html).results().map(m -> m.group(1).strip()).toList();
+    }
+
+    static List<String> paragraphs(String html) {
+        return Pattern.compile("<p>(.*?)</p>", Pattern.DOTALL).matcher(html).results().map(m -> m.group(1).strip()).toList();
+    }
+
     String ok(String __path) {
         ResponseEntity<String> r = http.getForEntity(__path, String.class);
         assertThat(r.getStatusCode()).as(__path).isEqualTo(HttpStatus.OK);
