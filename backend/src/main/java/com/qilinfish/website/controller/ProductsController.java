@@ -1,11 +1,9 @@
 package com.qilinfish.website.controller;
 
 import com.qilinfish.website.config.LangLocaleResolver;
-import com.qilinfish.website.model.ScenarioModel;
+import com.qilinfish.website.config.LangPathFilter;
 import com.qilinfish.website.repository.LandingDemoRepository;
 import com.qilinfish.website.vb.ProductsContentViewBinder;
-import com.qilinfish.website.vb.ProductsIndexViewBinder;
-import com.qilinfish.website.vb.ProductsViewBinder;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
@@ -18,8 +16,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /products is the entry page to the two products (i18n/products_index*.properties, pe. keys);
- * /products/verify the verification product page, moved there unchanged (i18n/products*.properties);
+ * /products goes to the Trunifact product page (trunifact-only B1, D12; there is no products entry page);
  * /products/content the Trunifact product page (i18n/products_content*.properties, pc. keys; demos in resources/landing/).
  */
 @Controller
@@ -44,36 +41,10 @@ public class ProductsController {
         this.demos = __demos;
     }
 
-    /** The entry page (spec B1–B6): two still cards (picture, title, link), both AI-made pictures that say so (D63). */
+    /** trunifact-only B1 (D12): one product, so /products opens the Trunifact product page (302, query string dropped). */
     @GetMapping("/products")
-    public String renderProductsIndex(Model __model, Locale __locale) {
-        ProductsIndexViewBinder vb = new ProductsIndexViewBinder();
-        vb.setCards(List.of(
-            new ProductsIndexViewBinder.Card(msg("pe.verify.title", __locale),
-                "report_clean.jpg", msg("pe.verify.alt", __locale), true, "/products/verify"),
-            new ProductsIndexViewBinder.Card(msg("pe.content.title", __locale),
-                "content_clean.jpg", msg("pe.content.alt", __locale), true, "/products/content")
-        ));
-        __model.addAttribute("vb", vb);
-        return "products_index";
-    }
-
-    @GetMapping("/products/verify")
-    public String renderProducts(Model __model, Locale __locale) {
-        ProductsViewBinder vb = new ProductsViewBinder();
-        vb.setHeroTitle(msg("products.hero.title", __locale));
-        vb.setHeroSubtitle(msg("products.hero.subtitle", __locale));
-
-        vb.setScenarios(List.of(
-            new ScenarioModel(msg("products.scene.brief", __locale), "verify", "scene_brief"),
-            new ScenarioModel(msg("products.scene.agent", __locale), "verify", "scene_agent"),
-            new ScenarioModel(msg("products.scene.explain", __locale), "explain", "scene_explain"),
-            new ScenarioModel(msg("products.scene.legacy", __locale), "inventory", "scene_legacy")
-        ));
-
-        __model.addAttribute("vb", vb);
-        __model.addAttribute("activeNav", "products");
-        return "products";
+    public String redirectToTheProductPage(HttpServletRequest __request) {
+        return "redirect:" + (LangLocaleResolver.isEnglish(__request) ? LangPathFilter.EN_PREFIX : "") + "/products/content";
     }
 
     /** The Trunifact product page (landing-page B1–B11; plan table product-plans B2–B8). Copy: i18n/products_content*.properties, every key pc. */

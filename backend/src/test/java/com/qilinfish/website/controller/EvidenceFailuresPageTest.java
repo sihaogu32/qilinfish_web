@@ -30,7 +30,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Article packages: the test fixtures, copied, with "failures" added; never content/.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "qilinfish.survey.db-path=target/test-survey.db",
     "qilinfish.mail.enabled=false"
 })
 class EvidenceFailuresPageTest {

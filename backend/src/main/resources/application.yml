@@ -68,10 +68,8 @@ qilinfish:
     from:    ${MAIL_FROM:qilinfish@gmail.com}
     to:      ${MAIL_TO:qilinfish@qilinfish.com}
     enabled: ${MAIL_ENABLED:true}
-  survey:
-    db-path: ${SURVEY_DB_PATH:data/survey.db}   # Docker sets /data/survey.db
   # /terms, /privacy, /refund (paddle-live D22, F9): the provider's legal name, supplied by the owner.
   # Empty = the three pages answer 404 and the footer has no links to them.
   legal:
     name: ${LEGAL_NAME:}
-    updated: 2026-12-16                        # "last updated" / effective date shown on all three pages
+    updated: 2026-12-17                        # "last updated" / effective date shown on all three pages

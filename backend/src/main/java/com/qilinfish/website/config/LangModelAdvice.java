@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 
 /**
  * Language fields every template uses:
- *   lp       — link prefix, "" or "/en"; write site links as th:href="${lp + '/survey'}"
+ *   lp       — link prefix, "" or "/en"; write site links as th:href="${lp + '/products'}"
  *   htmlLang — value for <html th:lang>
  *   zhUrl / enUrl — this same page in each language, for the switcher and hreflang
  */

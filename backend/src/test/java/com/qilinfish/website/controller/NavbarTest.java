@@ -12,10 +12,9 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The navigation bar (fragments/layout.html :: navbar): no survey item (spec B28); survey pages mark "Products" (D44). */
+/** The navigation bar (fragments/layout.html :: navbar): no survey item (spec B28). */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "qilinfish.articles.dir=src/test/resources/articles",
-    "qilinfish.survey.db-path=target/test-survey.db",
     "qilinfish.mail.enabled=false"
 })
 class NavbarTest {
@@ -27,17 +26,11 @@ class NavbarTest {
 
     @Test
     void noSurveyItemInTheNavigationBar() {
-        for (String path : new String[] { "/about", "/en/about", "/survey/verify", "/en/survey/verify" }) {
+        for (String path : new String[] { "/about", "/en/about", "/products/content", "/en/products/content" }) {
             // the language switch links to this same page, so it is left out
             String nav = nav(path).replaceAll("(?s)<span class=\"qf-nav__lang\">.*?</span>", "");
             assertThat(nav).as(path).doesNotContain("填寫問卷", "Take the survey", "nav.survey", "/survey");
         }
-    }
-
-    @Test
-    void surveyPageMarksProductsAsTheCurrentPage() {
-        assertThat(nav("/survey/verify")).contains("href=\"/products\" class=\"is-active\">產品方案</a>");
-        assertThat(nav("/en/survey/verify")).contains("href=\"/en/products\" class=\"is-active\">Products</a>");
     }
 
     String nav(String __path) {

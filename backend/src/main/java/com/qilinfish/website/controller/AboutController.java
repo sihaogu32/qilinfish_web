@@ -34,8 +34,7 @@ public class AboutController {
             msg("about.story.1", __locale),
             msg("about.story.2", __locale),
             msg("about.story.3", __locale),
-            msg("about.story.4", __locale),
-            msg("about.story.5", __locale)
+            msg("about.story.4", __locale)
         });
         vb.setPhilosophy(new String[] {
             msg("about.way.1", __locale),

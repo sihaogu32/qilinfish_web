@@ -15,7 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "qilinfish.articles.dir=src/test/resources/articles",
-    "qilinfish.survey.db-path=target/test-survey.db",
     "qilinfish.mail.enabled=false",
     "qilinfish.subscription-server.url=http://127.0.0.1:18282/",
     "qilinfish.plans=early-access,second"

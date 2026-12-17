@@ -28,7 +28,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Article packages: the test fixtures, copied; test-zh-solo turned into program-cut evidence; test-en-image stays old.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "qilinfish.survey.db-path=target/test-survey.db",
     "qilinfish.mail.enabled=false"
 })
 class SentenceMarkersPageTest {

@@ -20,7 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "qilinfish.articles.dir=src/test/resources/articles",
-    "qilinfish.survey.db-path=target/test-survey.db",
     "qilinfish.mail.enabled=false"
 })
 class ProductsContentControllerTest {
@@ -48,9 +47,6 @@ class ProductsContentControllerTest {
         assertThat(en).contains("<html lang=\"en\"", "<title>" + EN_TITLE + " — Qilinfish Studio</title>", "<h1 class=\"sc-title\">" + EN_TITLE + "</h1>",
             "<meta name=\"description\" content=\"" + EN_SUB + "\">", EN_HERO_BUTTON, EN_BUTTON);
         assertThat(en).doesNotContain("survey/content");
-        // product-plans B6: the survey page itself stays and still opens
-        ok("/survey/content");
-        ok("/en/survey/content");
     }
 
     @Test
@@ -148,7 +144,7 @@ class ProductsContentControllerTest {
 
     @Test
     void thePriceIsOnlyInThePlanTablesPriceRowAndNoUntranslatedKey() {
-        // B8, product-plans F6: on the product page the amount appears only in the plan table's price row; the entry page has none
+        // B8, product-plans F6: on the product page the amount appears only in the plan table's price row
         String[][] pages = {
             { "/products/content", "<td>每月 US$5；含稅的實際金額以 Paddle 結帳畫面為準</td>" },
             { "/en/products/content", "<td>US$5 per month; the amount you actually pay, including tax, is the amount shown at Paddle&#39;s checkout</td>" } };
@@ -158,9 +154,6 @@ class ProductsContentControllerTest {
             String outsideThePriceCell = page.replace(p[1], "");
             assertThat(outsideThePriceCell).as(p[0]).doesNotContain("US$", "$150", "$30", "$5", "150 美元", "30 美元", "5 美元");
             assertThat(page).as(p[0]).doesNotContainPattern("[#>\"\\s]pc\\.[a-z]");
-        }
-        for (String path : new String[] { "/products", "/en/products" }) {
-            assertThat(ok(path)).as(path).doesNotContain("US$", "$150", "$30", "$5", "150 美元", "30 美元", "5 美元");
         }
     }
 

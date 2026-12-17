@@ -12,7 +12,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** paddle-live F9: without a legal name the three pages are not public (404) and no footer links to them. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "qilinfish.articles.dir=src/test/resources/articles",
-    "qilinfish.survey.db-path=target/test-survey.db",
     "qilinfish.mail.enabled=false",
     "qilinfish.legal.name=   "
 })
@@ -35,7 +34,21 @@ class LegalPagesUnpublishedTest {
             assertThat(r.getStatusCode()).as(path).isEqualTo(HttpStatus.OK);
             assertThat(r.getBody()).as(path).contains("<footer class=\"qf-footer\">")
                 .doesNotContain("href=\"/terms\"", "href=\"/privacy\"", "href=\"/refund\"",
-                    "href=\"/en/terms\"", "href=\"/en/privacy\"", "href=\"/en/refund\"", "qf-footer__legal");
+                    "href=\"/en/terms\"", "href=\"/en/privacy\"", "href=\"/en/refund\"",
+                    "footer.terms", "服務條款", "Terms of Service");
+        }
+    }
+
+    /** trunifact-only B9: the contact link stays in the footer without the legal name; it is the footer's only link span. */
+    @Test
+    void theFooterStillLinksToTheContactPage() {
+        for (String path : new String[] { "/about", "/products/content", "/blog", "/contact" }) {
+            for (String p : new String[] { path, "/en" + path }) {
+                String footer = http.getForObject(p, String.class).replaceAll("(?s).*(<footer class=\"qf-footer\">.*?</footer>).*", "$1");
+                assertThat(footer).as(p).containsOnlyOnce("qf-footer__legal").contains(p.startsWith("/en")
+                    ? "<span class=\"qf-footer__legal\"><a href=\"/en/contact\">Contact us</a></span>"
+                    : "<span class=\"qf-footer__legal\"><a href=\"/contact\">聯絡我們</a></span>");
+            }
         }
     }
 }

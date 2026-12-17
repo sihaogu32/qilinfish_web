@@ -21,7 +21,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "qilinfish.articles.dir=src/test/resources/articles",
-    "qilinfish.survey.db-path=target/test-survey.db",
     "qilinfish.mail.enabled=false",
     "qilinfish.legal.name=（測試用名稱）",
     "qilinfish.legal.updated=2026-12-09"
@@ -103,6 +102,26 @@ class LegalPagesTest {
                 for (String bad : FORBIDDEN) {
                     assertThat(text).as(path + " must not contain: " + bad).doesNotContain(bad.toLowerCase());
                 }
+            }
+        }
+    }
+
+    /** trunifact-only B7: the surveys are no longer collected; the old answers stay described. B8: no link to a retired page. */
+    @Test
+    void thePrivacyPolicySaysTheSurveysAreNoLongerCollected() {
+        assertThat(ok("/privacy")).contains(
+            "<li>問卷（已停止收集）：你以前填的姓名、公司、聯絡方式（email 或電話）和你的答案，以及頁面的語言。</li>",
+            "沒有 email 我們就不能完成訂閱和寄出授權碼。聯絡表單是自願填寫的，以前的問卷也是。我們不用自動化的方式",
+            "<li>問卷答案：在改進產品需要時保存，不再需要或你撤回同意時刪除。</li>")
+            .doesNotContain("<li>問卷：你填的姓名", "聯絡表單和問卷都是自願填寫的。");
+        assertThat(ok("/en/privacy")).contains(
+            "<li>Surveys (no longer collected): the name, company, contact details (email or phone) and answers you entered in the past, and the page language.</li>",
+            "Without an email address we cannot complete a subscription or send you a license code. The contact form is optional, and so were the surveys. We do not make decisions",
+            "<li>Survey answers: kept as long as we need them to improve the product, and deleted when we no longer need them or when you withdraw your consent.</li>")
+            .doesNotContain("<li>Surveys: the name", "The contact form and the surveys are optional.");
+        for (String page : SECTIONS.keySet()) {
+            for (String path : new String[] { page, "/en" + page }) {
+                assertThat(ok(path)).as(path).doesNotContain("/survey", "/products/verify");
             }
         }
     }
@@ -233,14 +252,19 @@ class LegalPagesTest {
 
     @Test
     void everyPageLinksToTheThreePagesInItsOwnLanguage() {
-        String[] pages = { "/about", "/products", "/products/content", "/blog", "/cases", "/contact", "/resources",
-            "/survey/verify", "/survey/content", "/terms", "/privacy", "/refund" };
+        String[] pages = { "/about", "/products/content", "/blog", "/cases", "/contact", "/resources",
+            "/terms", "/privacy", "/refund" };
         for (String page : pages) {
             assertThat(footer(page)).as(page).contains(
                 "<a href=\"/terms\">服務條款</a>", "<a href=\"/privacy\">隱私權政策</a>", "<a href=\"/refund\">退款政策</a>");
             assertThat(footer("/en" + page)).as("/en" + page).contains(
                 "<a href=\"/en/terms\">Terms of Service</a>", "<a href=\"/en/privacy\">Privacy Policy</a>",
                 "<a href=\"/en/refund\">Refund Policy</a>");
+            // trunifact-only B9: the contact link, to the right of the three
+            assertThat(footer(page)).as(page).containsSubsequence("<a href=\"/refund\">退款政策</a>",
+                "<span class=\"qf-footer__legal\"><a href=\"/contact\">聯絡我們</a></span>", "<span class=\"right\">");
+            assertThat(footer("/en" + page)).as("/en" + page).containsSubsequence("<a href=\"/en/refund\">Refund Policy</a>",
+                "<span class=\"qf-footer__legal\"><a href=\"/en/contact\">Contact us</a></span>", "<span class=\"right\">");
         }
         // an article exists in one language only, so each language is checked with its own fixture
         assertThat(footer("/blog/test-zh-solo")).contains("<a href=\"/terms\">服務條款</a>");

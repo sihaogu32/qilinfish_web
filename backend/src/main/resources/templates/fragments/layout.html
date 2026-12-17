@@ -46,6 +46,8 @@
             <a th:href="${lp + '/privacy'}" href="/privacy" th:text="#{footer.privacy}">隱私權政策</a>  ·
             <a th:href="${lp + '/refund'}" href="/refund" th:text="#{footer.refund}">退款政策</a>
         </span>
+        <!--/* trunifact-only B9: on every page, with or without the legal name */-->
+        <span class="qf-footer__legal"><a th:href="${lp + '/contact'}" href="/contact" th:text="#{footer.contact}">聯絡我們</a></span>
         <span class="right">deployed via cloudflare  ·  build 1.0.0</span>
     </div>
 </footer>
