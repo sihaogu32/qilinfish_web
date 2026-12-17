@@ -20,6 +20,7 @@
 10. 兩個分頁產生兩份訂閱
 11. 手動刪除一位買家的資料
 12. 上線時驗證（PL8）的清單
+13. 停止服務或終止訂閱：通知和退款
 
 ## 架構
 
@@ -394,12 +395,19 @@ docker rm -f trunifact-drill && docker volume rm trunifact-drill && shred -u key
 
 ## 9. 退款
 
+這一節是買家申請的全額退款。停止服務或終止訂閱時的部分退款，照第 13 節。
+
 規則（D10、退款政策）：每次扣款後 14 天內申請，全額退；退款時**同時立刻取消**那份訂閱。Paddle 退款後不會自動取消訂閱（`docs/tracking.md` TR159 (4)）。
 
 1. 確認申請人：信要從訂閱的 email 寄來，或在 Paddle 能對到交易。
-2. 在 Paddle 的儀表板找到那一筆交易，退全額。正式環境的退款大多要 Paddle 核准（sandbox 會自動核准）。上線時驗證（PL8）。
+2. 在 Paddle 的儀表板退全額：Transactions → 找到那一筆 → Refund → 選原因 → 在 Refund amount 填全額 → Continue → 核對 → Request refund。
+   - 狀態先是 `pending_approval`，再變成 `approved` 或 `rejected`。被拒絕時，連絡 Paddle 的賣家支援。
+   - 正式環境在這些條件都成立時自動核准：帳號已驗證而且啟用、金額不超過 US$400、金額小於帳戶餘額、買家不是用銀行轉帳付款。
+     其他情況由 Paddle 審核（2026-12-17 讀 Paddle 官方文件）。剛開賣、餘額不夠時，要等審核。
+   - 上線時驗證（PL8）。
 3. **同時**立刻取消那份訂閱（不是期末取消）。兩種做法擇一：
-   - Paddle 儀表板：那份訂閱 → Cancel → 選立刻（immediately）。
+   - Paddle 儀表板：Customers → 那位買家 → Subscriptions 裡的那份訂閱 → Cancel subscription → 選立刻（immediately）。
+     Paddle 文件沒有寫這裡能不能選立刻；沒有這個選項時，用下面的指令。上線時驗證（PL8）。
    - VPS：`docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cancel?sub=<訂閱編號>&when=immediately'`
 4. 確認伺服器收到取消：`/admin/state` 裡那份訂閱的 `status` 是 `canceled`。
    買家的 Trunifact 在本機的使用憑證到期後（最多 1 天）顯示「這份訂閱已經取消」。
@@ -518,8 +526,118 @@ docker rm -f trunifact-drill && docker volume rm trunifact-drill && shred -u key
 6. 真的寄信：授權碼信、驗證碼信有沒有進垃圾信匣；發版通知和還原說明的寄法（第 6、8 節）。
 7. R2 自訂網域 `download.qilinfish.com` 下載、SHA-256 相同（第 6 節第 4 步）。真的 R2 的 SigV4（本機只對假的端點驗過）。
 8. VPS 上的 cron 備份、R2 生命週期規則、在 VPS 上還原一次（第 7、8 節）。
-9. 正式環境的退款核准、立刻取消（第 9 節）。
+9. 正式環境的退款核准、立刻取消（第 9 節）；封存價格的效果、部分退款的金額含不含稅（第 13 節）。
 10. 真卡訂閱、取消、退款（第 2 節第 13 步）。
 11. 在沒有裝過 Trunifact 的電腦執行未簽章安裝檔；Trunifact 開著的時候安裝新版（第 6 節）。
 12. 手動刪除一位買家的資料，在正式環境走一次（第 11 節）。
 13. 容器帶新的伺服器參數（`--admin-port`、`--site-url`、`--public-url`、`--release-url`、`--mail-from`、`--otp-*`）啟動。本機只用目前的伺服器測過假付款模式和 Paddle 模式，新參數在 PL7 整合時驗證。
+
+---
+
+## 13. 停止服務或終止訂閱：通知和退款
+
+規則（服務條款第 8 段、退款政策第 2 段）：
+
+| 情況 | 通知 | 退款 |
+|---|---|---|
+| A. 停止提供 Trunifact，或不是因為買家違反條款而終止訂閱 | **事先**寄 email | 退還這一期還沒使用的部分 |
+| B. 買家嚴重違反服務條款第 8 段 | 寄 email 告訴買家原因 | 不退未使用的部分。買家在扣款後 14 天內申請退款時，照第 9 節 |
+
+條款沒有寫「事先」是幾天，這裡也不定最少天數。信裡一定要寫訂閱什麼時候結束（使用者 2026-12-17 決定）。
+
+情況 A 有兩種做法，**優先用 A1**：
+
+- **A1 用到期末**：排定在這一期結束時取消。買家用完已經付款的時間，沒有未使用的部分，不用退款。
+- **A2 期中結束**：只有不能等到期末時才用。要立刻取消，並退部分款項。
+
+### A1. 用到期末
+
+1. 停止整個服務時，先停止新的訂閱：在 Paddle 封存 Trunifact 的價格。伺服器沒有停止新訂閱的開關。
+   Paddle 文件寫封存的項目不能再使用，但沒有寫明現有的訂閱會怎樣，所以第 2、3 步要在同一天做完。上線時驗證（PL8）。
+2. 列出還沒取消的訂閱（我方訂閱編號、Paddle 訂閱編號、狀態、排定的變更、email）：
+   ```bash
+   docker exec trunifact awk -F'\t' '$5!="canceled"{print $1, $13, $5, $15, $2}' /data/subscriptions.tsv
+   ```
+   只終止一位買家時，只處理那位買家的那一行。
+3. 先寄信（下面的範本 A1），再排定取消。每一份訂閱做一次：
+   ```bash
+   docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cancel?sub=<訂閱編號>&when=next_billing_period'
+   ```
+   - 回應的 `scheduled_change` 是 `cancel@<這一期結束的時間>`。
+   - 狀態是 `past_due` 的訂閱沒有付這一期的錢：改用 `when=immediately`，不用退款。
+   - Paddle 在下次扣款前 30 分鐘內不接受取消。這時等扣款完成，再排定取消。
+4. 再跑一次第 2 步的指令。每一行的排定變更都要有 `cancel@…`；出現新的訂閱時，對它做第 3 步。
+5. 每週再跑一次，直到全部取消。買家可以在 Paddle 的客戶頁面按「Don't cancel」撤回取消；撤回時 `cancel@…` 會變成 `-`，要重新排定。
+6. 停止整個服務時，訂閱伺服器要開到最後一份訂閱變成 `canceled`。提早關掉，買家的 Trunifact 最晚一天後就不能用。
+
+### A2. 期中結束，退部分款項
+
+1. 決定結束的時間（UTC），寄信（範本 A2）。**結束之前**就要寄。
+2. 到了結束的時間，立刻取消：
+   ```bash
+   docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cancel?sub=<訂閱編號>&when=immediately'
+   ```
+   確認 `/admin/state` 裡那份訂閱的 `status` 是 `canceled`。
+3. 查這份訂閱每一次扣款的交易編號、計費期間、含稅總額：
+   ```bash
+   docker exec -e P='<Paddle 訂閱編號>' trunifact sh -c '
+   grep -l "\"event_type\":\"transaction.completed\"" /data/events/*.json | xargs -r grep -l "$P" | while read f; do
+     echo "$(grep -o "\"id\":\"txn_[^\"]*\"" $f | head -1) $(grep -o "\"billing_period\":{[^}]*}" $f | head -1) $(grep -o "\"grand_total\":\"[0-9]*\"" $f | head -1) $(grep -o "\"currency_code\":\"[A-Z]*\"" $f | head -1)"
+   done | sort -u'
+   ```
+   用結束時間落在 `starts_at` 和 `ends_at` 之間的那一筆。`grand_total` 是那個幣別的最小單位（`500` USD ＝ US$5.00）。
+   沒有結果時，在 Paddle 的儀表板查那一筆交易。
+4. 算退款金額。用含稅總額按時間比例計算，不足一分的算一分（使用者 2026-12-17 決定）：
+   ```bash
+   calc(){ total=$1; s=$(date -ud "$2" +%s); e=$(date -ud "$3" +%s); t=$(date -ud "$4" +%s); [ $t -ge $s ] && [ $t -le $e ] && echo "退 $(( (total*(e-t) + (e-s) - 1) / (e-s) ))" || echo "結束時間不在這一期裡"; }
+   calc <grand_total> <starts_at> <ends_at> <結束時間>
+   ```
+   例：`calc 500 2027-01-03T00:00:00Z 2027-02-03T00:00:00Z 2027-01-13T00:00:00Z` 得到 `退 339`，也就是 US$3.39（31 天還剩 21 天）。
+5. 在 Paddle 的儀表板退部分款項：
+   1. Transactions → 找到那一筆（`txn_…`）→ Refund。
+   2. 從選單選原因。
+   3. 在 **Refund amount** 填第 4 步的金額，按 Continue。
+   4. 核對含稅的退款總額等於第 4 步的金額，再按 Request refund。Paddle 文件沒有寫這一格含不含稅；總額不同時，回上一步改。上線時驗證（PL8）。
+6. 核准的條件和狀態同第 9 節第 2 步。同一筆交易有退款在等核准時，不能再送另一筆。
+7. 買家之後在扣款後 14 天內申請全額退款時，照第 9 節退剩下的金額。
+
+### B. 買家嚴重違反條款
+
+1. 記下違反了服務條款第 8 段的哪一項，和你看到的事實。
+2. 立刻取消（A2 第 2 步的指令），確認 `status` 是 `canceled`。
+3. 寄信說明原因（範本 B）。
+
+### 信的範本
+
+信一律用英文（subscription-english D6），用 `qilinfish@qilinfish.com` 寄。寄給多位買家時，收件人全部放**密件副本**。寄信的工具同第 6 節第 7 步。
+
+範本 A1（用到期末）：
+```
+Subject: Your Trunifact subscription will end
+
+<We will stop providing Trunifact. / We will end your Trunifact subscription.> Reason: <one or two lines>.
+Your subscription ends at the end of your current billing period. You can use Trunifact until then, and you will not be charged again.
+Export the articles you need before that date. Trunifact stops working within one day after the subscription ends, and then you cannot view or export articles in it. Your articles and files stay on your computer. We do not delete them.
+To see the end date, open Paddle's customer page: https://trunifact.qilinfish.com/en/billing
+If you have questions, reply to this email.
+```
+
+範本 A2（期中結束）：
+```
+Subject: Your Trunifact subscription will end on <date>
+
+<We will stop providing Trunifact. / We will end your Trunifact subscription.> Reason: <one or two lines>.
+Your subscription ends on <date> (UTC), and you will not be charged again. We will refund the unused part of your current billing period. Paddle sends the refund to your original payment method.
+Export the articles you need before that date. Trunifact stops working within one day after the subscription ends, and then you cannot view or export articles in it. Your articles and files stay on your computer. We do not delete them.
+If you have questions, reply to this email.
+```
+
+範本 B（違反條款）：
+```
+Subject: We have ended your Trunifact subscription
+
+We ended your Trunifact subscription on <date> because of a serious breach of section 8 of our Terms of Service: <which rule, and what happened>.
+Trunifact stops working within one day. You will not be charged again. Your articles and files stay on your computer. We do not delete them.
+Terms of Service: https://qilinfish.com/en/terms
+If you think this is a mistake, reply to this email.
+```
