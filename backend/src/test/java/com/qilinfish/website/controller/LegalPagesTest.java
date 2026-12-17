@@ -43,8 +43,8 @@ class LegalPagesTest {
             "terms-ai-keys", "terms-ai-output", "terms-prohibited", "terms-warranty", "terms-changes", "terms-law",
             "terms-contact"),
         "/privacy", List.of("privacy-who", "privacy-collect", "privacy-not-collect", "privacy-purposes",
-            "privacy-recipients", "privacy-direct", "privacy-transfer", "privacy-retention", "privacy-rights",
-            "privacy-cookies-changes"));
+            "privacy-recipients", "privacy-direct", "privacy-transfer", "privacy-retention", "privacy-security",
+            "privacy-rights", "privacy-cookies-changes"));
 
     /** Spec 19, 20 and F5: sentences and items the pages must not have; the last two are buyer-facing words the tickets forbid. */
     static final List<String> FORBIDDEN = List.of(
@@ -107,11 +107,61 @@ class LegalPagesTest {
         }
     }
 
+    /** policy-peer-review behaviour 12 (P10): five retention items by kind of data, the old ones gone, the last three unchanged. */
     @Test
     void theRetentionWordingFollowsTheSpec() {
-        assertThat(ok("/privacy")).contains("訂閱期間保存", "為了處理退款和爭議", "直到你要求刪除為止", "30 天內處理");
-        assertThat(ok("/en/privacy")).contains("kept while the subscription lasts", "to handle refunds and disputes",
-            "until you ask us to delete it", "within 30 days");
+        assertThat(ok("/privacy")).contains(
+            "<li>訂閱紀錄（包括 Paddle 的通知，以及我們寄給你的授權碼信和驗證碼信）：訂閱期間保存。訂閱結束後，在處理退款和爭議需要時繼續保存，不再需要時刪除。</li>",
+            "<li>沒有完成付款的結帳紀錄和伺服器紀錄檔：在找出錯誤和防止濫用需要時保存，不再需要時刪除。</li>",
+            "<li>聯絡表單和來信：在處理你的詢問需要時保存，不再需要時刪除。</li>",
+            "<li>問卷答案：在改進產品需要時保存，不再需要或你撤回同意時刪除。</li>",
+            "<li>你可以隨時寫信要求刪除，我們會在 30 天內處理。</li>",
+            "<li>訂閱還有效時刪除它的資料，Trunifact 就不能再確認訂閱，會停止運作。</li>",
+            "<li>訂閱紀錄每天會做一份加密的備份；資料刪除後，舊的備份裡可能還有副本。</li>",
+            "<li>Paddle 保存的交易資料，依 Paddle 自己的政策和法律規定保存。</li>")
+            .doesNotContain("為了處理退款和爭議", "直到你要求刪除為止", "保存到你要求刪除為止", "你寫信要求刪除，我們會在 30 天內處理。");
+        assertThat(ok("/en/privacy")).contains(
+            "<li>Subscription records (including Paddle's notifications and the license code and verification code emails we send you): kept while the subscription lasts. After it ends, kept as long as we need them to handle refunds and disputes, and deleted when we no longer need them.</li>",
+            "<li>Unfinished checkout records and server logs: kept as long as we need them to find errors and prevent abuse, and deleted when we no longer need them.</li>",
+            "<li>Contact form messages and emails you send us: kept as long as we need them to handle your question, and deleted when we no longer need them.</li>",
+            "<li>Survey answers: kept as long as we need them to improve the product, and deleted when we no longer need them or when you withdraw your consent.</li>",
+            "<li>You can ask us by email to delete your data at any time. We handle your request within 30 days.</li>",
+            "<li>If you ask us to delete the data of a subscription that is still active, Trunifact can no longer confirm it and stops working.</li>",
+            "<li>We make an encrypted backup of the subscription records every day; after your data is deleted, older backups can still contain a copy.</li>",
+            "<li>Paddle keeps transaction data under its own policy and the law.</li>")
+            .doesNotContain("Subscription data: kept while", "until you ask us to delete", "kept to handle refunds and disputes",
+                "When you ask us by email to delete your data, we do it within 30 days.");
+    }
+
+    /** policy-peer-review behaviours 11, 13 and 14 (PP2): sections 6 and 9 word for word, the old sentence gone, the renumbering. */
+    @Test
+    void thePrivacyPolicyHasTheReviewedSections() {
+        String zh = ok("/privacy");
+        assertThat(zh).contains(
+            "<p>cookie 和瀏覽器儲存，寫在第 11 段。</p>",
+            "Trunifact 用你自己的 API key，把你的 brief、提示、文章內容、你上傳的檔案的文字、AI 產生的圖片，以及研究和查核時讀到的網頁內容送給它們。請不要上傳你不想交給這些服務的資料。",
+            "<h2 id=\"privacy-security\">9. 我們怎麼保護你的資料</h2>",
+            "<li>你的電腦和我們的網站、訂閱伺服器之間的連線是加密的。</li>",
+            "<li>訂閱紀錄的每日備份是加密的。</li>",
+            "<li>只有負責維護的人可以存取伺服器上的資料。</li>",
+            "<li>沒有任何傳輸或儲存方式是絕對安全的，所以我們不能保證資料絕對不會外洩。</li>",
+            "<li>如果發生個人資料外洩，我們會在查明後盡快用 email 通知受影響的人，並依法通報主管機關。</li>",
+            "<h2 id=\"privacy-rights\">10. 你的權利和怎麼行使</h2>",
+            "<h2 id=\"privacy-cookies-changes\">11. cookie、政策的變更和生效日期</h2>")
+            .doesNotContain("寫在第 10 段", "把你的 brief、提示和文章內容送給它們。");
+        String en = ok("/en/privacy");
+        assertThat(en).contains(
+            "<p>Cookies and browser storage are described in section 11.</p>",
+            "Trunifact uses your own API key and sends them your briefs, prompts, article content, the text of the files you upload, the images the AI generates, and the web page content read during research and checking. Please do not upload material that you do not want to give to these services.",
+            "<h2 id=\"privacy-security\">9. How we protect your data</h2>",
+            "<li>The connections between your computer and our website and subscription server are encrypted.</li>",
+            "<li>The daily backups of the subscription records are encrypted.</li>",
+            "<li>Only the people who maintain the servers can access the data on them.</li>",
+            "<li>No method of transmission or storage is completely secure, so we cannot guarantee that data will never leak.</li>",
+            "<li>If a personal data breach happens, we tell the people affected by email as soon as possible after we have established the facts, and we report it to the authorities as the law requires.</li>",
+            "<h2 id=\"privacy-rights\">10. Your rights and how to use them</h2>",
+            "<h2 id=\"privacy-cookies-changes\">11. Cookies, changes to this policy, and effective date</h2>")
+            .doesNotContain("described in section 10.", "sends them your briefs, prompts and article content.");
     }
 
     @Test

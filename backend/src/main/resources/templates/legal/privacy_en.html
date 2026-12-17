@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html th:lang="${htmlLang}" lang="en" xmlns:th="http://www.thymeleaf.org">
-<!--/* paddle-live behaviour 21 (D22, D23): ten sections; every item traces to research-terms/2-data-inventory.md (see PL6 evidence).
+<!--/* paddle-live behaviour 21 (D22, D23): eleven sections (policy-peer-review behaviour 13 added privacy-security); every item traces to research-terms/2-data-inventory.md (see PL6 evidence).
        The heading ids are the same in privacy_zh.html and are checked by LegalPagesTest */-->
 <head><th:block th:replace="~{legal/fragments :: legalHead('Privacy Policy')}"></th:block></head>
 <body>
@@ -42,7 +42,7 @@
         <li>Surveys: the name, company, contact details (email or phone) and answers you enter, and the page language.</li>
         <li>When you email us: your message and your email address.</li>
     </ul>
-    <p>Cookies and browser storage are described in section 10.</p>
+    <p>Cookies and browser storage are described in section 11.</p>
 
     <h2 id="privacy-not-collect">3. What we do not collect</h2>
     <ul>
@@ -78,7 +78,7 @@
     <h2 id="privacy-direct">6. Services your computer connects to directly</h2>
     <p>When you use Trunifact, your computer connects directly to the services below. We are not in between and cannot see what is sent.</p>
     <ul>
-        <li>The AI services you choose: for example Anthropic, OpenAI, a compatible service you set up, or Parallel (web search and page reading). Trunifact uses your own API key and sends them your briefs, prompts and article content. How they handle this content depends on the terms between you and them.</li>
+        <li>The AI services you choose: for example Anthropic, OpenAI, a compatible service you set up, or Parallel (web search and page reading). Trunifact uses your own API key and sends them your briefs, prompts, article content, the text of the files you upload, the images the AI generates, and the web page content read during research and checking. Please do not upload material that you do not want to give to these services. How they handle this content depends on the terms between you and them.</li>
         <li>When checking an article, Trunifact opens the cited source pages directly; if a source does not open, it looks for a copy on web.archive.org. These sites see your IP address.</li>
         <li>The payment page loads Paddle's checkout script from Paddle; when you download the installer, your computer connects to download.qilinfish.com (Cloudflare).</li>
     </ul>
@@ -88,15 +88,26 @@
 
     <h2 id="privacy-retention">8. How long we keep it</h2>
     <ul>
-        <li>Subscription data: kept while the subscription lasts. After the subscription ends, kept to handle refunds and disputes, until you ask us to delete it.</li>
-        <li>Logs, unfinished checkout records, contact form emails, emails you send us and survey answers: kept until you ask us to delete them.</li>
-        <li>When you ask us by email to delete your data, we do it within 30 days.</li>
+        <li>Subscription records (including Paddle's notifications and the license code and verification code emails we send you): kept while the subscription lasts. After it ends, kept as long as we need them to handle refunds and disputes, and deleted when we no longer need them.</li>
+        <li>Unfinished checkout records and server logs: kept as long as we need them to find errors and prevent abuse, and deleted when we no longer need them.</li>
+        <li>Contact form messages and emails you send us: kept as long as we need them to handle your question, and deleted when we no longer need them.</li>
+        <li>Survey answers: kept as long as we need them to improve the product, and deleted when we no longer need them or when you withdraw your consent.</li>
+        <li>You can ask us by email to delete your data at any time. We handle your request within 30 days.</li>
         <li>If you ask us to delete the data of a subscription that is still active, Trunifact can no longer confirm it and stops working.</li>
         <li>We make an encrypted backup of the subscription records every day; after your data is deleted, older backups can still contain a copy.</li>
         <li>Paddle keeps transaction data under its own policy and the law.</li>
     </ul>
 
-    <h2 id="privacy-rights">9. Your rights and how to use them</h2>
+    <h2 id="privacy-security">9. How we protect your data</h2>
+    <ul>
+        <li>The connections between your computer and our website and subscription server are encrypted.</li>
+        <li>The daily backups of the subscription records are encrypted.</li>
+        <li>Only the people who maintain the servers can access the data on them.</li>
+        <li>No method of transmission or storage is completely secure, so we cannot guarantee that data will never leak.</li>
+        <li>If a personal data breach happens, we tell the people affected by email as soon as possible after we have established the facts, and we report it to the authorities as the law requires.</li>
+    </ul>
+
+    <h2 id="privacy-rights">10. Your rights and how to use them</h2>
     <p>Under Taiwan's Personal Data Protection Act, you can ask us:</p>
     <ul>
         <li>to tell you what data we have, or let you review it;</li>
@@ -109,7 +120,7 @@
     <p>To use these rights, write to <a href="mailto:qilinfish@qilinfish.com">qilinfish@qilinfish.com</a>. To make sure the request comes from you, we may ask you to write from the email address you used for the subscription. We reply within 30 days.</p>
     <p>You can also complain to the data protection authority where you live or work.</p>
 
-    <h2 id="privacy-cookies-changes">10. Cookies, changes to this policy, and effective date</h2>
+    <h2 id="privacy-cookies-changes">11. Cookies, changes to this policy, and effective date</h2>
     <p><strong>Cookies and browser storage</strong>:</p>
     <ul>
         <li><code>qf_lang</code>: set when you switch the website language. Its value is <code>zh</code> or <code>en</code>, it lasts one year, and it is used to show your chosen language when you come back to the home page.</li>
