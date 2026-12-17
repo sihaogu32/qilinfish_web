@@ -25,7 +25,8 @@ services:
       # Article packages from CompanyofOne; the pairs file is the sibling /content/article-pairs.txt
       ARTICLES_DIR: /content/articles
     volumes:
-      # Survey answers (SQLite file /data/survey.db) — survives rebuilds
+      # Old survey answers (SQLite file /data/survey.db). The surveys are retired and the app no longer
+      # uses this volume, but keep it: the answers are only here (export steps: README "問卷資料")
       - qilinfish-data:/data
       # content/ from this repo, read-only: a new article goes live with git pull + restart, no rebuild
       - ./content:/content:ro

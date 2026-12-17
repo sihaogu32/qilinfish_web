@@ -14,7 +14,9 @@ How it works
 - CSS, JS and media are not copied: links point at the real files in this repo
   (backend/src/main/resources/static/..., content/articles/<slug>/media/...),
   so preview.html must stay at the repo root.
-- Forms do not submit in the preview, and /survey/verify?pick=... does not preselect an option.
+- Forms do not submit in the preview, and a page cannot read a query string in its link.
+- A link to a same-site address that redirects (e.g. /products, a 302 to /products/content)
+  points at the page it ends on, since the preview has no redirects.
 """
 import argparse
 import html
@@ -22,6 +24,7 @@ import json
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -29,9 +32,9 @@ REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "preview.html"
 STATIC = "backend/src/main/resources/static/"
 # Top-level pages (one controller each). Some are not linked from the nav, so list them all;
-# articles are found by following the blog lists. No address that redirects (e.g. /survey, a 301 to
-# /survey/verify): fetch() skips redirects, and every START page must load.
-TOP = ["/about", "/products", "/products/verify", "/products/content", "/cases", "/contact", "/resources", "/survey/verify", "/survey/content", "/blog"]
+# articles are found by following the blog lists. No address that redirects (e.g. /products, a 302 to
+# /products/content, or the retired /products/verify and /survey/...): every START page must load itself.
+TOP = ["/about", "/products/content", "/cases", "/contact", "/resources", "/blog"]
 START = TOP + ["/en" + p for p in TOP]
 NOT_PAGES = ("/css/", "/js/", "/media/", "/articles/")
 
@@ -83,13 +86,17 @@ SHELL = """<!DOCTYPE html>
 """
 
 
-def fetch(base, path):
+def fetch(base, path, aliases):
     try:
         with urllib.request.urlopen(base + path, timeout=30) as r:
             if r.status != 200 or "text/html" not in r.headers.get("Content-Type", ""):
                 return None
-            if r.geturl().rstrip("/") != (base + path).rstrip("/"):
-                return None  # redirected: the target is crawled under its own path
+            final = r.geturl()
+            if final.rstrip("/") != (base + path).rstrip("/"):
+                # redirected: the target is crawled under its own path; links to this address go there
+                if final.startswith(base + "/"):
+                    aliases[path] = urllib.parse.urlsplit(final).path.rstrip("/") or "/"
+                return None
             return r.read().decode("utf-8")
     except urllib.error.HTTPError:
         return None
@@ -102,16 +109,19 @@ def page_links(doc):
         yield href.rstrip("/") or "/"
 
 
-def rewrite(doc, routes):
+def rewrite(doc, routes, aliases):
     # CSS / JS / media: point at the real files in the repo (query strings dropped).
     doc = re.sub(r'((?:href|src)=")/(css|js)/([^"?]+)(\?[^"]*)?"', r'\1' + STATIC + r'\2/\3"', doc)
     doc = re.sub(r'((?:src|poster|href)=")/media/', r'\1' + STATIC + "media/", doc)
     doc = re.sub(r'((?:src|poster|href)=")/articles/([^/"]+)/media/', r'\1content/articles/\2/media/', doc)
 
     # Page links that exist in the preview become hash routes. A query string stays in the
-    # hash but the page cannot read it (srcdoc has no location.search): /survey/verify?pick= does not preselect.
+    # hash but the page cannot read it (srcdoc has no location.search). A link to a redirecting
+    # address goes to the page it ends on, without the query string (the site's redirects drop it).
     def link(m):
         path = m.group(2).rstrip("/") or "/"
+        if aliases.get(path) in routes:
+            return f'{m.group(1)}#{aliases[path]}"'
         return f'{m.group(1)}#{path}{m.group(3) or ""}"' if path in routes else m.group(0)
     doc = re.sub(r'(href=")(/[^"#?]*)(\?[^"#]*)?"', link, doc)
     return doc.replace("</body>", PAGE_SCRIPT + "\n</body>", 1)
@@ -122,13 +132,13 @@ def main():
     ap.add_argument("--base", default="http://localhost:8080")
     base = ap.parse_args().base.rstrip("/")
 
-    raw, todo, seen = {}, list(START), set()
+    raw, aliases, todo, seen = {}, {}, list(START), set()
     while todo:
         path = todo.pop(0)
         if path in seen:
             continue
         seen.add(path)
-        doc = fetch(base, path)
+        doc = fetch(base, path, aliases)
         if doc is None:
             continue
         raw[path] = doc
@@ -141,7 +151,7 @@ def main():
     for path in sorted(routes):
         title = re.search(r"<title>(.*?)</title>", raw[path], re.S)
         pages[path] = {"title": html.unescape(title.group(1).strip()) if title else path,
-                       "html": rewrite(raw[path], routes)}
+                       "html": rewrite(raw[path], routes, aliases)}
 
     data = json.dumps(pages, ensure_ascii=False).replace("</", "<\\/")
     OUT.write_text(SHELL.replace("__BASE__", base).replace("__PAGES__", data), encoding="utf-8")

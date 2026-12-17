@@ -12,8 +12,9 @@ RUN mvn -B -q clean package -DskipTests
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 
-# Non-root user for safety; /data holds the SQLite survey file and must be
-# owned by qilin before the volume is mounted, or the app cannot write to it.
+# Non-root user for safety. /data is the qilinfish-data volume: it keeps the old survey
+# answers (/data/survey.db). The app no longer reads or writes it (trunifact-only B3, B4);
+# keep the directory, its owner and VOLUME /data so the existing volume stays mounted as before.
 RUN addgroup -S qilin && adduser -S qilin -G qilin \
  && mkdir -p /data && chown qilin:qilin /data
 
@@ -25,6 +26,5 @@ VOLUME /data
 EXPOSE 8080
 
 ENV JAVA_OPTS="-Xms256m -Xmx512m -Djava.security.egd=file:/dev/./urandom"
-ENV SURVEY_DB_PATH=/data/survey.db
 
 ENTRYPOINT ["sh","-c","java $JAVA_OPTS -jar /app/app.jar"]

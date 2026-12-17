@@ -16,7 +16,8 @@ python tools/build_preview.py --base http://localhost:18080
 ```
 
 - CSS、JS、圖片、影片不複製，直接指向 repo 裡的檔案，所以 `preview.html` 要放在 repo 根目錄。
-- 預覽裡表單不會送出；產品頁情境卡連到問卷時不會預選（`?pick=`）。
+- 預覽裡表單不會送出；連結帶的 query string 頁面讀不到。
+- 會轉址的網址不收進預覽（例如 `/products` 302 到 `/products/content`；已收掉的 `/products/verify`、`/survey/...` 302 到 `/products`）。連到會轉址的網址的連結，在預覽裡指向它最後到的那一頁，所以導覽列的「產品方案」點得開。
 
 ## 部署架構
 
@@ -37,62 +38,49 @@ backend/
 │   ├── controller/                                 # Controller 層
 │   │   ├── HomeController.java                     # 沒有獨立首頁：/ 依切換鍵記住的語言或瀏覽器語言，導到 /about 或 /en/about
 │   │   ├── AboutController.java
-│   │   ├── ProductsController.java                 # /products、/products/verify、/products/content
+│   │   ├── ProductsController.java                 # /products 302 到 /products/content（英文到 /en/products/content，trunifact-only B1）、/products/content
+│   │   ├── RetiredPagesController.java             # 已收掉的 /products/verify、/survey、/survey/verify、/survey/content：GET 302 到 /products（英文到 /en/products），POST 回 405（trunifact-only B2、B3）
 │   │   ├── CasesController.java
 │   │   ├── ContactController.java
 │   │   ├── ResourcesController.java
-│   │   ├── SurveyController.java                   # 查核問卷 /survey/verify；舊網址 GET /survey 301 過去（帶整段 query），POST /survey 照收
-│   │   ├── SurveyContentController.java            # 文章 app 問卷 /survey/content，答案存 survey_content 表
 │   │   └── BlogController.java                     # /blog、/blog/{slug}；清單從文章包產生；{slug} 是 8 碼文章代號
 │   ├── model/                                      # 純資料 Model
-│   │   ├── ScenarioModel.java                      # 產品頁情境卡
 │   │   ├── CaseModel.java
 │   │   ├── ContactFormModel.java
 │   │   ├── ResourceLinkModel.java
-│   │   ├── SurveyFormModel.java                    # 查核問卷；金額與聯絡方式的檢查兩份問卷共用
-│   │   ├── SurveyContentFormModel.java             # 文章 app 問卷；選項存值（中文）也在這裡
-│   │   ├── ArticlePackageModel.java                # 文章包的 article.json
+│   │   ├── ArticlePackageModel.java                # 文章包的 article.json；body 是拿掉提問框的 body.html
 │   │   └── LandingDemoModel.java                   # 產品頁的一個可以點的示範（`landing/` 裡的一個檔）
 │   ├── repository/
-│   │   ├── SurveyRepository.java                   # 問卷答案寫進 SQLite（survey、survey_content 兩張表，同一個檔）
 │   │   ├── ArticlePackageRepository.java           # 啟動時讀所有文章包並檢查，有錯就拒絕啟動
 │   │   ├── ArticlePairRepository.java              # 讀 article-pairs.txt 並檢查
 │   │   └── LandingDemoRepository.java              # 啟動時讀產品頁的 6 個示範檔；少了、不是 JSON、有不認得的欄位或沒有列，就拒絕啟動並寫出檔名
 │   ├── service/MailService.java                    # 聯絡表單寄信
 │   └── vb/                                         # ViewBinder（MVVM 的 VM）
 │       ├── AboutViewBinder.java
-│       ├── ProductsViewBinder.java
 │       ├── ProductsContentViewBinder.java
-│       ├── ProductsIndexViewBinder.java
 │       ├── CasesViewBinder.java
 │       ├── ContactViewBinder.java
 │       ├── ResourcesViewBinder.java
-│       ├── SurveyViewBinder.java
-│       ├── SurveyContentViewBinder.java
 │       └── BlogViewBinder.java
 └── src/main/resources/
     ├── application.yml                             # DB 連接埠保留 (3306)，autoconfig 已停用
     ├── landing/                                    # 產品頁三個示範的資料：<learning｜data｜brainstorm>-<zh｜en>.json，啟動時讀一次，少了或壞了就拒絕啟動
-    ├── i18n/                                       # 每頁一組：<頁>.properties 中文、<頁>_en.properties 英文；新頁的 key 加頁面前綴（survey_content 用 sc.）
+    ├── i18n/                                       # 每頁一組：<頁>.properties 中文、<頁>_en.properties 英文；新頁的 key 加頁面前綴（products_content 用 pc.）
     ├── static/css/qilinfish.css
     ├── static/js/qilinfish.js
-    ├── static/media/                               # 頁面用的圖與短片（AI 生成的示意畫面）；入口頁兩張卡是 report_clean.jpg（查核）與 content_clean.jpg（文章 app）
+    ├── static/media/                               # 頁面用的圖與短片（AI 生成的示意畫面）
     └── templates/
         ├── fragments/layout.html                   # navbar / footer / background fragment
         ├── fragments/head.html                     # 新頁的 <head>：title、description、og（D52）
         ├── fragments/blog.html                     # 文章清單卡片的封面
         ├── fragments/landing.html                  # 產品頁三個示範共用的版面（點一列，右邊換成那一筆的原文）
         ├── blog.html                               # 文章列表
-        ├── blog/article.html                       # 所有文章共用的模板：網站外框 + 頁首 + body.html（提問框補上問卷按鈕）
+        ├── blog/article.html                       # 所有文章共用的模板：網站外框 + 頁首 + body.html（不顯示提問框）
         ├── about.html
-        ├── products_index.html                     # 產品方案入口頁 /products（兩張產品卡）
-        ├── products.html                           # 查核產品頁 /products/verify
         ├── products_content.html                   # Trunifact 產品頁（landing page）/products/content：六段，前三段各有一個可以點的示範
         ├── cases.html
         ├── contact.html
-        ├── resources.html
-        ├── survey.html                             # 查核問卷 /survey/verify
-        └── survey_content.html                     # 文章 app 問卷 /survey/content
+        └── resources.html
 ```
 
 ## 文章包
@@ -107,9 +95,9 @@ content/articles/<slug>/
 
 - 一篇文章只有一種語言：中文文章只在 `/blog`，英文文章只在 `/en/blog`；另一種語言的同一網址是 404。
 - 網站外框（head、導覽列、頁尾、語言切換、CTA）、description、og、JSON-LD 都由網站依 `article.json` 產生，模板是 `blog/article.html`。
-- CTA：文章自己在參考資料前面寫一個提問框 `.bl-invite`（只有提問，沒有連結）；網站顯示時把問卷按鈕補進這個框的最後面，
-  導到 `/survey/verify`（中文）、`/en/survey/verify`（英文），按鈕文字是 `i18n/blog*.properties` 的 `blog.cta.button`。
-  body.html 不會被重新輸出：讀包時用 jsoup 找到提問框結束標籤在原檔的位置，在那裡切成前後兩段，模板在兩段中間放按鈕。
+- 提問框：文章自己在參考資料前面寫一個提問框 `.bl-invite`（只有提問，沒有連結）。網站不顯示它，逐段閱讀和全貌閱讀都一樣（trunifact-only B6）；文章包的檔案不改。
+  body.html 不會被重新輸出：讀包時用 jsoup 找到提問框在原檔的起訖位置，只拿掉那一段，其他內容和原檔逐字相同。
+- CTA：有證據標記的文章，網站在最後加一行連到 `/products/content`，文字是 `i18n/blog*.properties` 的 `blog.sourced`。
 - 頁首：有 `hero.video` 就播影片、`hero.image` 當載入前畫面；沒有影片就只顯示圖片。
 - 只有 `media/` 對外公開，網址是 `/articles/<slug>/media/<檔名>`；`article.json`、`body.html` 不公開。
 - 啟動檢查：slug 與資料夾同名、lang、必要欄位、引用的素材存在且在 `media/` 裡、`body.html` 不含 `<html>`／`<head>`／`<style>`、
@@ -139,7 +127,7 @@ content/articles/<slug>/
 - 配色：`--bg-0:#0a0a0c` 主底；`--accent: oklch(0.58 0.12 252)` 藏青單色強調
 - 字型：Inter / Noto Sans TC（內文）+ JetBrains Mono（技術細節）
 - 風格：細線條格線、十字準星、終端機 prompt、單色 status pill
-- 互動：打字機（關於頁的開場標題與 WHAT 那句，各打一次）、滾動淡入 (IntersectionObserver)、聯絡表單前端驗證、中英切換（英文在 `/en/...`，切換時記在 cookie `qf_lang`；新頁面要中英文一起上線，文章可以只有一種語言）、產品頁放大鏡開場、情境卡連到問卷並預選經驗（`/survey/verify?pick=`）
+- 互動：打字機（關於頁的開場標題與 WHAT 那句，各打一次）、滾動淡入 (IntersectionObserver)、聯絡表單前端驗證、中英切換（英文在 `/en/...`，切換時記在 cookie `qf_lang`；新頁面要中英文一起上線，文章可以只有一種語言）
 
 ## 部署
 詳見 `DEPLOY.md` — Cloudflare Tunnel + Email Routing 的完整步驟。簡述：
@@ -158,9 +146,9 @@ Repo：<https://github.com/sihaogu32/qilinfish_web>
 （Cloudflare Email Routing 只支援接信轉發，不提供寄信 SMTP，所以寄送端仍走 Gmail。）
 
 ## 問卷資料
-查核問卷 `/survey/verify` 的答案不寄信，存在容器裡的 SQLite 檔 `/data/survey.db`（compose 的 `qilinfish-data` volume，重建容器不會不見）。一份答案一列。
-英文頁 `/en/survey/verify` 的答案存在同一張表：選擇題一律存中文字，`lang` 欄標 `zh` 或 `en`，開放題照填寫者寫的語言存。
-文章 app 問卷 `/survey/content`（中英）存在同一個檔的 `survey_content` 表，規則相同；複選題存成以「、」分隔的中文字，「其他」存成「其他：填寫的字」；`blind_locked` 是 1 表示揭曉題是按「下一步」之後才出現的（只是旁證）。
+網站不再收問卷（trunifact-only，2026-12-17）：舊網址 302 到 `/products`，送出回 405。
+以前收到的答案沒有刪，還在容器裡的 SQLite 檔 `/data/survey.db`（compose 的 `qilinfish-data` volume，重建容器不會不見）：
+查核問卷在 `survey` 表，文章 app 問卷在 `survey_content` 表，一份答案一列。網站已經不讀也不寫這個檔，volume 和掛載要留著（B4）。
 
 在跑 `docker compose` 的那台機器上，把檔案複製出來：
 
@@ -168,7 +156,7 @@ Repo：<https://github.com/sihaogu32/qilinfish_web>
 docker cp qilinfish-web:/data/survey.db ./survey.db
 ```
 
-再用免費的 [DB Browser for SQLite](https://sqlitebrowser.org/) 打開 `survey.db` → `survey` 表，可以篩選，也可以「檔案 → 匯出 → 表格為 CSV」。
+再用免費的 [DB Browser for SQLite](https://sqlitebrowser.org/) 打開 `survey.db`，選 `survey` 或 `survey_content` 表，可以篩選，也可以「檔案 → 匯出 → 表格為 CSV」。
 `survey.db` 有填寫者的名字和聯絡方式，不要放進 repo（`.gitignore` 已排除 `*.db`）。
 
 ## 後續
