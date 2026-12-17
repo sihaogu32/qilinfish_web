@@ -7,8 +7,8 @@ import java.util.Map;
  * Pure data Model — one article package from CompanyofOne: content/articles/<slug>/article.json.
  * An article is written in one language only (zh or en); it is not a translation of another article.
  * Paths (hero.image, hero.video, cover) are relative to the package folder and always start with media/.
- * The body is the package's body.html, unchanged except media/ paths (pointed at /articles/<slug>/media/), split in two
- * right before the end tag of its .bl-invite box, where the site puts the survey button (filled by the repository).
+ * The body is the package's body.html, without its .bl-invite question box (trunifact-only B6) and with media/ paths
+ * pointed at /articles/<slug>/media/ (filled by the repository).
  */
 public class ArticlePackageModel {
 
@@ -23,8 +23,7 @@ public class ArticlePackageModel {
     private String date;       // yyyy-MM-dd
     private Hero hero;
     private String cover;      // list card picture, e.g. media/hero.jpg
-    private String bodyBeforeCta;   // not in the JSON
-    private String bodyAfterCta;    // not in the JSON; starts with the .bl-invite box's end tag
+    private String body;            // not in the JSON
     private boolean evidenceMarked; // not in the JSON; body.html has at least one evidence mark <sup class="cite" data-e="…">
     private Map<String, EvidenceModel> evidence = Map.of();  // not in the JSON; from evidence.json, by E number, only when marked
 
@@ -66,11 +65,8 @@ public class ArticlePackageModel {
     public String getCover() { return cover; }
     public void setCover(String __cover) { this.cover = __cover; }
 
-    public String getBodyBeforeCta() { return bodyBeforeCta; }
-    public void setBodyBeforeCta(String __html) { this.bodyBeforeCta = __html; }
-
-    public String getBodyAfterCta() { return bodyAfterCta; }
-    public void setBodyAfterCta(String __html) { this.bodyAfterCta = __html; }
+    public String getBody() { return body; }
+    public void setBody(String __html) { this.body = __html; }
 
     /** Spec B30: only an article with evidence marks ends with the line about the content tool (blog.sourced, landing-page B13). */
     public boolean isEvidenceMarked() { return evidenceMarked; }

@@ -32,15 +32,13 @@ import java.util.TreeMap;
 public final class ArticleMapBuilder {
 
     public static final String REFS_ID = "refs";
-    /** Where the site puts the survey button (the end of the .bl-invite box); cut out again per block. */
-    private static final String CTA = "<!--cv-cta-->";
     /** The block a fact point shows at layer 2 (B8): the innermost of these around its mark. */
     private static final String UNIT = "p, li, tr, figcaption, blockquote, dd, dt, .sv-src";
 
     private ArticleMapBuilder() { }
 
     public static ArticleMapModel build(ArticlePackageModel __a) {
-        Document doc = Jsoup.parseBodyFragment(__a.getBodyBeforeCta() + CTA + __a.getBodyAfterCta());
+        Document doc = Jsoup.parseBodyFragment(__a.getBody());
         doc.outputSettings().prettyPrint(false);
         doc.select("[data-reveal]").removeAttr("data-reveal");
         doc.select("[data-sv-grow]").addClass("is-grown");
@@ -72,7 +70,7 @@ public final class ArticleMapBuilder {
                 if (REFS_ID.equals(el.id())) {
                     inRefs = true;
                     into = refs;
-                    refs.add(new Block(el.outerHtml(), null, 0));
+                    refs.add(new Block(el.outerHtml(), 0));
                     continue;
                 }
                 if (inRefs) w.anomalies.add("H2 after the references: " + el.text());
@@ -91,7 +89,7 @@ public final class ArticleMapBuilder {
             }
             if (inRefs) {
                 w.noMarkIn(el, "the references");
-                into.add(Walk.cut(el.addClass("cv-block").outerHtml(), 0));
+                into.add(new Block(el.addClass("cv-block").outerHtml(), 0));
             } else {
                 into.add(w.block(el, circleId));
             }
@@ -103,10 +101,10 @@ public final class ArticleMapBuilder {
             List.copyOf(w.facts), w.cards(), List.copyOf(w.anomalies));
     }
 
-    /** With no H2 at all: the innermost element that holds everything (body, its only child, and so on). */
+    /** With no H2 at all: the innermost container that holds everything (body, its only div, and so on); never a paragraph. */
     private static Element soleChildDown(Element __el) {
         Element e = __el;
-        while (e.childrenSize() == 1 && e.child(0).childrenSize() > 0) e = e.child(0);
+        while (e.childrenSize() == 1 && e.child(0).is("div, section, article")) e = e.child(0);
         return e;
     }
 
@@ -144,14 +142,7 @@ public final class ArticleMapBuilder {
                 mark.after(links);
             }
             __el.addClass("cv-block");
-            return cut(__el.outerHtml(), count);
-        }
-
-        /** Cuts a block at the survey button's place (only the .bl-invite box holds it). */
-        static Block cut(String __html, int __facts) {
-            int at = __html.indexOf(CTA);
-            if (at < 0) return new Block(__html, null, __facts);
-            return new Block(__html.substring(0, at), __html.substring(at + CTA.length()), __facts);
+            return new Block(__el.outerHtml(), count);
         }
 
         void noMarkIn(Element __el, String __where) {

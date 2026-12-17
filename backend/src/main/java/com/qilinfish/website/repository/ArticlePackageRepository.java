@@ -173,12 +173,11 @@ public class ArticlePackageRepository {
             requireMedia(__pkg, MEDIA + media.group(2), "body.html", name, __problems);
         }
         Document doc = Jsoup.parse(body, "", Parser.htmlParser().setTrackPosition(true));
-        int ctaAt = findCtaPosition(doc, name, __problems);
+        int[] box = findInviteBox(doc, name, __problems);
         Map<String, EvidenceModel> evidence = loadEvidence(__pkg, doc.select(EVIDENCE_MARK), name, __problems);
         if (__problems.size() > before) return null;
 
-        a.setBodyBeforeCta(pointMediaAtPublicPath(body.substring(0, ctaAt), name));
-        a.setBodyAfterCta(pointMediaAtPublicPath(body.substring(ctaAt), name));
+        a.setBody(pointMediaAtPublicPath(body.substring(0, box[0]) + body.substring(box[1]), name));
         // always set here, so a value in article.json could never count; data-e is what makes a <sup class="cite">
         // an evidence mark (a plain reference number has none)
         a.setEvidenceMarked(!doc.select(EVIDENCE_MARK).isEmpty());
@@ -246,28 +245,27 @@ public class ArticlePackageRepository {
     }
 
     /**
-     * SP16: the article asks its question in its own box, .bl-invite, and the site adds the survey button at the end of it.
-     * So there must be exactly one box, with no link of its own. Same rule as CompanyofOne's export.
-     * Returns where the box's end tag starts in the original body.html (the markup itself is never re-serialised), or -1.
+     * Every package has exactly one question box, .bl-invite, with no link of its own (same rule as CompanyofOne's export).
+     * The site does not show it (trunifact-only B6). Returns where the box starts and ends in the original body.html
+     * (the markup itself is never re-serialised), or null.
      */
-    private static int findCtaPosition(Document __doc, String __name, List<String> __problems) {
+    private static int[] findInviteBox(Document __doc, String __name, List<String> __problems) {
         Elements invites = __doc.select(".bl-invite");
         if (invites.size() != 1) {
-            __problems.add(__name + ": body.html must have exactly one .bl-invite box, found " + invites.size()
-                + " (the site adds the survey button to it)");
-            return -1;
+            __problems.add(__name + ": body.html must have exactly one .bl-invite box, found " + invites.size());
+            return null;
         }
         Element invite = invites.first();
         if (!invite.select("a").isEmpty()) {
-            __problems.add(__name + ": the .bl-invite box in body.html must not contain links (the site adds the survey button)");
-            return -1;
+            __problems.add(__name + ": the .bl-invite box in body.html must not contain links");
+            return null;
         }
         Range end = invite.endSourceRange();
         if (!end.isTracked()) {
             __problems.add(__name + ": the .bl-invite box in body.html has no end tag");
-            return -1;
+            return null;
         }
-        return end.start().pos();
+        return new int[] { invite.sourceRange().start().pos(), end.end().pos() };
     }
 
     /** media/<file> in src, poster and href becomes /articles/<slug>/media/<file>, the only public part of a package. */

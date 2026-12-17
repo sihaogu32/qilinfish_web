@@ -72,8 +72,8 @@
     </header>
 
     <div class="bl-prose">
-        <!--/* one block of the package: its HTML; the .bl-invite box gets the survey button at its end, as on the linear page */-->
-        <th:block th:if="${false}"><th:block th:fragment="block(b)"><th:block th:utext="${b.html}"></th:block><th:block th:if="${b.hasCta()}"><a class="qf-btn qf-btn--primary" th:href="${lp + '/survey/verify'}" href="/survey/verify">[[#{blog.cta.button}]] <span class="arr">→</span></a><th:block th:utext="${b.htmlAfterCta}"></th:block></th:block></th:block></th:block>
+        <!--/* one block of the package: its HTML */-->
+        <th:block th:if="${false}"><th:block th:fragment="block(b)"><th:block th:utext="${b.html}"></th:block></th:block></th:block>
 
         <section class="cv-layer0" data-layer0 th:if="${!m.preface.isEmpty()}" th:attr="data-facts=${m.prefaceFactCount()}">
             <th:block th:each="b : ${m.preface}"><th:block th:replace="~{:: block(${b})}"></th:block></th:block>

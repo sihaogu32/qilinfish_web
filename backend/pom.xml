@@ -38,7 +38,7 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
-        <!-- HTML parser: start-up check of each article's .bl-invite box (same version as CompanyofOne) -->
+        <!-- HTML parser: start-up check of each article's .bl-invite box, which the site then leaves out (same version as CompanyofOne) -->
         <dependency>
             <groupId>org.jsoup</groupId>
             <artifactId>jsoup</artifactId>

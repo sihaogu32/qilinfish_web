@@ -1,5 +1,6 @@
 package com.qilinfish.website.repository;
 
+import com.qilinfish.website.model.ArticleMapModel;
 import com.qilinfish.website.model.ArticlePackageModel;
 import com.qilinfish.website.model.EvidenceModel;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +43,7 @@ class ArticlePackageRepositoryTest {
         ArticlePackageModel zh = repo.findBySlug("test-zh-video").orElseThrow();
         assertThat(zh.isEn()).isFalse();
         assertThat(zh.getHero().getVideo()).isEqualTo("media/hero.mp4");
-        String body = zh.getBodyBeforeCta() + zh.getBodyAfterCta();
+        String body = zh.getBody();
         assertThat(body).contains("src=\"/articles/test-zh-video/media/fig-1.jpg\"").doesNotContain("\"media/");
         assertThat(repo.findBySlug("test-en-image").orElseThrow().getHero().getVideo()).isNull();
         assertThat(repo.findByLang(false)).extracting(ArticlePackageModel::getSlug).containsExactly("test-zh-video", "test-zh-solo");
@@ -166,15 +167,45 @@ class ArticlePackageRepositoryTest {
     }
 
     @Test
-    void bodyIsSplitRightBeforeTheInviteBoxEndTag() throws IOException {
+    void bodyIsTheOriginalMarkupWithoutTheInviteBox() throws IOException {
         ArticlePackageModel zh = new ArticlePackageRepository(dir.toString()).findBySlug("test-zh-video").orElseThrow();
         String original = Files.readString(dir.resolve("test-zh-video/body.html"), StandardCharsets.UTF_8)
             .replace("src=\"media/", "src=\"/articles/test-zh-video/media/");
-        // nothing re-serialised: the two halves put back together are the original markup
-        assertThat(zh.getBodyBeforeCta() + zh.getBodyAfterCta()).isEqualTo(original);
-        assertThat(zh.getBodyBeforeCta().stripTrailing()).endsWith("<p>您遇過這種情況嗎？這是測試用的提問。</p>");
-        assertThat(zh.getBodyAfterCta()).startsWith("</div>");
-        assertThat(zh.getBodyAfterCta().substring("</div>".length()).stripLeading()).startsWith("<h2 id=\"refs\">");
+        int from = original.indexOf("<div class=\"pd-stage bl-invite\">");
+        int to = original.indexOf("</div>", from) + "</div>".length();
+        // nothing re-serialised: everything outside the box is the original markup
+        assertThat(from).isPositive();
+        assertThat(zh.getBody()).isEqualTo(original.substring(0, from) + original.substring(to));
+    }
+
+    @Test
+    void theWholeBoxGoesEvenWithNestedDivsAndCrlf() throws IOException {
+        String before = "<div class=\"bl-prose\">\r\n\r\n    <p>這篇沒有對應的英文文章。<sup class=\"cite\" data-e=\"E1\"><a href=\"#r1\">[1]</a></sup></p>\r\n\r\n    ";
+        String box = "<div class=\"pd-stage bl-invite\" data-note=\"a > b\">\r\n"
+            + "        <div class=\"inner\"><div><p>巢狀的提問框。</p></div></div>\r\n"
+            + "        <p>第二段寫著 &lt;/div&gt;，框還沒結束。</p>\r\n"
+            + "    </DIV>";
+        String after = "\r\n\r\n    <div><p>框後面的段落。</p></div>\r\n</div>\r\n";
+        Files.writeString(dir.resolve("test-zh-solo/body.html"), before + box + after, StandardCharsets.UTF_8);
+        // the box ends at its own end tag, not at a nested one or at an escaped one in its text
+        assertThat(new ArticlePackageRepository(dir.toString()).findBySlug("test-zh-solo").orElseThrow().getBody())
+            .isEqualTo(before + after);
+    }
+
+    @Test
+    void articleWithoutH2AndOneParagraphKeepsTheParagraphAsItsBlock() throws IOException {
+        // test-zh-solo: no H2; once the box is gone, div.bl-prose holds one paragraph with one evidence mark.
+        // The no-H2 walk stops at the div (trunifact-only F4), so the paragraph is one layer-0 block, not split into its mark.
+        ArticleMapModel map = new ArticlePackageRepository(dir.toString()).findMap("test-zh-solo").orElseThrow();
+        assertThat(map.circles()).isEmpty();
+        assertThat(map.anomalies()).isEmpty();
+        assertThat(map.facts()).hasSize(1);
+        assertThat(map.prefaceFactCount()).isEqualTo(1);
+        assertThat(map.preface()).singleElement().satisfies(b -> {
+            assertThat(b.factCount()).isEqualTo(1);
+            assertThat(b.html()).startsWith("<p ").contains("這篇沒有對應的英文文章。", "id=\"fact-1\"", "data-cv-unit")
+                .endsWith("</p>").doesNotContain("bl-invite");
+        });
     }
 
     @Test
@@ -191,7 +222,7 @@ class ArticlePackageRepositoryTest {
     void inviteBoxHasNoLinks() throws IOException {
         Path f = dir.resolve("test-zh-solo/body.html");
         String s = Files.readString(f, StandardCharsets.UTF_8);
-        Files.writeString(f, s.replace("<p>這篇也有提問框。</p>", "<p>這篇也有提問框。</p><a href=\"/survey\">填寫問卷</a>"), StandardCharsets.UTF_8);
+        Files.writeString(f, s.replace("<p>這篇也有提問框。</p>", "<p>這篇也有提問框。</p><a href=\"/products\">產品方案</a>"), StandardCharsets.UTF_8);
         fails("test-zh-solo: the .bl-invite box in body.html must not contain links");
     }
 

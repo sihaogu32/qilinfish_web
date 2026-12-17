@@ -94,19 +94,17 @@ class BlogControllerTest {
     }
 
     @Test
-    void surveyButtonGoesAtTheEndOfTheArticlesOwnInviteBox() {
-        String zh = ok("/blog/test-zh-solo");
-        assertThat(zh).containsOnlyOnce("bl-invite").doesNotContain("<aside");
-        assertThat(zh).containsPattern("<p>這篇也有提問框。</p>\\s*<a class=\"qf-btn qf-btn--primary\" href=\"/survey/verify\">填寫問卷 <span class=\"arr\">→</span></a>\\s*</div>");
-        String en = ok("/en/blog/test-en-image");
-        assertThat(en).containsOnlyOnce("bl-invite");
-        assertThat(en).containsPattern("<p>Have you run into this\\? This is a test question\\.</p>\\s*<a class=\"qf-btn qf-btn--primary\" href=\"/en/survey/verify\">Take the survey <span class=\"arr\">→</span></a>\\s*</div>\\s*<h2 id=\"refs\">");
+    void theArticlesQuestionBoxIsNotShown() {
+        for (String path : new String[] { "/blog/test-zh-solo", "/en/blog/test-en-image", "/blog/test-zh-solo/map", "/en/blog/test-en-image/map" }) {
+            assertThat(ok(path)).as(path).doesNotContain("bl-invite", "這篇也有提問框", "Have you run into this", "/survey");
+        }
+        assertThat(ok("/en/blog/test-en-image")).containsOnlyOnce("<h2 id=\"refs\">");
     }
 
     @Test
     void articleWithEvidenceMarksEndsWithTheLineToTheProductPage() {
         String zh = ok("/blog/test-zh-solo");
-        assertThat(zh).containsPattern("</div>\\s*<p class=\"bl-sourced\"><a href=\"/products/content\">這篇文章由麒麟魚的內容工具製作，每個事實都附原文 <span class=\"arr\">→</span></a></p>\\s*</article>");
+        assertThat(zh).containsPattern("<p class=\"bl-sourced\"><a href=\"/products/content\">這篇文章由麒麟魚的內容工具製作，每個事實都附原文 <span class=\"arr\">→</span></a></p>\\s*</article>");
         String en = ok("/en/blog/test-en-image");
         assertThat(en).containsPattern("<p class=\"bl-sourced\"><a href=\"/en/products/content\">This article was made with Qilinfish&#39;s content tool: every fact comes with its source <span class=\"arr\">→</span></a></p>\\s*</article>");
         // after the references list, before the footer (D45)
@@ -205,10 +203,9 @@ class BlogControllerTest {
         assertThat(en).containsOnlyOnce("id=\"ev-E1\"").doesNotContain("data-reveal", "<h2 id=\"one\"");
         // the references are not a topic circle (P2); a <sup class="cite"> without data-e is not a fact point
         assertThat(en).doesNotContain("data-topic=\"refs\"").containsOnlyOnce("data-fact=");
-        // no H2 at all: everything is layer 0; the survey button stays at the end of the .bl-invite box
+        // no H2 at all: everything is layer 0
         String zh = ok("/blog/test-zh-solo/map");
         assertThat(zh).contains(">逐段閱讀</a>", "全貌閱讀", "id=\"fact-1\"", "id=\"ev-E1\"", "引用處 <a class=\"cv-back\" href=\"#fact-1\">↩ 1</a>").doesNotContain("cv-topic\"");
-        assertThat(zh).containsPattern("<p>這篇也有提問框。</p>\\s*<a class=\"qf-btn qf-btn--primary\" href=\"/survey/verify\">填寫問卷 <span class=\"arr\">→</span></a>\\s*</div>");
         // no evidence marks: the page still opens, with no cards
         assertThat(ok("/blog/test-zh-video/map")).contains("data-topic=\"one\"").doesNotContain("class=\"cv-card", "data-fact=");
     }

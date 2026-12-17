@@ -28,13 +28,8 @@ public record ArticleMapModel(String slug, List<Block> preface, List<Circle> cir
         public int factCount() { return blocks.stream().mapToInt(Block::factCount).sum(); }
     }
 
-    /**
-     * One top-level element of body.html as HTML. The .bl-invite box is cut where the site puts the survey button:
-     * html ends there and htmlAfterCta (null in every other block) holds the rest.
-     */
-    public record Block(String html, String htmlAfterCta, int factCount) {
-        public boolean hasCta() { return htmlAfterCta != null; }
-    }
+    /** One top-level element of body.html as HTML. */
+    public record Block(String html, int factCount) { }
 
     /** One fact point: evidence mark number n (1-based, reading order), its path step, its E numbers, its circle (null = layer 0). */
     public record Fact(int n, int step, List<String> ids, String circleId) { }

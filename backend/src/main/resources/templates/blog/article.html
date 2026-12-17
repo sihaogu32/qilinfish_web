@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html th:lang="${htmlLang}" lang="zh-Hant-TW" xmlns:th="http://www.thymeleaf.org">
 <!--/* One template for every article package. The site owns the frame (head, nav, footer, language switch);
-       everything inside <article> is the package's body.html, unchanged except media paths,
-       plus the survey button at the end of its .bl-invite box. */-->
+       everything inside <article> is the package's body.html, unchanged except media paths, without its .bl-invite question box. */-->
 <head th:with="a=${vb.article}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -74,10 +73,7 @@
     <!--/* article-evidence B9–B13: data-ev-marks (its value names the panel) makes every evidence mark [n] open its evidence under the passage */-->
     <article class="bl-post" th:attr="data-ev-marks=${a.evidenceMarked} ? #{blog.ev.panel} : null">
         <th:block th:replace="~{fragments/blog :: evidenceStore(${a.evidenceList})}"></th:block>
-        <!--/* SP16: the survey button goes at the end of the article's own .bl-invite box (the body is split right there) */-->
-        <th:block th:utext="${a.bodyBeforeCta}"></th:block>
-        <a class="qf-btn qf-btn--primary" th:href="${lp + '/survey/verify'}" href="/survey/verify">[[#{blog.cta.button}]] <span class="arr">→</span></a>
-        <th:block th:utext="${a.bodyAfterCta}"></th:block>
+        <th:block th:utext="${a.body}"></th:block>
         <!--/* B30: after the references, before the footer; only for an article with evidence marks (D45) */-->
         <p class="bl-sourced" th:if="${a.evidenceMarked}"><a th:href="${lp + '/products/content'}" href="/products/content">[[#{blog.sourced}]] <span class="arr">→</span></a></p>
     </article>
