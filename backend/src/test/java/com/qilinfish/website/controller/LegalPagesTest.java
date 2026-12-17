@@ -128,6 +128,24 @@ class LegalPagesTest {
         }
     }
 
+    /** site-security B6: one sentence replaced word for word, the rest of the item unchanged; the date is the acceptance day. */
+    @Test
+    void thePrivacyPolicySaysTheContactFormKeepsTheIpInMemoryForAnHour() throws Exception {
+        assertThat(ok("/privacy")).contains(
+            "<li>網站沒有分析工具和廣告追蹤。我們自己的程式（網站和訂閱伺服器）不會把你的 IP 位址和瀏覽器資訊寫進檔案或資料庫。"
+            + "你送出聯絡表單時，網站會在記憶體暫存你的 IP 位址和送出時間，最多一小時，只用來限制送出次數、防止濫用。"
+            + "替我們傳送網路流量的服務會處理你的 IP 位址，見第 5 段。</li>")
+            .doesNotContain("不記錄你的 IP 位址和瀏覽器資訊");
+        assertThat(ok("/en/privacy")).contains(
+            "<li>The website has no analytics and no advertising trackers. Our own programs (the website and the subscription server) "
+            + "do not write your IP address or browser details to a file or database. When you send the contact form, the website keeps "
+            + "your IP address and the time of sending in memory for up to one hour, only to limit how often the form can be sent and to "
+            + "prevent abuse. The services that carry network traffic for us do process your IP address; see section 5.</li>")
+            .doesNotContain("do not record your IP address or browser details");
+        String yml = new String(getClass().getResourceAsStream("/application.yml").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(yml).containsPattern("\\n    updated: 2026-12-17\\s");
+    }
+
     /** policy-peer-review behaviour 12 (P10): five retention items by kind of data, the old ones gone, the last three unchanged. */
     @Test
     void theRetentionWordingFollowsTheSpec() {

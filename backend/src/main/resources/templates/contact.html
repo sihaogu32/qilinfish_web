@@ -66,8 +66,8 @@
 
                 <!-- Server-side status surfaces here too -->
                 <div class="qf-form-status"
-                     th:classappend="${submitStatus == 'success'} ? 'ok' : ((${submitStatus == 'error'} or ${submitStatus == 'mail-error'}) ? 'err' : '')"
-                     th:text="${submitStatus == 'success'} ? #{contact.status.success} : (${submitStatus == 'mail-error'} ? #{contact.status.mailError} : (${submitStatus == 'error'} ? #{contact.status.error} : ''))"
+                     th:classappend="${submitStatus == 'success'} ? 'ok' : ((${submitStatus == 'error'} or ${submitStatus == 'mail-error'} or ${submitStatus == 'limited'}) ? 'err' : '')"
+                     th:text="${submitStatus == 'success'} ? #{contact.status.success} : (${submitStatus == 'mail-error'} ? #{contact.status.mailError} : (${submitStatus == 'error'} ? #{contact.status.error} : (${submitStatus == 'limited'} ? #{contact.status.limited} : '')))"
                      data-form-status></div>
             </form>
         </div>

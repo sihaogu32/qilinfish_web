@@ -2,6 +2,7 @@ package com.qilinfish.website;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * Qilinfish Studio website — entry point.
@@ -16,6 +17,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * parameters are prefixed with `__` (e.g. doSomething(String __name)).
  */
 @SpringBootApplication
+@EnableScheduling   // ContactRateLimiter.removeExpired (site-security B5)
 public class QilinfishWebsiteApplication {
 
     public static void main(String[] __args) {
