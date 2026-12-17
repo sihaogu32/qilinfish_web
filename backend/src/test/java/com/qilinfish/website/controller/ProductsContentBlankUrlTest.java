@@ -3,7 +3,8 @@ package com.qilinfish.website.controller;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -11,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * product-plans B5, F2: an empty setting (SUBSCRIPTION_SERVER_URL= in .env, or the property set to "") is not "missing"
  * to Spring, so the controller itself must fall back to the real address; the button must not go to the site's own "/".
  */
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "qilinfish.articles.dir=src/test/resources/articles",
     "qilinfish.mail.enabled=false",

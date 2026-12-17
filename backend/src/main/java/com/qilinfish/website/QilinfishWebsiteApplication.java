@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 /**
  * Qilinfish Studio website — entry point.
  *
- * Architecture (MVVM under Spring Boot 3 + Thymeleaf):
+ * Architecture (MVVM under Spring Boot 4 + Thymeleaf):
  *   - Model       : pure data classes under model/
  *   - ViewBinder  : view-bound objects under vb/  (the "VM" in MVVM)
  *   - Controller  : controller/ — exposes ViewBinder to Thymeleaf views

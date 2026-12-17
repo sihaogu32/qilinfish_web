@@ -264,9 +264,33 @@ docker compose logs --tail=50 qilinfish-web
 | 網站可開                                 | 瀏覽器打開 `https://qilinfish.com` |
 | 文章                                     | `/blog`、`/en/blog` 有新文章；文章頁的圖片與影片能載入 |
 | TLS 憑證                                 | 由 Cloudflare 自動發放，瀏覽器顯示鎖頭 |
-| 表單寄信                                 | 在 `/contact` 送出 → Gmail 應該幾秒內收到 |
+| 表單寄信                                 | 在 `/contact` 送出 → Gmail 應該幾秒內收到。升級 Spring Boot 之後要再測一次；要做下面的「假的來源 IP 被蓋掉」時，這一項不用另外測 |
 | 收信轉發                                 | 直接寄信到 `qilinfish@qilinfish.com` → Gmail 應該收到 |
 | 不開公網埠                               | 伺服器 firewall 不用開 80/443 |
+| 假的來源 IP 被蓋掉                       | 聯絡表單有次數限制之後測一次，步驟在下面 |
+
+### 假的來源 IP 被蓋掉
+
+網站用 `CF-Connecting-IP` 標頭認來源 IP。這個標頭要由 Cloudflare 填，訪客自己送的要被蓋掉，
+否則每換一個假 IP 就能多送 5 封。
+
+這個測試會寄出 5 封真的信到 Gmail（沒有蓋掉時是 6 封），第一封也同時完成上面的「表單寄信」。
+一小時內從同一個網路送過聯絡表單的話，先等滿一小時再測，否則前 5 個數字裡就會出現 `429`，看不出結果。
+測完以後，你的 IP 一小時內不能再送表單，全站一小時 20 封的額度也用掉 5 封。
+
+1. 在自己的電腦打開 PowerShell，貼上這三行（前兩行送 5 封一般的信，第三行再送一封，帶一個假的 IP）：
+
+   ```powershell
+   $f = @('--data-urlencode','name=cf-test','--data-urlencode','email=qilinfish@gmail.com','--data-urlencode','subject=cf-test','--data-urlencode','message=CF-Connecting-IP test')
+   1..5 | ForEach-Object { curl.exe -4 -s -o NUL -w "%{http_code}`n" @f https://qilinfish.com/contact }
+   curl.exe -4 -s -o NUL -w "%{http_code}`n" -H "CF-Connecting-IP: 203.0.113.9" @f https://qilinfish.com/contact
+   ```
+
+2. 看印出的 6 個數字。前 5 個應該是 `200`，Gmail 收到 5 封主旨含 `cf-test` 的信。
+3. 第 6 個應該是 `429`。這表示 Cloudflare 用你真的 IP 蓋掉了假的，第 6 封算在你的 5 封裡。
+4. 第 6 個是 `200` 就是沒有蓋掉，Gmail 會收到第 6 封。不要再送，直接回報。
+   前 5 個裡有 `429`，表示一小時內已經送過表單：等滿一小時，從第 1 步重做。
+   印出 `200`、`429` 以外的數字時，也不要再送，回報那幾個數字。
 
 ---
 
@@ -284,6 +308,7 @@ docker compose logs --tail=50 qilinfish-web
   要讓 `deploy` 也能套用，得把伺服器端腳本的 `restart` 改成 `docker compose up -d --force-recreate`，尚未決定。
 - **部署金鑰重開機後是否仍在 ssh-agent 裡（未驗證，2026-12-07）**：重開這台電腦後跑 `qilinfish-vps.ps1 status`。
   失敗的話重新 `ssh-add` 一次，並把「每次開機要重新加入」寫回「連進伺服器」。
-- **加入 DB**：把 `application.yml` 的 datasource 區塊解註，移除 `autoconfigure.exclude` 兩行；compose 加一個 `mysql:` service
+- **加入 DB**：把 `application.yml` 的 datasource 區塊解註，移除 `autoconfigure.exclude` 兩行；compose 加一個 `mysql:` service。
+  另外要拿掉 `pom.xml` 裡 `spring-boot-starter-data-jpa` 和 `mysql-connector-j` 的 `<optional>true</optional>`：Spring Boot 4 預設不會把 optional 依賴打包進 jar
 - **Cloudflare Access** 鎖後台：未來若加 admin 介面，可在 Tunnel 對應 hostname 開 Access policy（社群帳號 / OTP / SSO）
 - **Logs / Metrics**：可加 Loki + Grafana 或直接接 Cloudflare Logpush

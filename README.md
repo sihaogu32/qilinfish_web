@@ -1,6 +1,6 @@
 # 麒麟魚 Qilinfish — 工作室網頁
 
-暗色系極簡程式工業風形象站。Spring Boot 3 + Thymeleaf MVVM 架構，前端走暗色 + 藏青單色強調，預計部署於 `qilinfish.com` (Cloudflare)。
+暗色系極簡程式工業風形象站。Spring Boot 4（Tomcat 11、Java 17）+ Thymeleaf MVVM 架構，前端走暗色 + 藏青單色強調，預計部署於 `qilinfish.com` (Cloudflare)。
 
 ---
 
@@ -121,7 +121,7 @@ content/articles/<slug>/
 ## 撰寫規則
 - **MVVM** — Model（純資料）/ ViewBinder（VM、view-only 欄位）/ Controller（綁 VB → 模板）/ View（Thymeleaf）
 - **命名** — function 雙駝峰；所有 function 傳入變數加 `__` 前綴（如 `renderHome(Model __model)`）
-- **暫不使用 DB** — `application.yml` 已關閉 `DataSourceAutoConfiguration` / `HibernateJpaAutoConfiguration`，但保留 `qilinfish.db.reserved-port: 3306` 與註解的 datasource block，未來啟用只要解註
+- **暫不使用 DB** — `application.yml` 已關閉 `DataSourceAutoConfiguration` / `HibernateJpaAutoConfiguration`，但保留 `qilinfish.db.reserved-port: 3306` 與註解的 datasource block，未來啟用的步驟見 `DEPLOY.md` 的「加入 DB」
 
 ## 設計系統
 - 配色：`--bg-0:#0a0a0c` 主底；`--accent: oklch(0.58 0.12 252)` 藏青單色強調
@@ -161,7 +161,7 @@ docker cp qilinfish-web:/data/survey.db ./survey.db
 
 ## 後續
 - 補上案例資料後解開 `cases.html` 的列表（VB 的 `empty=false`）
-- DB 啟用：解開 `application.yml` 的 datasource，移除 autoconfigure exclude
+- DB 啟用：解開 `application.yml` 的 datasource，移除 autoconfigure exclude，拿掉 `pom.xml` 兩個 DB 依賴的 `<optional>`（完整步驟見 `DEPLOY.md` 的「加入 DB」）
 - Cloudflare 部署：建議走 Cloudflare Tunnel 連到後端 Spring Boot
 - 文章 app 的對外產品名稱（2026-11-04 列入追蹤）。決定後要查商標與網域，並更新產品頁、問卷標題、部落格文章最後那一行。**2026-12-14 名稱已定**：對外名稱是 Trunifact（product-plans D6、D14，規格與票單在 `design/features/product-plans/`）；產品頁由 product-plans 更新；商標、網域、問卷標題、部落格文章最後那一行還沒核對。官網還有哪些地方寫「文章 app」，見 CompanyofOne `docs/tracking.md` TR169
 - 每篇部落格文章都能「點一句看出處」（2026-11-04 列入追蹤）：文章包加帶證據（原文引句、限定條件、網址），網站讀它顯示。要同時改 CompanyofOne 的匯出與網站的啟動檢查。`/products/content` 的示範目前是手寫在網站裡的兩筆證據，做完這項後改讀文章包。**文章 app 產品頁驗收時要提醒使用者做這項**。2026-11-05 已討論定案（點 [n] 展開證據），規格將放在 `design/features/article-evidence/`。**2026-11-05 結案**：article-evidence AE1–AE5 實作完成，規格與票單在 `design/features/article-evidence/`

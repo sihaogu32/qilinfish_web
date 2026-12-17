@@ -3,7 +3,8 @@ package com.qilinfish.website.controller;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -34,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@link BlogControllerTest#articleWithoutFactPointsHasNoViewSwitch()} on the test-zh-video fixture.
  * Article ids replaced the old names (CompanyofOne article-id, spec 搬遷對照); the old URLs are 404 (D2).
  */
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "qilinfish.articles.dir=../content/articles",
     "qilinfish.mail.enabled=false",

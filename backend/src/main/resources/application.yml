@@ -1,15 +1,17 @@
 server:
   port: 8080
-  servlet:
-    encoding:
-      charset: UTF-8
-      enabled: true
-      force: true
   forward-headers-strategy: native     # behind Cloudflare Tunnel — trust XFF
 
 spring:
   application:
     name: qilinfish-website
+  servlet:
+    multipart:
+      enabled: false                   # no page takes uploads; multipart bodies are not parsed (site-security B7)
+    encoding:                          # was server.servlet.encoding before Boot 4
+      charset: UTF-8
+      enabled: true
+      force: true
   thymeleaf:
     cache: false
     encoding: UTF-8
@@ -47,8 +49,8 @@ spring:
   #   driver-class-name: com.mysql.cj.jdbc.Driver
   autoconfigure:
     exclude:
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
-      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
 
 # Reserved DB port placeholder
 qilinfish:
