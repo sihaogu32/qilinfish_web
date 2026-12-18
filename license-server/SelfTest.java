@@ -198,7 +198,7 @@ public class SelfTest {
     static long mails() throws Exception { try (var s = Files.list(data.resolve("outbox"))) { return s.count(); } }
 
     public static void main(String[] a) throws Exception {
-        boolean after = false, paddle = false, mailMode = false;
+        boolean after = false, paddle = false, mailMode = false, limits = false;
         int port = 0, throttleGap = 0;
         for (int i = 0; i < a.length; i++) switch (a[i]) {
             case "--throttle" -> throttleGap = Integer.parseInt(a[++i]);
@@ -207,6 +207,7 @@ public class SelfTest {
             case "--data" -> data = Paths.get(a[++i]);
             case "--after-restart" -> after = true;
             case "--paddle" -> paddle = true;
+            case "--limits" -> limits = true;
             case "--port" -> port = Integer.parseInt(a[++i]);
             default -> throw new IllegalArgumentException(a[i]);
         }
@@ -214,6 +215,7 @@ public class SelfTest {
         adminBase = "http://127.0.0.1:" + (URI.create(base).getPort() + 2);
         if (paddle) { PaddleTest.run(port, data); return; }
         if (mailMode) { MailTest.run(port, data); return; }
+        if (limits) { LimitsTest.run(port, data); return; }
         Path pubFile = data.resolve("keys/server-public.b64"), privFile = data.resolve("keys/server-private.pk8"), memo = data.resolve("selftest-memo.txt");
         String pubText = Files.readString(pubFile, StandardCharsets.US_ASCII);
         serverPub = KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(pubText)));
@@ -1059,6 +1061,8 @@ public class SelfTest {
             // ---- 訂閱頁（行為 2、5） ----
             expect("[PC1] 結帳頁是 email 表單（下一步：付款）", get("/checkout"), 200, "id=next");
             expect("[PC1] email 格式不對 → 400", form("/start", "email=abc"), 400, "請填一個有效的 email");
+            expect("[S1] POST /start email 255 字 → 400，說明原因", form("/start", "email=" + URLEncoder.encode(LimitsTest.E255, StandardCharsets.UTF_8)), 400, "請填一個有效的 email");
+            check("[S1] POST /start email 254 字 → 200 付款頁", checkout(LimitsTest.E254)[0].equals("200"), "");
             expect("[PC1] Paddle 模式沒有假付款 POST /pay → 404", form("/pay", "email=a%40example.com"), 404, "找不到這一頁");
             apiFails = true;
             r = form("/start", "email=" + URLEncoder.encode("pc1+fail" + ts + "@example.com", StandardCharsets.UTF_8));
@@ -1273,6 +1277,77 @@ public class SelfTest {
             check("[PC1] 紀錄裡沒有 API key、client token、通知的 secret（sandbox 和正式環境兩組）", !logs.contains(KEY) && !logs.contains(TOKEN) && !logs.contains(SECRET)
                 && !logs.contains(LIVE_KEY) && !logs.contains(LIVE_TOKEN), "");
             check("[PC1] 全部回應都沒有 Set-Cookie", cookies == 0, cookies + " 個");
+        }
+    }
+    // =====================================================================================================
+    // 資安修補 S1–S6 的邊界自測：java SelfTest.java --limits --port 18081 --data <空的資料夾>
+    // 自己用假付款模式啟動和停止伺服器（用 port 和 port+2）。限速用小的值：同一個 email 一小時 2 次、間隔 0 秒、非客戶最多記 3 個。
+    // =====================================================================================================
+    static final class LimitsTest {
+        static final String E254 = "a".repeat(64) + "@" + "b".repeat(185) + ".com", E255 = "a".repeat(64) + "@" + "b".repeat(186) + ".com";
+        static Process server;
+        static Path lsrc;
+        static void startServer(String... extra) throws Exception {
+            String jexe = ProcessHandle.current().info().command().orElse("java");
+            List<String> cmd = new ArrayList<>(List.of(jexe, lsrc.toString(), "--port", "" + URI.create(base).getPort(), "--data", data.toString(),
+                "--otp-min-gap-seconds", "0", "--otp-max-per-hour", "2", "--otp-starts-max", "3"));
+            cmd.addAll(List.of(extra));
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            pb.environment().remove("CF_ACCOUNT_ID"); pb.environment().remove("CF_EMAIL_API_TOKEN");
+            pb.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(data.resolve("server.out").toFile()));
+            server = pb.start();
+            for (int i = 0; i < 300; i++) {
+                try { if (get("/admin/state").statusCode() == 200) return; } catch (java.io.IOException e) { /* 還沒好 */ }
+                if (!server.isAlive()) break;
+                Thread.sleep(100);
+            }
+            throw new IllegalStateException("邊界自測的伺服器沒有啟動；看 " + data.resolve("server.out"));
+        }
+        static void stopServer() throws Exception { if (server != null && server.isAlive()) { server.destroyForcibly(); server.waitFor(); } server = null; }
+        static String logs() throws Exception {
+            StringBuilder b = new StringBuilder();
+            try (var st = Files.list(data)) { for (Path f : st.filter(f -> f.getFileName().toString().matches("(server|requests)\\.log(\\.\\d+)?")).sorted().toList()) b.append(Files.readString(f, StandardCharsets.UTF_8)); }
+            return b.toString();
+        }
+        static void run(int p, Path dataDir) throws Exception {
+            if (p == 0) throw new IllegalArgumentException("邊界自測要 --port");
+            base = "http://127.0.0.1:" + p; adminBase = "http://127.0.0.1:" + (p + 2);
+            data = dataDir.toAbsolutePath(); Files.createDirectories(data);
+            lsrc = Paths.get(System.getProperty("jdk.launcher.sourcefile", "SelfTest.java")).toAbsolutePath().getParent().resolve("LicenseServer.java");
+            try { startServer(); tests(); } finally { stopServer(); }
+            System.out.println("RESULT limits pass=" + pass + " fail=" + fail);
+            System.exit(fail == 0 ? 0 : 1);
+        }
+        static void tests() throws Exception {
+            serverPub = KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(Files.readString(data.resolve("keys/server-public.b64"), StandardCharsets.US_ASCII))));
+            String buyer = "limits+" + System.currentTimeMillis() + "@example.com";
+            HttpResponse<String> pay = form("/pay", "plan=early-access&email=" + URLEncoder.encode(buyer, StandardCharsets.UTF_8));
+            String thanks = get(pay.headers().firstValue("Location").orElse("/x")).body();
+            String code = thanks.replaceAll("(?s).*id=license-code>([A-Z0-9-]+)<.*", "$1"), sub = thanks.replaceAll("(?s).*訂閱編號 (sub_[a-z0-9]+)<.*", "$1");
+            String i1 = install(), i2 = install();
+            check("[S1] 授權碼啟用照常 → 金鑰驗得過", keyOk(actCode(code, i1), sub, i1), code);
+            expect("[S1] 客戶第 1 次要驗證碼 → 200", start(buyer), 200, "{\"ok\":true}");
+            check("[S1] 用驗證碼啟用照常 → 金鑰驗得過", keyOk(finish(buyer, otpFromMail(), i2), sub, i2), "");
+
+            // ---- S1：email 最長 254 字，格式不對回 400 bad-request，不記限速 ----
+            expect("[S1] 254 字的 email → 200", start(E254), 200, "{\"ok\":true}");
+            expectErr("[S1] 255 字的 email → 400 bad-request", start(E255), 400, "bad-request");
+            expectErr("[S1] 不是 email 的字串 → 400 bad-request", start("not-an-email"), 400, "bad-request");
+            expectErr("[S1] 前後有空白、去掉空白後 255 字 → 400 bad-request", start(" " + E255 + " "), 400, "bad-request");
+
+            // ---- S1：非客戶最多記 3 個（測試用的值），滿了丟最舊的；客戶另外記，不受影響 ----
+            String a = "s1a@example.com";
+            HttpResponse<String> a1 = start(a), a2 = start(a), a3 = start(a);
+            check("[S1] 非客戶一小時第 3 次 → 429（這次的上限是 2 次）", a1.statusCode() == 200 && a2.statusCode() == 200 && a3.statusCode() == 429, a1.statusCode() + "/" + a2.statusCode() + "/" + a3.statusCode());
+            start("s1b@example.com"); start("s1c@example.com"); start("s1d@example.com"); // 254 字的那個和 a 先後被丟掉
+            check("[S1] 記滿 3 個之後，最舊的被丟掉：a 的紀錄不在了 → 200", start(a).statusCode() == 200, "");
+            check("[S1] 紀錄寫丟掉最舊的非客戶", logs().contains("OTP-START full, dropped the oldest non-customer"), "");
+            for (int n = 0; n < 40; n++) start("stranger" + n + "@example.com");
+            long m0 = mails();
+            HttpResponse<String> c2 = start(buyer), c3 = start(buyer);
+            check("[S1] 40 個陌生 email 之後，客戶第 2 次要驗證碼 → 200，有寄信", c2.statusCode() == 200 && mails() == m0 + 1, brief(c2) + "，信 " + (mails() - m0) + " 封");
+            check("[S1] 客戶的紀錄沒有被陌生 email 擠掉：第 3 次 → 429", c3.statusCode() == 429, brief(c3));
+            check("全部回應都沒有 Set-Cookie", cookies == 0, cookies + " 個");
         }
     }
 }

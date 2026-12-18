@@ -38,7 +38,12 @@ public class LicenseServer {
     static final int OTP_TRIES = 5;      // 錯 5 次作廢（行為 8）
     static long otpMinGapSeconds = 60;   // 同一個 email 兩次請求驗證碼至少隔 60 秒（paddle-live D17）
     static int otpMaxPerHour = 5;        // 同一個 email 一小時最多 5 次（paddle-live D17）
-    static final Map<String, Deque<Long>> otpStarts = new HashMap<>(); // email（小寫、去空白）→ 一小時內被接受的請求時間（毫秒）
+    // 驗證碼請求的限速紀錄（S1）：email（小寫、去空白）→ 一小時內被接受的請求時間（毫秒）。
+    // 客戶記在 otpStartsSubs，不設上限（數量不超過訂閱數）；其他 email 記在 otpStarts，最多 otpStartsMax 個，滿了丟最舊的
+    static final Map<String, Deque<Long>> otpStarts = new LinkedHashMap<>(); // 依最後一次請求的先後排，最舊的在前
+    static final Map<String, Deque<Long>> otpStartsSubs = new HashMap<>();
+    static int otpStartsMax = 10_000;
+    static final int EMAIL_MAX = 254;     // email 最長 254 字（S1）
     // 寄信（paddle-live 行為 5）：CF_ACCOUNT_ID 和 CF_EMAIL_API_TOKEN 都有才真的寄；少一個就寫成檔案
     static String mailFrom = "qilinfish@qilinfish.com", mailApi = "https://api.cloudflare.com/client/v4", cfAccount, cfToken;
     static Path assets; // 說明頁的截圖（預設是這個檔旁邊的 assets/）
@@ -89,6 +94,7 @@ public class LicenseServer {
             case "--public-url" -> publicUrl = url(a[++i], "--public-url");
             case "--otp-min-gap-seconds" -> otpMinGapSeconds = Long.parseLong(a[++i]);
             case "--otp-max-per-hour" -> otpMaxPerHour = Integer.parseInt(a[++i]);
+            case "--otp-starts-max" -> otpStartsMax = Integer.parseInt(a[++i]);
             case "--mail-from" -> { mailFrom = a[++i].trim(); if (!EMAIL.matcher(mailFrom).matches()) throw new IllegalArgumentException("--mail-from 不是 email：" + mailFrom); }
             case "--mail-api" -> mailApi = url(a[++i], "--mail-api");
             case "--assets" -> assets = Paths.get(a[++i]);
@@ -122,7 +128,7 @@ public class LicenseServer {
         s.start();
         log("START mode=" + (paddleMode ? "paddle env=" + Paddle.env + " webhook-port=" + webhookPort : "fake") + " port=" + port + " admin-port=" + adminPort
             + " public-url=" + publicUrl + " site-url=" + siteUrl + " release-url=" + (releaseUrl == null ? "(local downloads/)" : releaseUrl) + " mail=" + (mailReal() ? "cloudflare api=" + mailApi + " from=" + mailFrom : "file")
-            + " otp-limit=" + otpMinGapSeconds + "s/" + otpMaxPerHour + "ph assets=" + (Files.isDirectory(assets) ? assets : assets + " (missing)") + " ttl=" + ttlSeconds + "s otp=" + otpSeconds + "s pid=" + ProcessHandle.current().pid() + " data=" + data);
+            + " otp-limit=" + otpMinGapSeconds + "s/" + otpMaxPerHour + "ph otp-starts-max=" + otpStartsMax + " assets=" + (Files.isDirectory(assets) ? assets : assets + " (missing)") + " ttl=" + ttlSeconds + "s otp=" + otpSeconds + "s pid=" + ProcessHandle.current().pid() + " data=" + data);
     }
     static void notFound(HttpExchange ex) throws IOException { ex.getRequestBody().readAllBytes(); ex.sendResponseHeaders(404, -1); ex.close(); }
     /** 網址參數：http 或 https 開頭，去掉結尾的 /。 */
@@ -590,14 +596,14 @@ public class LicenseServer {
 
     static void emailStart(HttpExchange ex, String body) throws Exception {
         String email = jstr(body, "email");
-        if (email == null) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
+        if (email == null || !emailOk(email)) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; } // S1：不是 email 的字串不記
         Sub s;
         Otp o = null;
         synchronized (LicenseServer.class) {
-            // 限速（paddle-live D17）：每個 email 字串都算（不管是不是客戶，回答一樣）。超過就回 429，不寫信，舊的驗證碼照樣有效
+            // 限速（paddle-live D17）：每個 email 都算（不管是不是客戶，回答一樣）。超過就回 429，不寫信，舊的驗證碼照樣有效
             long now = System.currentTimeMillis();
-            otpStarts.values().removeIf(d -> { while (!d.isEmpty() && d.peekFirst() <= now - 3_600_000) d.removeFirst(); return d.isEmpty(); });
-            Deque<Long> d = otpStarts.computeIfAbsent(email.trim().toLowerCase(Locale.ROOT), k -> new ArrayDeque<>());
+            s = subByEmail(email.trim());
+            Deque<Long> d = otpStartsOf(email.trim().toLowerCase(Locale.ROOT), s != null, now);
             long wait = d.isEmpty() ? 0 : d.peekLast() + otpMinGapSeconds * 1000 - now;
             if (d.size() >= otpMaxPerHour) wait = Math.max(wait, d.peekFirst() + 3_600_000 - now);
             if (wait > 0) {
@@ -608,7 +614,6 @@ public class LicenseServer {
                 return;
             }
             d.addLast(now);
-            s = subByEmail(email.trim());
             if (s != null) {
                 o = new Otp();
                 o.otp = String.format("%06d", rnd.nextInt(1_000_000));
@@ -621,6 +626,36 @@ public class LicenseServer {
             + " minutes and works only once. After " + OTP_TRIES + " incorrect attempts, it stops working and you need to request a new one.");
         else log("OTP-START no subscription");
         json(ex, 200, "{\"ok\":true}"); // 沒有訂閱的 email 也回一樣的答案，不透露誰是客戶
+    }
+    /** email 格式對、而且最長 EMAIL_MAX 字（S1）。驗證碼請求和 POST /start 都用它。 */
+    static boolean emailOk(String email) { String e = email.trim(); return e.length() <= EMAIL_MAX && EMAIL.matcher(e).matches(); }
+    /**
+     * 這個 email 一小時內被接受的驗證碼請求時間（S1；一小時前的已去掉）。客戶的記在 otpStartsSubs，不設上限。
+     * 其他 email 記在 otpStarts，依最後一次請求的先後排；先從最舊的一端丟掉一小時內沒有被接受的請求的 email，
+     * 這個 email 是新的、而且已經有 otpStartsMax 個時，再丟掉最舊的一個。丟掉的只是非客戶的限速紀錄：
+     * 非客戶本來就收不到信，丟掉不會讓誰多收信，也永遠不會擋到客戶。呼叫的人要握著 LicenseServer.class。
+     */
+    static Deque<Long> otpStartsOf(String key, boolean customer, long now) {
+        long cut = now - 3_600_000;
+        Deque<Long> d;
+        if (customer) {
+            d = otpStartsSubs.get(key);
+            if (d == null) { d = otpStarts.remove(key); if (d == null) d = new ArrayDeque<>(); otpStartsSubs.put(key, d); } // 剛成為客戶：沿用之前的紀錄
+        } else {
+            for (Iterator<Deque<Long>> it = otpStarts.values().iterator(); it.hasNext(); ) {
+                Deque<Long> x = it.next();
+                if (!x.isEmpty() && x.peekLast() > cut) break; // 後面的都比它晚請求過
+                it.remove();
+            }
+            d = otpStarts.remove(key);
+            if (d == null) {
+                d = new ArrayDeque<>();
+                if (otpStarts.size() >= otpStartsMax) { otpStarts.remove(otpStarts.keySet().iterator().next()); log("OTP-START full, dropped the oldest non-customer"); }
+            }
+            otpStarts.put(key, d); // 移到最新的一端
+        }
+        while (!d.isEmpty() && d.peekFirst() <= cut) d.removeFirst();
+        return d;
     }
 
     static void emailFinish(HttpExchange ex, String body) throws Exception {
@@ -1000,7 +1035,7 @@ public class LicenseServer {
 
         // ----- 訂閱頁 → 檢查 email → 結帳 -----
         static void start(HttpExchange ex, String email) throws Exception {
-            if (email == null || !EMAIL.matcher(email.trim()).matches()) { html(ex, 400, pageEmail(t("請填一個有效的 email。", "Enter a valid email address."), email)); return; }
+            if (email == null || !emailOk(email)) { html(ex, 400, pageEmail(t("請填一個有效的 email。", "Enter a valid email address."), email)); return; }
             email = email.trim().toLowerCase(Locale.ROOT); // Paddle 存 email 時轉小寫、去空白；我方也一樣，查詢和比對才一致
             long t0 = System.nanoTime();
             String[] hit;
