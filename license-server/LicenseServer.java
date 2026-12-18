@@ -715,7 +715,7 @@ public class LicenseServer {
     }
 
     static void outboxLatest(HttpExchange ex, String kind) throws IOException {
-        if (kind == null || !kind.matches("code|otp")) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
+        if (kind == null || !kind.matches("code|otp|already")) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
         Optional<Path> f;
         try (var st = Files.list(outbox)) {
             f = st.filter(p -> p.getFileName().toString().endsWith("-" + kind + ".txt")).max(Comparator.comparing(p -> p.getFileName().toString()));
@@ -1052,7 +1052,15 @@ public class LicenseServer {
             catch (Exception e) { log("PRECHECK error " + e); html(ex, 503, pageEmail(t("現在無法向付款服務確認這個 email，請稍後再試。", "We cannot check this email with the payment service right now. Try again later."), email)); return; }
             long ms = (System.nanoTime() - t0) / 1_000_000;
             log("PRECHECK email=" + email + " -> " + (hit == null ? "none" : hit[0] + " (" + hit[1] + ")") + " " + ms + "ms");
-            if (hit != null) { html(ex, 409, pageBlocked(email, hit[0])); return; }
+            if (hit != null) {
+                // S3：有效訂閱和扣款失敗都回同一頁，不說是哪一種；細節用英文信寄到這個信箱（每個 email 60 秒 1 封、一小時 5 封）
+                boolean send;
+                synchronized (LicenseServer.class) { send = alreadyMailOk(email, System.currentTimeMillis()); }
+                if (send) mailAlready(email, hit[0]); else log("ALREADY-MAIL throttled");
+                html(ex, 409, pageBlocked(email)); // 這次有沒有寄信也不說
+                return;
+            }
+            // 新的買家直接付款。每個請求都建新的結帳編號和 token，不沿用：同一個 email 先前的完成頁 token 不會交給只知道 email 的人
             Order o = new Order();
             synchronized (LicenseServer.class) {
                 do { o.id = "ord_" + rid(10, LOWER); } while (orders.containsKey(o.id));
@@ -1063,6 +1071,32 @@ public class LicenseServer {
             log("ORDER " + o.id + " email=" + email);
             html(ex, 200, pagePay(o));
         }
+        /**
+         * 「這個 email 已經有訂閱」的信（S3）：一律英文。有效的訂閱說授權碼在哪裡、怎麼取消後反悔（paddle-live D18）；
+         * 扣款失敗的說要更新付款方式。兩種都連到 /en/billing（轉到 Paddle 的客戶頁面）。
+         */
+        static void mailAlready(String email, String status) throws IOException {
+            String portal = publicUrl + "/en/billing";
+            writeMail("already", email, "Your Trunifact subscription", "Someone entered this email address on the Trunifact subscription page. "
+                + (status.equals("past_due")
+                    ? "This email address already has an Early Access subscription, and the most recent charge failed. You do not need to subscribe again. Update your payment method on Paddle's customer page:\n" + portal
+                      + "\n\nYou sign in to the customer page with your email address. Paddle sends a sign-in link to this email address."
+                    : "This email address already has an Early Access subscription. You do not need to subscribe again."
+                      + "\n\nYour license code is in the email we sent when you subscribed. You can also enter this email address in Trunifact and activate with an 8-character verification code that we email to you."
+                      + "\n\nDid you cancel earlier and now want to keep using Trunifact? Go to Paddle's customer page and select \"Don't cancel\". You do not need to subscribe again:\n" + portal)
+                + "\n\nIf this was not you, you can ignore this email.");
+        }
+        /** 「已經有訂閱」的信能不能寄（S3）：同一個 email 間隔和每小時次數照驗證碼的設定（預設 60 秒、一小時 5 封）。能寄就記下這一次。呼叫的人要握著 LicenseServer.class。 */
+        static boolean alreadyMailOk(String email, long now) {
+            long cut = now - 3_600_000;
+            alreadyMails.values().removeIf(d -> { while (!d.isEmpty() && d.peekFirst() <= cut) d.removeFirst(); return d.isEmpty(); }); // 只有客戶的 email 會進來，數量不超過客戶數
+            Deque<Long> d = alreadyMails.computeIfAbsent(email, k -> new ArrayDeque<>());
+            if (!d.isEmpty() && d.peekLast() + otpMinGapSeconds * 1000 > now) return false;
+            if (d.size() >= otpMaxPerHour) return false;
+            d.addLast(now);
+            return true;
+        }
+        static final Map<String, Deque<Long>> alreadyMails = new HashMap<>(); // email（canon()）→ 一小時內寄出「已經有訂閱」信的時間
         /** 這個 email 已有不是 canceled 的訂閱就回 {狀態, 來源}；沒有回 null。先看本機，再問 Paddle。 */
         static String[] existing(String email) throws Exception {
             synchronized (LicenseServer.class) {
@@ -1170,24 +1204,12 @@ public class LicenseServer {
                 + "<form method=post action=/start><p><label>Email（收授權碼，也是付款用的 email）<br><input type=email name=email id=email required value='" + esc(email == null ? "" : email) + "'></label></p>"
                 + "<button class=btn id=next>下一步：付款</button></form>");
         }
-        static String pageBlocked(String email, String status) {
-            if (en()) {
-                String body = status.equals("past_due")
-                    ? "<h1 class=bad id=blocked>The last payment for this email's subscription failed</h1><p>" + esc(email) + " already has an Early Access subscription, and the most recent charge failed. You do not need to subscribe again. Update your payment method instead.</p>"
-                      + "<p><a class=btn id=portal href='/en/billing'>Update your payment method on Paddle's customer page</a></p><p class=meta>You sign in to the customer page with your email. Paddle sends a sign-in link to this email.</p>"
-                    : "<h1 class=bad id=blocked>This email already has an active subscription</h1><p>" + esc(email) + " already has an Early Access subscription. One email can have only one active subscription.</p>"
-                      + "<p>Your license code is in the email we sent when you subscribed. You can also enter this email in Trunifact and activate with an 8-character verification code.</p>"
-                      + "<p id=undo-cancel>Did you cancel earlier and now want to keep using Trunifact? Go to <a href='/en/billing'>Paddle's customer page</a> and click \"Don't cancel\". You do not need to subscribe again.</p>";
-                return shell("Already subscribed", body + "<p><a href='/en/checkout'>Use a different email</a></p>");
-            }
-            String body = status.equals("past_due")
-                ? "<h1 class=bad id=blocked>這個 email 的訂閱付款沒有成功</h1><p>" + esc(email) + " 已經有一份 Early Access 訂閱，最近一次扣款失敗。不用再訂一次，請更新付款方式。</p>"
-                  + "<p><a class=btn id=portal href='/billing'>到 Paddle 的客戶頁面更新付款方式</a></p><p class=meta>客戶頁面用 email 登入，Paddle 會寄登入連結到這個 email。</p>"
-                : "<h1 class=bad id=blocked>這個 email 已經有一份有效的訂閱</h1><p>" + esc(email) + " 已經訂閱 Early Access，一個 email 只能有一份有效的訂閱。</p>"
-                  + "<p>授權碼在當初的信裡。也可以在 Trunifact 裡輸入這個 email，用 8 碼驗證碼啟用。</p>"
-                  // paddle-live 行為 14、D18：期末取消後反悔的買家到 portal 按 Don't cancel
-                  + "<p id=undo-cancel>之前按了取消、現在想繼續用？到 <a href='/billing'>Paddle 的客戶頁面</a>按『Don't cancel』，不用重新訂閱。</p>";
-            return shell("已經有訂閱", body + "<p><a href='/checkout'>換一個 email</a></p>");
+        /** S3：有效訂閱、扣款失敗（和 Paddle 的其他有效狀態）都是這一頁，只換 email。細節在 mailAlready() 的信裡。 */
+        static String pageBlocked(String email) {
+            return shell(t("已經有訂閱", "Already subscribed"), t("<h1 class=bad id=blocked>這個 email 已經有訂閱</h1><p>" + esc(email) + " 不用再訂一次。細節已寄到這個信箱。</p>"
+                + "<p class=meta>沒收到的話，先看垃圾郵件匣。</p><p><a href='/checkout'>換一個 email</a></p>",
+                "<h1 class=bad id=blocked>This email already has a subscription</h1><p>You do not need to subscribe again with " + esc(email) + ". We sent the details to this email address.</p>"
+                + "<p class=meta>If you do not see it, check your spam folder.</p><p><a href='/en/checkout'>Use a different email</a></p>"));
         }
         static String pagePay(Order o) {
             // 正式環境不呼叫 Paddle.Environment.set（官方文件：沒有呼叫就是 production）

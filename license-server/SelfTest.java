@@ -900,10 +900,12 @@ public class SelfTest {
         static HttpResponse<String> update(String id, FSub s, String status, String sched) throws Exception { s.status = status; s.sched = sched; s.updated = nextTime(); return send(id, "subscription.updated", s); }
 
         // ---------- 伺服器 ----------
-        static long startServer() throws Exception {
+        static long startServer(String... extra) throws Exception {
             String java = ProcessHandle.current().info().command().orElse("java");
-            ProcessBuilder pb = new ProcessBuilder(java, lsrc.toString(), "--mode", "paddle", "--port", "" + port, "--webhook-port", "" + wport, "--data", data.toString(),
-                "--paddle-config", conf.toString(), "--paddle-api", "http://127.0.0.1:" + api.getAddress().getPort(), "--otp-min-gap-seconds", "0", "--otp-max-per-hour", "1000");
+            List<String> cmd = new ArrayList<>(List.of(java, lsrc.toString(), "--mode", "paddle", "--port", "" + port, "--webhook-port", "" + wport, "--data", data.toString(),
+                "--paddle-config", conf.toString(), "--paddle-api", "http://127.0.0.1:" + api.getAddress().getPort(), "--otp-min-gap-seconds", "0", "--otp-max-per-hour", "1000"));
+            cmd.addAll(List.of(extra)); // 後面的參數蓋掉前面的
+            ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.environment().put("PADDLE_API_KEY", key); pb.environment().put("PADDLE_CLIENT_TOKEN", token); pb.environment().put("PADDLE_WEBHOOK_SECRET", SECRET);
             pb.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(data.resolve("server.out").toFile()));
             long t0 = System.nanoTime();
@@ -999,12 +1001,13 @@ public class SelfTest {
                 for (String l : Files.readAllLines(data.resolve(fc[0]), StandardCharsets.UTF_8)) if (!l.isBlank() && l.split("\t", -1).length != Integer.parseInt(fc[1])) bad.add(fc[0] + ":" + l.split("\t")[0]);
             check("[SE4] Paddle 模式的資料檔欄數不變：subscriptions.tsv 16 欄、orders.tsv 5 欄（不存語言，D8）", bad.isEmpty(), String.join(",", bad));
             String[] dup = checkoutEn(emailN);
-            check(T + "已有有效訂閱的 email → 409 英文，連到 /en/billing 和 /en/checkout", dup[0].equals("409") && dup[1].contains("This email already has an active subscription") && dup[1].contains("<a href='/en/billing'>Paddle's customer page</a>")
-                && dup[1].contains("href='/en/checkout'") && !dup[1].contains("Paddle.Checkout.open"), dup[0]);
+            check(T + "已有有效訂閱的 email → 409 英文「This email already has a subscription」，連到 /en/checkout（S3）", dup[0].equals("409") && dup[1].contains("<h1 class=bad id=blocked>This email already has a subscription</h1>")
+                && dup[1].contains("We sent the details to this email address.") && dup[1].contains("href='/en/checkout'") && !dup[1].contains("Paddle.Checkout.open"), dup[0]);
             String emailP = "se2+p" + ts + "@example.com";
             FSub sp = fsub(emailP, null); sp.status = "past_due";
             String[] pd = checkoutEn(emailP);
-            check(T + "扣款失敗的 email → 409 英文，按鈕連到 /en/billing", pd[0].equals("409") && pd[1].contains("id=portal href='/en/billing'") && pd[1].contains("Update your payment method"), pd[0]);
+            check(T + "扣款失敗的 email → 同樣的 409 英文頁（換掉 email 後逐字相同），不提扣款（S3）", pd[0].equals("409") && pd[1].replace(emailP, "X").equals(dup[1].replace(emailN, "X")) && !pd[1].contains("payment"), pd[0]);
+            Files.writeString(data.resolve("page-blocked-en.html"), dup[1], StandardCharsets.UTF_8);
             fsubs.remove(sp.id);
             update("evt_selftest_en2", sn, "canceled", null);
             HttpResponse<String> cs = enGet("/en/thanks?t=" + co[2]);
@@ -1027,6 +1030,41 @@ public class SelfTest {
             enGet("/en/subscribe");
             crawl("/en/", "/en/download/help");
             linkReport(T);
+        }
+        /** outbox 裡寄給 email 的最新一封「已經有訂閱」信（S3）；沒有回 null。 */
+        static String alreadyMail(String email) throws Exception {
+            try (var st = Files.list(data.resolve("outbox"))) {
+                for (Path f : st.filter(x -> x.getFileName().toString().endsWith("-already.txt")).sorted(Comparator.reverseOrder()).toList()) {
+                    String m = Files.readString(f, StandardCharsets.UTF_8);
+                    if (m.startsWith("To: " + email + "\n")) return m;
+                }
+            }
+            return null;
+        }
+        static long alreadyMails(String email) throws Exception {
+            try (var st = Files.list(data.resolve("outbox"))) {
+                long n = 0;
+                for (Path f : st.filter(x -> x.getFileName().toString().endsWith("-already.txt")).toList()) if (Files.readString(f, StandardCharsets.UTF_8).startsWith("To: " + email + "\n")) n++;
+                return n;
+            }
+        }
+        /** S3：「已經有訂閱」的信，每個 email 間隔和每小時次數照驗證碼的設定。這裡用 1 秒、一小時 3 封重啟，頁面每次都一樣。 */
+        static void alreadyMailLimit(String ts) throws Exception {
+            stopServer();
+            startServer("--otp-min-gap-seconds", "1", "--otp-max-per-hour", "3");
+            String e = "s3+limit" + ts + "@example.com";
+            fsub(e, null); // 在 Paddle 有一份有效訂閱
+            List<String> got = new ArrayList<>(); Set<String> pages = new HashSet<>();
+            for (int k = 0; k < 5; k++) {
+                if (k >= 2) Thread.sleep(1200);
+                long n0 = alreadyMails(e);
+                String[] r = checkout(e);
+                pages.add(r[0] + r[1]);
+                got.add(r[0] + (alreadyMails(e) > n0 ? "+信" : ""));
+            }
+            System.out.println("      同一個 email 送 5 次（第 2 次馬上送，之後每次隔 1.2 秒）：" + got);
+            check("[S3] 「已經有訂閱」的信：間隔內不再寄、一小時第 4 次起不寄（這次 1 秒、3 封）；每次都是同一個 409 頁", got.equals(List.of("409+信", "409", "409+信", "409+信", "409")) && pages.size() == 1, got.toString());
+            check("[S3] 沒寄的那幾次紀錄寫 ALREADY-MAIL throttled，不寫 email", serverLog().contains("ALREADY-MAIL throttled\n") , "");
         }
         static String codeOn(String page) { Matcher m = Pattern.compile("id=license-code>([A-Z0-9-]+)<").matcher(page); return m.find() ? m.group(1) : null; }
         static String otpFor(String email) throws Exception { start(email); return otpFromMail(); }
@@ -1129,23 +1167,38 @@ public class SelfTest {
             check("[PC1] 用這個授權碼啟用 → 200 金鑰", keyOk(actCode(codeA, iA), la[0], iA), "");
 
             // ---- 擋住已有有效訂閱的 email（行為 3、D2） ----
+            long am0 = alreadyMails(emailA);
             String[] dup = checkout(emailA.toUpperCase(Locale.ROOT));
-            check("[PC1] 同一個 email（大寫）再訂閱 → 409「已經有一份有效的訂閱」，不開結帳", dup[0].equals("409") && dup[1].contains("這個 email 已經有一份有效的訂閱") && !dup[1].contains("Paddle.Checkout.open"), dup[0]);
-            check("[PL1] 被擋時多一句指路的話，連結到 /billing（D18）",
-                textOf(dup[1]).contains("之前按了取消、現在想繼續用？到 Paddle 的客戶頁面按『Don't cancel』，不用重新訂閱。") && dup[1].contains("<a href='/billing'>Paddle 的客戶頁面</a>"), "");
+            check("[PC1] 同一個 email（大寫）再訂閱 → 409「這個 email 已經有訂閱」，細節寄到信箱，不開結帳（S3）", dup[0].equals("409") && dup[1].contains("<h1 class=bad id=blocked>這個 email 已經有訂閱</h1>")
+                && dup[1].contains(emailA + " 不用再訂一次。細節已寄到這個信箱。") && !dup[1].contains("Paddle.Checkout.open"), dup[0]);
+            String amA = alreadyMail(emailA);
+            check("[S3] 寄一封英文信給這個 email：已經有訂閱、授權碼在當初的信裡、可以用驗證碼啟用", alreadyMails(emailA) == am0 + 1 && amA != null && amA.contains("Subject: Your Trunifact subscription\n")
+                && amA.contains("already has an Early Access subscription") && amA.contains("8-character verification code") && !amA.contains("charge failed") && !CJK.matcher(amA).find(), "");
+            check("[S3] 取消後反悔的指路（D18）改寫在信裡，連到 <public-url>/en/billing", amA != null && amA.contains("select \"Don't cancel\"") && amA.contains(base + "/en/billing"), "");
             check("[PL1] 被擋的頁面頁尾有三個連結", footerOk(dup[1], "https://qilinfish.com"), "");
             Files.writeString(data.resolve("page-blocked.html"), dup[1], StandardCharsets.UTF_8);
             String emailB = "pc1+b" + ts + "@example.com";
             fsub(emailB, null); // 只在 Paddle 有（例如通知還沒到），本機沒有
             String[] coB = checkout(emailB);
-            check("[PC1] 只在 Paddle 有有效訂閱的 email → 409（向 Paddle 查）", coB[0].equals("409") && coB[1].contains("已經有一份有效的訂閱"), coB[0]);
+            check("[PC1] 只在 Paddle 有有效訂閱的 email → 409（向 Paddle 查）", coB[0].equals("409") && coB[1].contains("這個 email 已經有訂閱") && alreadyMail(emailB) != null, coB[0]);
             String emailC = "pc1+c" + ts + "@example.com";
             customer(emailC); // 只開過結帳沒付款：有 customer、沒有訂閱
             String[] coC = checkout(emailC);
             check("[PC1] 有 customer 但沒有訂閱的 email → 可以結帳", coC[0].equals("200") && coC[1].contains("Paddle.Checkout.open"), coC[0]);
             FSub sc = fsub(emailC, null); sc.status = "past_due";
             String[] coC2 = checkout(emailC);
-            check("[PC1] 扣款失敗的訂閱 → 409，請買家更新付款方式，連到 /billing（行為 3）", coC2[0].equals("409") && coC2[1].contains("更新付款方式") && coC2[1].contains("href='/billing'"), coC2[0]);
+            String amC = alreadyMail(emailC);
+            check("[S3] 扣款失敗的訂閱 → 同樣的 409 頁（換掉 email 後逐字相同），頁面不提扣款", coC2[0].equals("409") && coC2[1].replace(emailC, "X").equals(coB[1].replace(emailB, "X"))
+                && !coC2[1].contains("扣款") && !coC2[1].contains("付款方式") && !coC2[1].contains("/billing"), coC2[0]);
+            check("[S3] 扣款失敗的信：最近一次扣款失敗、更新付款方式，連到 <public-url>/en/billing（行為 3）", amC != null && amC.contains("the most recent charge failed") && amC.contains("Update your payment method")
+                && amC.contains(base + "/en/billing") && !CJK.matcher(amC).find(), "");
+            Files.writeString(data.resolve("page-blocked-past-due.html"), coC2[1], StandardCharsets.UTF_8);
+            Files.writeString(data.resolve("mail-already-active.txt"), amA == null ? "" : amA, StandardCharsets.UTF_8);
+            Files.writeString(data.resolve("mail-already-past-due.txt"), amC == null ? "" : amC, StandardCharsets.UTF_8);
+            String emailN2 = "s3+new" + ts + "@example.com";
+            String[] n1 = checkout(emailN2), n2 = checkout(emailN2);
+            check("[S3] 新的買家 → 直接 200 付款頁，不寄信", n1[0].equals("200") && n1[1].contains("Paddle.Checkout.open") && alreadyMail(emailN2) == null, n1[0]);
+            check("[S3] 同一個新 email 送兩次 → 兩個不同的結帳編號和完成頁 token（不沿用）", n2[0].equals("200") && n1[3] != null && n2[3] != null && !n1[3].equals(n2[3]) && n1[2] != null && !n1[2].equals(n2[2]), n1[3] + " / " + n2[3]);
             fsubs.remove(sc.id); fsubs.remove(fsubs.values().stream().filter(s -> customers.get(s.customer).equals(emailB)).findFirst().get().id);
 
             // =================== PC2 ===================
@@ -1171,7 +1224,8 @@ public class SelfTest {
             expectErr("[PC2] 扣款失敗 → /api/key 403 subscription-past_due", key(iA), 403, "subscription-past_due");
             expectErr("[PC2] 扣款失敗 → 用授權碼啟用 403 subscription-past_due", actCode(codeA, iA), 403, "subscription-past_due");
             String[] coA3 = checkout(emailA);
-            check("[PC2] 扣款失敗時同一個 email 再訂閱 → 409，連到 /billing", coA3[0].equals("409") && coA3[1].contains("href='/billing'"), coA3[0]);
+            check("[PC2] 扣款失敗時同一個 email 再訂閱 → 409，信裡說扣款失敗、連到 /en/billing（S3）", coA3[0].equals("409") && coA3[1].contains("這個 email 已經有訂閱")
+                && alreadyMail(emailA).contains("the most recent charge failed") && alreadyMail(emailA).contains(base + "/en/billing"), coA3[0]);
 
             // ---- 舊通知不蓋新狀態（行為 15） ----
             sa.status = "active"; sa.updated = Instant.ofEpochSecond(clock - 30).toString(); // 比扣款失敗那一則早
@@ -1246,6 +1300,7 @@ public class SelfTest {
             r = get("/billing");
             check("[PC2] 重啟後 /billing 還是 302 到 portal", r.statusCode() == 302 && r.headers().firstValue("Location").orElse("").equals(PORTAL), "");
             englishPaddle(ts);
+            alreadyMailLimit(ts);
 
             // ---- paddle-live PL1：正式環境的 key（假的）加假的 API ----
             stopServer();
