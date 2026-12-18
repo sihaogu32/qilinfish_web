@@ -12,7 +12,8 @@
 //   subscriptions.tsv         訂閱
 //   outbox/                   「寄出」的信（一封一個檔）
 //   downloads/                安裝檔（Trunifact-*.exe）
-//   server.log                紀錄
+//   server.log、server.log.1–.19     重要的紀錄（S6：啟用、換電腦、訂閱、付款通知、寄信、對帳、管理、啟動、警告）
+//   requests.log、requests.log.1–.39 其他紀錄（每個請求、限速、查詢…，陌生人能大量觸發的行）
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -47,10 +48,13 @@ public class LicenseServer {
     // 請求內容的上限（S4）：主埠和管理埠的表單、JSON 只有幾百 bytes；Paddle 的通知是一個事件的 JSON。超過回 413
     static final int MAX_BODY = 16 * 1024, MAX_WEBHOOK_BODY = 1024 * 1024;
     static final String MAX_REQ_TIME = "sun.net.httpserver.maxReqTime";
+    // 紀錄（S6）：一行最多 LOG_LINE_MAX 字；一個檔滿 logMaxBytes 就換檔，server.log 最多 20 個檔、requests.log 最多 40 個檔，再多就刪最舊的
+    static final int LOG_LINE_MAX = 2000, SERVER_LOG_FILES = 20, REQUESTS_LOG_FILES = 40;
+    static long logMaxBytes = 50L * 1024 * 1024;
     // 寄信（paddle-live 行為 5）：CF_ACCOUNT_ID 和 CF_EMAIL_API_TOKEN 都有才真的寄；少一個就寫成檔案
     static String mailFrom = "qilinfish@qilinfish.com", mailApi = "https://api.cloudflare.com/client/v4", cfAccount, cfToken;
     static Path assets; // 說明頁的截圖（預設是這個檔旁邊的 assets/）
-    static Path data, keysDir, downloads, outbox, stateFile, logFile;
+    static Path data, keysDir, downloads, outbox, stateFile, logFile, requestsLog;
     static PrivateKey serverKey;
     static final SecureRandom rnd = new SecureRandom();
 
@@ -104,6 +108,7 @@ public class LicenseServer {
             case "--otp-min-gap-seconds" -> otpMinGapSeconds = Long.parseLong(a[++i]);
             case "--otp-max-per-hour" -> otpMaxPerHour = Integer.parseInt(a[++i]);
             case "--otp-starts-max" -> otpStartsMax = Integer.parseInt(a[++i]);
+            case "--log-max-bytes" -> logMaxBytes = Long.parseLong(a[++i]);
             case "--start-per-minute" -> Paddle.startPerMinute = Integer.parseInt(a[++i]);
             case "--start-per-source" -> Paddle.startPerSource = Integer.parseInt(a[++i]);
             case "--start-window-seconds" -> Paddle.startWindowMs = Long.parseLong(a[++i]) * 1000;
@@ -122,7 +127,7 @@ public class LicenseServer {
         if (cfToken != null && cfToken.isBlank()) cfToken = null;
         data = (dataArg != null ? dataArg : sourceDir().resolve("data")).toAbsolutePath().normalize();
         keysDir = data.resolve("keys"); downloads = data.resolve("downloads"); outbox = data.resolve("outbox");
-        stateFile = data.resolve("subscriptions.tsv"); logFile = data.resolve("server.log");
+        stateFile = data.resolve("subscriptions.tsv"); logFile = data.resolve("server.log"); requestsLog = data.resolve("requests.log");
         for (Path p : List.of(data, keysDir, downloads, outbox)) Files.createDirectories(p);
         loadServerKey();
         load();
@@ -140,7 +145,7 @@ public class LicenseServer {
         s.start();
         log("START mode=" + (paddleMode ? "paddle env=" + Paddle.env + " webhook-port=" + webhookPort : "fake") + " port=" + port + " admin-port=" + adminPort
             + " public-url=" + publicUrl + " site-url=" + siteUrl + " release-url=" + (releaseUrl == null ? "(local downloads/)" : releaseUrl) + " mail=" + (mailReal() ? "cloudflare api=" + mailApi + " from=" + mailFrom : "file")
-            + " otp-limit=" + otpMinGapSeconds + "s/" + otpMaxPerHour + "ph otp-starts-max=" + otpStartsMax + " max-req-time=" + System.getProperty(MAX_REQ_TIME) + "s assets=" + (Files.isDirectory(assets) ? assets : assets + " (missing)") + " ttl=" + ttlSeconds + "s otp=" + otpSeconds + "s pid=" + ProcessHandle.current().pid() + " data=" + data);
+            + " otp-limit=" + otpMinGapSeconds + "s/" + otpMaxPerHour + "ph otp-starts-max=" + otpStartsMax + " max-req-time=" + System.getProperty(MAX_REQ_TIME) + "s log-max-bytes=" + logMaxBytes + " assets=" + (Files.isDirectory(assets) ? assets : assets + " (missing)") + " ttl=" + ttlSeconds + "s otp=" + otpSeconds + "s pid=" + ProcessHandle.current().pid() + " data=" + data);
     }
     static void notFound(HttpExchange ex) throws IOException { if (body(ex, MAX_BODY) == null) { tooLarge(ex); return; } ex.sendResponseHeaders(404, -1); ex.close(); }
     /** 讀請求內容，最多 max bytes（S4）。宣告的 Content-Length 或實際讀到的超過 max 就回 null（呼叫的地方回 413），不整個讀進記憶體。 */
@@ -164,10 +169,72 @@ public class LicenseServer {
         return Paths.get("").toAbsolutePath();
     }
 
+    /**
+     * 寫一行紀錄（S6）。重要的事寫 server.log，其他寫 requests.log（important()）。一件事一定只有一行（logLine()）。
+     * 寫之前，這個檔加上這一行會超過 logMaxBytes 就先換檔（rotateLog()）。容器的 stdout 照樣印每一行（compose 另外限制大小）。
+     */
     static synchronized void log(String m) {
-        String line = Instant.now() + " " + m + "\n";
+        String line = logLine(Instant.now() + " ", m) + "\n";
         System.out.print(line);
-        try { Files.writeString(logFile, line, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND); } catch (IOException e) { /* 紀錄寫不進去不擋請求 */ }
+        if (logFile == null) return;
+        Path f = important(m) ? logFile : requestsLog;
+        byte[] b = line.getBytes(StandardCharsets.UTF_8);
+        try {
+            long size = Files.exists(f) ? Files.size(f) : 0;
+            if (size > 0 && size + b.length > logMaxBytes) rotateLog(f, f == logFile ? SERVER_LOG_FILES : REQUESTS_LOG_FILES);
+        } catch (IOException e) { /* 換不了檔：這一行照樣寫進原來的檔，下一行再試 */ }
+        try { Files.write(f, b, StandardOpenOption.CREATE, StandardOpenOption.APPEND); } catch (IOException e) { /* 紀錄寫不進去不擋請求 */ }
+    }
+    /**
+     * 寫進 server.log 的事（S6）：啟用、換電腦、訂閱、付款通知、寄信、對帳、管理、啟動、警告。用紀錄的第一個字判斷。
+     * 其他（每個請求、驗證碼和授權碼打錯、限速、查 Paddle、下載、說明頁、處理請求時的錯誤 ERR…）寫進 requests.log：陌生人能大量觸發的行都在那裡，
+     * 擠不掉 server.log 裡的啟用和付款紀錄。
+     */
+    static boolean important(String m) {
+        int sp = m.indexOf(' ');
+        String k = sp < 0 ? m : m.substring(0, sp);
+        return switch (k) {
+            case "ACTIVATE", "REPLACED", "UNBIND",                 // 啟用、換電腦
+                 "PAY", "PADDLE-SUB", "EVENT", "WEBHOOK-ERR",      // 訂閱、付款通知
+                 "MAIL", "MAIL-ERR",                               // 寄信
+                 "SYNC", "SYNC-ERR",                               // 對帳
+                 "ADMIN", "ADMIN-REQ",                             // 管理
+                 "LOAD", "KEYPAIR", "KEYFILE", "PADDLE",           // 啟動
+                 "WARNING" -> true;                                // 警告
+            case "START" -> m.startsWith("START mode=");           // 啟動（START-THROTTLED 是別的字）
+            case "WEBHOOK" -> m.startsWith("WEBHOOK slow");        // 付款通知處理得慢；WEBHOOK reject（驗簽失敗）陌生人也送得出來
+            default -> false;
+        };
+    }
+    /**
+     * 一行紀錄（S6）：換行和其他控制字元寫成看得見的 \\n、\\r、\\uXXXX（tab 照留），一件事一定只有一行，不能偽造下一行。
+     * 整行（含時間）最多 LOG_LINE_MAX 字；超過就截掉，最後寫「…(cut, 原本幾字 chars)」。
+     */
+    static String logLine(String prefix, String m) {
+        StringBuilder b = new StringBuilder(prefix);
+        for (int i = 0; i < m.length() && b.length() <= LOG_LINE_MAX; i++) {
+            char c = m.charAt(i);
+            if (c == '\n') b.append("\\n");
+            else if (c == '\r') b.append("\\r");
+            else if ((c < 0x20 && c != '\t') || (c >= 0x7F && c < 0xA0) || c == 0x2028 || c == 0x2029) b.append(String.format("\\u%04x", (int) c));
+            else b.append(c);
+        }
+        if (b.length() <= LOG_LINE_MAX) return b.toString();
+        String tail = "…(cut, " + m.length() + " chars)";
+        int keep = LOG_LINE_MAX - tail.length();
+        if (Character.isHighSurrogate(b.charAt(keep - 1))) keep--;
+        b.setLength(keep);
+        return b.append(tail).toString();
+    }
+    /** 換檔（S6）：刪掉最舊的 <檔名>.<files-1>，其他往後挪一號，<檔名> → <檔名>.1。下一行寫進新的 <檔名>。 */
+    static void rotateLog(Path f, int files) throws IOException {
+        String n = f.getFileName().toString();
+        Files.deleteIfExists(f.resolveSibling(n + "." + (files - 1)));
+        for (int i = files - 1; i >= 2; i--) {
+            Path from = f.resolveSibling(n + "." + (i - 1));
+            if (Files.exists(from)) Files.move(from, f.resolveSibling(n + "." + i), StandardCopyOption.REPLACE_EXISTING);
+        }
+        Files.move(f, f.resolveSibling(n + ".1"), StandardCopyOption.REPLACE_EXISTING);
     }
 
     // ---------- 金鑰對（D4）：第一次啟動產生 secp521r1，之後只讀，不重新產生 ----------
@@ -295,7 +362,7 @@ public class LicenseServer {
         String body = method.equals("POST") ? new String(raw, StandardCharsets.UTF_8) : "";
         String ct = ex.getRequestHeaders().getFirst("Content-Type");
         if (ct != null && ct.startsWith("application/x-www-form-urlencoded")) q.putAll(parse(body));
-        log("REQ " + method + " " + (path.startsWith("/thanks") ? ex.getRequestURI().getPath() + "?t=…" : ex.getRequestURI()));
+        log("REQ " + method + " " + (path.startsWith("/thanks") ? ex.getRequestURI().getPath() + "?t=…" : ex.getRequestURI().toString().replaceAll("(?i)email=[^&]*", "email=…"))); // S5：網址上的 email 不寫
         if (en() && path.startsWith("/api/")) { json(ex, 404, "{\"error\":\"not-found\"}"); return; } // 啟用用的 JSON API 只在原來的路徑
         try {
             if (method.equals("GET") && path.equals("/download/help")) { html(ex, 200, pageHelp()); return; }
@@ -1078,7 +1145,8 @@ public class LicenseServer {
             long t0 = System.nanoTime();
             String[] hit;
             try { hit = existing(email); }
-            catch (Exception e) { log("PRECHECK error " + e); html(ex, 503, pageEmail(t("現在無法向付款服務確認這個 email，請稍後再試。", "We cannot check this email with the payment service right now. Try again later."), email)); return; }
+            catch (Exception e) { log("PRECHECK error " + e.toString().replace(email, "…")); // S5：不寫 email
+                html(ex, 503, pageEmail(t("現在無法向付款服務確認這個 email，請稍後再試。", "We cannot check this email with the payment service right now. Try again later."), email)); return; }
             long ms = (System.nanoTime() - t0) / 1_000_000;
             log("PRECHECK -> " + (hit == null ? "none" : hit[0] + " (" + hit[1] + ")") + " " + ms + "ms"); // S5：不寫 email
             if (hit != null) {

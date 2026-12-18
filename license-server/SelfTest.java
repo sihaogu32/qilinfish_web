@@ -625,7 +625,8 @@ public class SelfTest {
             HttpResponse<String> p = form("/pay", "plan=early-access&email=" + URLEncoder.encode(email, StandardCharsets.UTF_8));
             return get(p.headers().firstValue("Location").orElse("/x")).body();
         }
-        static String serverLog() throws Exception { return Files.readString(data.resolve("server.log"), StandardCharsets.UTF_8); }
+        /** S6 之後紀錄分成 server.log 和 requests.log；這裡的檢查不管在哪一個檔，兩個都讀（分檔另外在 --limits 測）。 */
+        static String serverLog() throws Exception { return Files.readString(data.resolve("server.log"), StandardCharsets.UTF_8) + (Files.exists(data.resolve("requests.log")) ? Files.readString(data.resolve("requests.log"), StandardCharsets.UTF_8) : ""); }
 
         static void run(int p, Path dataDir) throws Exception {
             port = p; base = "http://127.0.0.1:" + port; adminBase = "http://127.0.0.1:" + (port + 2);
@@ -959,7 +960,8 @@ public class SelfTest {
             return m.find() ? new String[]{m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)} : null;
         }
         static int counter(String k) throws Exception { Matcher m = Pattern.compile("\"" + k + "\":(\\d+)").matcher(get("/admin/state").body()); return m.find() ? Integer.parseInt(m.group(1)) : 0; }
-        static String serverLog() throws Exception { return Files.readString(data.resolve("server.log"), StandardCharsets.UTF_8); }
+        /** S6 之後紀錄分成 server.log 和 requests.log；這裡的檢查不管在哪一個檔，兩個都讀（分檔另外在 --limits 測）。 */
+        static String serverLog() throws Exception { return Files.readString(data.resolve("server.log"), StandardCharsets.UTF_8) + (Files.exists(data.resolve("requests.log")) ? Files.readString(data.resolve("requests.log"), StandardCharsets.UTF_8) : ""); }
         /** 訂閱頁填 email → 付款頁。回 {HTTP 狀態, 頁面, 完成頁 token, 結帳編號}。 */
         static String[] checkout(String email) throws Exception {
             HttpResponse<String> r = form("/start", "email=" + URLEncoder.encode(email, StandardCharsets.UTF_8));
@@ -1183,10 +1185,13 @@ public class SelfTest {
             expect("[S1] POST /start email 255 字 → 400，說明原因", form("/start", "email=" + URLEncoder.encode(LimitsTest.E255, StandardCharsets.UTF_8)), 400, "請填一個有效的 email");
             check("[S1] POST /start email 254 字 → 200 付款頁", checkout(LimitsTest.E254)[0].equals("200"), "");
             expect("[PC1] Paddle 模式沒有假付款 POST /pay → 404", form("/pay", "email=a%40example.com"), 404, "找不到這一頁");
+            get("/checkout?email=url" + ts + "%40example.com&x=1");
+            check("[S5] 網址上的 email 不寫進紀錄，其他參數照寫", serverLog().contains("REQ GET /checkout?email=…&x=1") && !serverLog().contains("url" + ts), "");
             apiFails = true;
             r = form("/start", "email=" + URLEncoder.encode("pc1+fail" + ts + "@example.com", StandardCharsets.UTF_8));
             apiFails = false;
             check("[PC1] 向 Paddle 查詢失敗 → 不開結帳，請買家稍後再試（行為 5）", r.statusCode() == 503 && r.body().contains("稍後再試") && !r.body().contains("Paddle.Checkout.open"), brief(r));
+            check("[S5][S6] 查詢失敗的紀錄（PRECHECK error）在 requests.log，不在 server.log，沒有 email", Files.readString(data.resolve("requests.log"), StandardCharsets.UTF_8).lines().anyMatch(l -> l.contains(" PRECHECK error ")) && !Files.readString(data.resolve("server.log"), StandardCharsets.UTF_8).contains("PRECHECK") && !serverLog().contains("pc1+fail" + ts) && !serverLog().contains("pc1%2Bfail" + ts), "");
             // S4：10 秒只算收請求的時間。內容已收完、處理要 12 秒（假 Paddle 慢 12 秒才回）的請求要正常回答
             apiDelayMs = 12_000;
             long slow0 = System.currentTimeMillis();
@@ -1584,6 +1589,53 @@ public class SelfTest {
             check("[S4] 慢慢送的請求，約 10 秒後連線被關掉，沒有回應（10–13 秒）", ms >= 10_000 && ms <= 13_000 && slowFirst.equals("沒有回應"), ms + " 毫秒，" + slowFirst);
             check("[S4] 連線被關掉之後，別的請求照常回答", keyOk(key(i2), sub, i2), "");
             check("全部回應都沒有 Set-Cookie", cookies == 0, cookies + " 個");
+
+            // ---- S6：一件事一行（換行等控制字元寫成看得見的字）、一行最多 2000 字 ----
+            String forged = "2026-12-17T00:00:00Z ACTIVATE sub=sub_forged install=" + i1 + " by=code";
+            r = get("/download/x%0A" + forged.replace(" ", "%20") + "%0Dy%E2%80%A8z");
+            String all = logs();
+            check("[S6] 路徑裡編碼的換行（%0A）→ 404，紀錄裡沒有多出一行假的 ACTIVATE", r.statusCode() == 404 && all.lines().noneMatch(l -> l.startsWith("2026-12-17T00:00:00Z ACTIVATE")), "");
+            String dl = all.lines().filter(l -> l.contains("DOWNLOAD missing x")).findFirst().orElse("");
+            System.out.println("      " + dl);
+            check("[S6] 那一件事寫成一行：換行寫成 \\n、CR 寫成 \\r、U+2028 寫成 \\u2028", dl.endsWith("DOWNLOAD missing x\\n" + forged + "\\ry\\u2028z"), "");
+            get("/x?q=" + "a".repeat(3000));
+            String rq = logs().lines().filter(l -> l.contains("REQ GET /x?q=aaaa")).findFirst().orElse("");
+            check("[S6] 3000 字的網址 → 那一行（含時間）截在 2000 字，最後寫原本幾字", rq.length() == 2000 && rq.endsWith("…(cut, 3013 chars)"), rq.length() + " 字：…" + rq.substring(Math.max(0, rq.length() - 30)));
+
+            // ---- S6：重要的事寫 server.log，其他寫 requests.log ----
+            actCode("TRUN-AAAA-AAAA-AAAA", install()); // ACTIVATE-CODE bad-code
+            req("POST", "/admin/ttl?seconds=86400", null, null);
+            String sl = Files.readString(data.resolve("server.log"), StandardCharsets.UTF_8), rl = Files.readString(data.resolve("requests.log"), StandardCharsets.UTF_8);
+            List<String> noisy = List.of("REQ", "KEY", "TOO-LARGE", "OTP-START", "OTP-FINISH", "ACTIVATE-CODE", "DOWNLOAD");
+            Set<String> inServer = new TreeSet<>(), inRequests = new TreeSet<>();
+            sl.lines().forEach(l -> inServer.add(l.split(" ", 3)[1])); rl.lines().forEach(l -> inRequests.add(l.split(" ", 3)[1]));
+            System.out.println("      server.log 的第一個字：" + inServer + "；requests.log 的第一個字：" + inRequests);
+            check("[S6] server.log 沒有陌生人能大量觸發的行（REQ、KEY、TOO-LARGE、OTP-START、OTP-FINISH、ACTIVATE-CODE、DOWNLOAD）", noisy.stream().noneMatch(inServer::contains), inServer.toString());
+            check("[S6] 這些行都在 requests.log", inRequests.containsAll(noisy), inRequests.toString());
+            check("[S6] server.log 有啟動、載入、私鑰權限、購買、啟用、換電腦、寄信、管理的紀錄", sl.contains(" START mode=") && sl.contains(" LOAD subscriptions=") && sl.contains(" KEYFILE ") && sl.contains(" PAY sub=")
+                && sl.contains(" ACTIVATE sub=") && sl.contains(" REPLACED sub=") && sl.contains(" MAIL otp to=") && sl.contains(" MAIL code to=") && sl.contains(" ADMIN-REQ POST /admin/ttl") && sl.contains(" ADMIN ttl=86400"), "");
+            check("[S6] requests.log 沒有重要的事（第一個字不是 ACTIVATE、REPLACED、PAY、MAIL、START、ADMIN、LOAD、KEYFILE）", List.of("ACTIVATE", "REPLACED", "PAY", "MAIL", "START", "ADMIN", "ADMIN-REQ", "LOAD", "KEYFILE").stream().noneMatch(inRequests::contains), inRequests.toString());
+
+            // ---- S6：換檔。測試用 1024 bytes 一個檔：requests.log 最多 40 個檔、server.log 最多 20 個檔，滿了刪最舊的 ----
+            stopServer();
+            startServer("--log-max-bytes", "1024");
+            for (int n = 0; n < 150; n++) get("/x?fill=" + n + "&q=" + "b".repeat(300));
+            List<String> rfiles = new ArrayList<>(); long biggest = 0;
+            try (var st = Files.list(data)) { for (Path f : st.filter(f -> f.getFileName().toString().startsWith("requests.log")).sorted().toList()) { rfiles.add(f.getFileName().toString()); biggest = Math.max(biggest, Files.size(f)); } }
+            System.out.println("      requests.log 換檔後：" + rfiles.size() + " 個檔，最大 " + biggest + " bytes");
+            check("[S6] requests.log 換檔：剛好 40 個檔（requests.log、.1 到 .39），沒有 .40", rfiles.size() == 40 && Files.exists(data.resolve("requests.log.39")) && !Files.exists(data.resolve("requests.log.40")), rfiles.toString());
+            check("[S6] 每個檔不超過上限（1024 bytes）", biggest <= 1024, biggest + " bytes");
+            String rAll = logs();
+            check("[S6] 最新的一行在 requests.log；最舊的檔已經刪掉（fill=0 不在任何一個檔）", Files.readString(data.resolve("requests.log"), StandardCharsets.UTF_8).contains("fill=149&") && !rAll.contains("fill=0&"), "");
+            check("[S6] 請求的紀錄換了 40 個檔，server.log 裡的啟用紀錄（ACTIVATE）還在", Files.readString(data.resolve("server.log"), StandardCharsets.UTF_8).contains(" ACTIVATE sub=") || Files.exists(data.resolve("server.log.1")) && logs().contains(" ACTIVATE sub="), "");
+            String firstStart = logs().lines().filter(l -> l.contains(" START mode=")).findFirst().orElse("?");
+            for (int n = 0; n < 200; n++) req("POST", "/admin/ttl?seconds=86400", null, null);
+            List<String> sfiles = new ArrayList<>(); long sbig = 0;
+            try (var st = Files.list(data)) { for (Path f : st.filter(f -> f.getFileName().toString().startsWith("server.log")).sorted().toList()) { sfiles.add(f.getFileName().toString()); sbig = Math.max(sbig, Files.size(f)); } }
+            System.out.println("      server.log 換檔後：" + sfiles.size() + " 個檔，最大 " + sbig + " bytes");
+            check("[S6] server.log 換檔：剛好 20 個檔（server.log、.1 到 .19），沒有 .20，每個不超過 1024 bytes", sfiles.size() == 20 && Files.exists(data.resolve("server.log.19")) && !Files.exists(data.resolve("server.log.20")) && sbig <= 1024, sfiles.toString());
+            check("[S6] server.log 滿了刪最舊的檔：第一次啟動的那一行已經不在", !logs().contains(firstStart), "");
+            check("[S6] 換檔之後換金鑰照常、紀錄照常寫", keyOk(key(i2), sub, i2) && Files.readString(data.resolve("requests.log"), StandardCharsets.UTF_8).contains(" key install=" + i2 + " -> 200"), "");
 
             // ---- S4：已經用 -D 設定的照用（這裡用 3 秒重啟） ----
             stopServer();

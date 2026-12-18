@@ -38,7 +38,8 @@
 - 伺服器只綁 127.0.0.1。容器的啟動腳本用 socat 把主埠和通知埠轉到容器網路，管理埠不轉。
   容器外連不到管理埠（2026-12-09 本機 Docker 實測：其他容器連 18082、18080 都是連線被拒）。
 - 伺服器或任一個 socat 結束時，整個容器結束，由 `restart: unless-stopped` 重啟。
-- 主機上不開任何埠（compose 沒有 `ports:`）。
+- 主機上不開任何埠（compose 沒有 `ports:`）。**不要加 `ports:`**：結帳的次數限制用 `CF-Connecting-IP` 標頭認來源，
+  只有在只有 cloudflared 連得到容器時，這個標頭才可信。開了主機埠，任何人都能直接連進來、自己填這個標頭，繞過限制。
 
 ---
 
@@ -157,6 +158,24 @@
 - 更新 `LicenseServer.java`：重新取得程式（第 2 步的 `git pull`），`docker compose build && docker compose up -d`。
 - 重建容器時，記憶體裡的驗證碼會不見（買家要重新要一次），訂閱和金鑰在 volume 裡不受影響。
 - 官網的 compose 整個 `down` 再 `up` 時，網路 `qilin-net` 會重建，這個容器也要 `docker compose up -d --force-recreate` 重新接上。
+
+### 紀錄檔和磁碟用量
+
+伺服器在 volume 的 `/data` 寫兩種紀錄，大小由伺服器自己控制，compose 不用設定：
+
+| 檔案 | 內容 | 上限 |
+|---|---|---|
+| `server.log`、`server.log.1` 到 `.19` | 重要的事：啟用、換電腦、訂閱、付款通知、寄信、對帳、管理（包括 ADMIN-REQ）、啟動、警告 | 50 MB × 20 檔，共 1 GB |
+| `requests.log`、`requests.log.1` 到 `.39` | 其他：一般請求（REQ）、換金鑰（KEY）、打錯和限速、下載和說明頁、結帳和查 Paddle（PRECHECK、CHECKOUT、PADDLE-API）、驗簽失敗、處理請求時的錯誤（ERR） | 50 MB × 40 檔，共 2 GB |
+
+- 換檔：`server.log` 滿 50 MB 時改名成 `server.log.1`，原本的 `.1` 改成 `.2`，依此類推；編號越大越舊，超過上限的最舊一個檔刪掉。`requests.log` 相同。
+- 一行最多 2,000 字，超過的截掉。
+- 兩種紀錄合計最多 3 GB。主機磁碟共 72 GB，可用 31 GB（2026-12-17 查）。還原時搬開的 `pre-restore-<時間>/`（第 8 節）另外佔空間，最多再 3 GB 的紀錄。
+- 看用量：
+  ```bash
+  docker exec trunifact sh -c 'du -ch /data/server.log* /data/requests.log* | tail -1; df -h /data'
+  ```
+- 每日備份包含 `server.log*`，不含 `requests.log*`（第 7 節）。
 
 ---
 
@@ -283,8 +302,14 @@ docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cance
 `deploy/backup.sh` 在訂閱伺服器的映像裡執行，讀 `backup.env`。
 
 做的事：
-1. 逐檔複製 `/data`。**不含**私鑰 `keys/server-private.pk8`（第 4 節另外保管）、`downloads/`、`pre-restore-*/`。
-   包含：`subscriptions.tsv`、`orders.tsv`、`seen-events.txt`、`events.log`、`events/`、`outbox/`、`server.log`、`keys/server-public.b64`（還原時用來確認私鑰是同一把）。
+1. 逐檔複製 `/data`。**不含**私鑰 `keys/server-private.pk8`（第 4 節另外保管）、`downloads/`、`pre-restore-*/`、
+   `requests.log` 和它的全部編號檔（一般請求的紀錄，不備份）。
+   包含：`subscriptions.tsv`、`orders.tsv`、`seen-events.txt`、`events.log`、`events/`、`outbox/`、`server.log` 和它的全部編號檔、`keys/server-public.b64`（還原時用來確認私鑰是同一把）。
+   - 備份時伺服器照常執行，`server.log` 可能剛好換檔（第 2 節「紀錄檔和磁碟用量」）。腳本複製 `server.log*` 這一組的前後，比對每個檔名對到的檔案；
+     不同就代表複製途中換檔了（包括檔案在複製時不見），整組重新複製，最多 3 次。所以換檔前的內容都在備份裡，只是換了編號。
+   - 極限：複製完之後才寫進去的行，在下一次的備份裡。連續 3 次都碰上換檔時，這一次備份失敗（回 1）。
+     其他檔案複製失敗、或 `server.log*` 沒有換檔卻複製失敗（例如暫存空間不夠），整次備份失敗。
+   - 暫存資料夾在容器的 `/tmp`（tmpfs，佔記憶體）。`server.log*` 最多 1 GB，最壞時複製和打包要 1 GB 以上的記憶體。
 2. 每個檔的 SHA-256 寫進 `SHA256SUMS`，一起打包（tar.gz）。
 3. openssl 加密（AES-256-CBC，PBKDF2 600,000 次，密語 `BACKUP_PASSPHRASE` 從環境變數讀）。
 4. 在本機解密一次，確認打得開。
@@ -314,6 +339,10 @@ docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cance
 2026-12-09 本機實測（Docker，假的 S3 端點，驗 SigV4 簽章）：伺服器執行中備份成功，4 個檔、加密檔 1,648 bytes、0 秒。
 貯體回 500、端點連不到、R2 密鑰錯、沒有密語、`.sha256` 上傳失敗：都回 1，暫存資料夾是空的，貯體裡沒有留下物件。
 
+2026-12-17 本機實測（Docker，假資料，假的 S3 端點，用包了一層的 `cp` 模擬換檔）：有 `requests.log`、`.1`、`.2` 時，備份裡沒有它們，`server.log`、`.1`、`.2` 都在。
+複製 `server.log.1` 途中換檔、複製 `server.log.2` 時它不見：都重新複製一次後成功，備份裡是換檔後的 `server.log` 到 `.3`，換檔前的每一行都在。
+（修改前的腳本碰上檔案不見時，整次備份失敗。）連續 3 次換檔、`subscriptions.tsv` 複製失敗、`server.log.1` 沒換檔卻複製失敗：都回 1，貯體裡沒有多出物件。
+
 ---
 
 ## 8. 還原和還原演練
@@ -334,6 +363,9 @@ docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cance
    ```
    腳本：下載 → 比對 `.sha256` → 解密（密語錯時停止，不留下解出來的檔）→ 解包 → 逐檔比對 → 確認備份裡的公鑰和 volume 的相同 →
    把 volume 現在的狀態搬到 `/data/pre-restore-<時間>/`（不刪）→ 放進備份的狀態。放到一半失敗就搬回去。
+   - `keys/`、`downloads/`、舊的 `pre-restore-*/` 以外的東西都搬開，**包括 `requests.log*`**。備份裡沒有 `requests.log*`，
+     所以還原後 `/data` 沒有 `requests.log`，伺服器啟動後寫一個新的；還原前的一般請求紀錄只在 `pre-restore-<時間>/` 裡。
+   - 還原後的檔案權限是 600（解包時套用腳本的 umask），擁有者不變。伺服器照常讀寫。
 4. 啟動、看紀錄：
    ```bash
    docker compose up -d && docker compose logs --tail=40 trunifact | grep -E 'LOAD|SYNC|PADDLE-SUB|MAIL|START'
@@ -348,7 +380,11 @@ docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cance
    1. **備份之後才訂閱的買家**：收到第二封授權碼信，碼和第一封不同；第一封的碼已經不能用；已經啟用的電腦會顯示「這台電腦還沒啟用」。
       找法：第 4 步紀錄裡 `PADDLE-SUB created` 那幾行的 email。
    2. **備份之後才換電腦的買家**：新電腦會顯示「這台電腦還沒啟用」，舊電腦又能用，直到他在新電腦重新啟用。
-      找法：`/data/pre-restore-<時間>/server.log` 裡，時間晚於備份檔名時間的 `ACTIVATE` 行（訂閱編號對到 `/admin/state` 的 email）。
+      找法：`/data/pre-restore-<時間>/` 裡 `server.log` 和它的全部編號檔（`server.log.1` 到 `.19`），時間晚於備份檔名時間的 `ACTIVATE` 行
+      （每一行開頭是 UTC 時間；訂閱編號對到 `/admin/state` 的 email）：
+      ```bash
+      docker exec trunifact sh -c 'grep -h " ACTIVATE " /data/pre-restore-<時間>/server.log* | sort'
+      ```
    狀態檔整個不見、沒有備份可以還原時，每一位買家都會收到新的授權碼信，全部都要寫。
    信的內容（範本）。信一律用英文（subscription-english D6）；Trunifact 的畫面目前只有中文（TR174），
    所以信裡照畫面引用中文訊息，後面加英文說明：
@@ -361,7 +397,7 @@ docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cance
    Your subscription and your payments did not change. We are sorry for the trouble.
    ```
    寄法同第 6 節第 7 步（密件副本）。上線時驗證（PL8）。
-7. 確認沒問題後，刪掉 `pre-restore-<時間>/`（裡面有買家的資料，第 11 節）：
+7. 確認沒問題後，刪掉 `pre-restore-<時間>/`（裡面有買家的資料，第 11 節；也有還原前的 `server.log*` 和 `requests.log*`，最多 3 GB）：
    ```bash
    docker run --rm -v trunifact-data:/data --entrypoint sh trunifact-server:latest -c 'rm -rf /data/pre-restore-<時間>'
    ```
@@ -419,9 +455,9 @@ docker rm -f trunifact-drill && docker volume rm trunifact-drill && shred -u key
 
 同一個 email 在兩個分頁同時結帳，會產生兩份有效訂閱（D19，TR159 (1)）。處理：**取消沒有用來啟用的那一份，全額退款。**
 
-1. 找出來：伺服器紀錄有 `WARNING second-valid-subscription email=<email>`：
+1. 找出來：伺服器紀錄有 `WARNING second-valid-subscription email=<email>`。容器的紀錄只留最近 30 MB，所以查 `server.log` 和它的全部編號檔：
    ```bash
-   docker compose logs trunifact | grep second-valid-subscription
+   docker exec trunifact sh -c 'grep -h second-valid-subscription /data/server.log*'
    ```
    或買家來信說被扣了兩次。
 2. 在 `/admin/state` 找這個 email 的兩份訂閱。`install` 有值的是用來啟用的那一份，**留著**。
@@ -451,13 +487,14 @@ docker rm -f trunifact-drill && docker volume rm trunifact-drill && shred -u key
 | 地方 | 內容 | 怎麼找 |
 |---|---|---|
 | `/data/subscriptions.tsv` | 訂閱編號、email、授權碼、完成頁 token、安裝識別碼、被取代的安裝識別碼、Paddle 訂閱編號 | email |
-| `/data/orders.tsv` | 結帳編號、token、email（含沒付款的結帳） | email |
-| `/data/outbox/*-code.txt`、`*-otp.txt` | 授權碼信、驗證碼信的全文（含 email） | `grep -l <email>` |
-| `/data/server.log` | email（PAY、MAIL、ORDER、PRECHECK、PADDLE-SUB、WARNING、`/customers?email=`）；訂閱編號和安裝識別碼（ACTIVATE、REPLACED、UNBIND、KEY） | email、我方訂閱編號、安裝識別碼、Paddle 訂閱編號 |
+| `/data/orders.tsv` | 結帳編號、email、連到的訂閱。只有付款通知到了的結帳；沒付款的結帳不存 | email |
+| `/data/outbox/*-code.txt`、`*-otp.txt`、`*-already.txt` | 授權碼信、驗證碼信、「已經有訂閱」信的全文（含 email） | `grep -l <email>` |
+| `/data/server.log`、`server.log.1` 到 `.19` | 重要的事。客戶的 email（MAIL、MAIL-ERR、PAY、PADDLE-SUB、WARNING）；訂閱編號和安裝識別碼（ACTIVATE、REPLACED、UNBIND）。來源 IP 不寫 | email、我方訂閱編號、安裝識別碼、Paddle 訂閱編號 |
+| `/data/requests.log`、`requests.log.1` 到 `.39` | 一般請求的紀錄，不在每日備份裡。安裝識別碼和我方訂閱編號（KEY）；Paddle 的客戶編號和訂閱編號（PRECHECK、PADDLE-API）；結帳編號（CHECKOUT）。網址上的 `email=` 寫成 `email=…`。有人把 email 放在網址的其他位置時，仍會照樣寫進 REQ 行。來源 IP 不寫 | 同上 |
 | `/data/events/<event_id>.json` | Paddle 通知原文（含 `customer_id`，其他欄位沒有盤點） | Paddle 訂閱編號、`ctm_` 客戶編號 |
 | `/data/events.log` | 通知的時間、event_id、Paddle 訂閱編號 | Paddle 訂閱編號 |
 | `/data/pre-restore-*/` | 還原時搬開的舊狀態（上面全部的檔案） | 同上 |
-| 容器的紀錄（`docker compose logs`） | 和 `server.log` 相同的行（json-file，最多 3 × 10 MB） | 重建容器時清掉 |
+| 容器的紀錄（`docker compose logs`） | 和 `server.log*`、`requests.log*` 相同的行（json-file，最多 3 × 10 MB） | 重建容器時清掉 |
 | R2 備份貯體 | 每日備份（加密）裡有上面的檔案 | 生命週期規則 14 天後刪除（第 7 節） |
 | `qilinfish@qilinfish.com` 轉到的 Gmail 信箱 | 買家的來信 | 手動 |
 | Cloudflare Email Sending | 寄出的信的紀錄：保留什麼未確認 | 上線時驗證（PL8） |
@@ -490,18 +527,30 @@ docker rm -f trunifact-drill && docker volume rm trunifact-drill && shred -u key
    P='<email>|<我方訂閱編號>|<Paddle 訂閱編號>|<客戶編號>|<安裝識別碼1>|<安裝識別碼2>'
    # 安全檢查：任何一個值是空的，P 就會比對到每一行，會把全部買家的資料刪掉
    case "|$P|" in *"||"*|*"<"*) echo "P 有空的值或還沒換掉的 <…>，停止"; exit 1;; esac
+   # 要處理的檔案：兩種紀錄都含全部編號檔（server.log.1 到 .19、requests.log.1 到 .39）
+   F="subscriptions.tsv orders.tsv events.log $(ls server.log server.log.[0-9]* requests.log requests.log.[0-9]* 2>/dev/null)"
    # 先看會刪什麼（每個檔案幾行、哪些檔案）。數字不合理就 exit，不要往下做
-   for f in subscriptions.tsv orders.tsv server.log events.log; do [ -f "$f" ] && echo "$f：$(grep -ciE "$P" "$f") / $(wc -l < "$f") 行"; done
+   for f in $F; do [ -f "$f" ] && echo "$f：$(grep -ciE "$P" "$f") / $(wc -l < "$f") 行"; done
    grep -liE "$P" outbox/* events/* 2>/dev/null
    ```
-   確認數字合理（例如 `subscriptions.tsv` 只有 1 到 2 行）之後才刪：
+   確認數字合理（例如 `subscriptions.tsv` 只有 1 到 2 行）之後才刪。紀錄最多 3 GB，指令一行一行讀，不把檔案整個讀進記憶體。
+   暫存檔放在同一個檔案旁邊（`.deleting-<檔名>`，在 volume 裡），不放 `/tmp`：每次只有一個，最大是一個紀錄檔（50 MB）。
+   改完用 `cat` 寫回原來的檔案，擁有者和權限不變：
    ```bash
-   for f in subscriptions.tsv orders.tsv server.log events.log; do [ -f "$f" ] || continue; grep -viE "$P" "$f" > /tmp/x; cat /tmp/x > "$f"; done
+   for f in $F; do
+     [ -f "$f" ] || continue
+     grep -qiE "$P" "$f" || continue                       # 沒有要刪的行：不動這個檔
+     grep -viE "$P" "$f" > ".deleting-$f"; [ $? -le 1 ] || { echo "$f：讀取失敗，停止"; rm -f ".deleting-$f"; exit 1; }
+     cat ".deleting-$f" > "$f" && rm -f ".deleting-$f"
+   done
    grep -liE "$P" outbox/* events/* 2>/dev/null | xargs -r rm -f
    for d in pre-restore-*/; do [ -d "$d" ] && echo "還有 $d：確認不再需要就 rm -rf $d"; done
+   ls -a | grep '^\.deleting-' && echo "上面的暫存檔還在：照著刪除前的步驟檢查那個檔案"
    grep -rliE "$P" /data || echo "沒有剩下"
    exit
    ```
+   2026-12-17 本機實測（Docker，假資料：兩位買家，有 `server.log`、`.1`、`.2`、`requests.log`、`.1`、`.2`）：照這兩段指令做，
+   目標買家的行全部不見，另一位買家的行全部還在；每個檔的擁有者、權限、inode 不變；沒有留下暫存檔。
 6. 重建容器（清掉容器紀錄裡的同樣幾行），看對帳：
    ```bash
    docker compose up -d --force-recreate
@@ -530,7 +579,7 @@ docker rm -f trunifact-drill && docker volume rm trunifact-drill && shred -u key
 10. 真卡訂閱、取消、退款（第 2 節第 13 步）。
 11. 在沒有裝過 Trunifact 的電腦執行未簽章安裝檔；Trunifact 開著的時候安裝新版（第 6 節）。
 12. 手動刪除一位買家的資料，在正式環境走一次（第 11 節）。
-13. 容器帶新的伺服器參數（`--admin-port`、`--site-url`、`--public-url`、`--release-url`、`--mail-from`、`--otp-*`）啟動。本機只用目前的伺服器測過假付款模式和 Paddle 模式，新參數在 PL7 整合時驗證。
+13. 容器帶新的伺服器參數（`--admin-port`、`--site-url`、`--public-url`、`--release-url`、`--mail-from`、`--otp-*`、`--start-*`、`--log-max-bytes`）啟動。本機只用目前的伺服器測過假付款模式和 Paddle 模式，新參數在 PL7 整合時驗證。
 
 ---
 

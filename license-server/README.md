@@ -36,9 +36,36 @@ Trunifact 的訂閱伺服器。有兩種模式，用啟動參數 `--mode` 切換
 ## 驗證碼限速（paddle-live D17）
 
 同一個 email（轉小寫、去空白；有沒有訂閱都一樣算）：兩次請求至少隔 `--otp-min-gap-seconds`（預設 60）秒，
-一小時最多 `--otp-max-per-hour`（預設 5）次。超過時 `POST /api/activate/email/start` 回 429
+一小時最多 `--otp-max-per-hour`（預設 5）次。「已經有訂閱」的信用同一組數字。超過時 `POST /api/activate/email/start` 回 429
 `{"error":"too-many-requests","retry_after":N}`（N 是秒數，另有 `Retry-After` 標頭），不寫信，之前的驗證碼照樣有效。
+有訂閱的 email 另外記，不設上限；其他 email 最多記 `--otp-starts-max`（預設 10,000）個，滿了丟最舊的，不擋客戶。
 計數只放在記憶體，重啟就清空。
+
+## 結帳限速（Paddle 模式）
+
+`POST /start`（填 email、按下一步）：每個來源每分鐘最多 `--start-per-source`（預設 5）次，
+全部來源合計每分鐘最多 `--start-per-minute`（預設 60）次。超過回 429。`--start-window-seconds`（預設 60）只給自測用。
+來源是 `CF-Connecting-IP` 標頭（Cloudflare 填的訪客 IP）。只有 cloudflared 連得到伺服器時這個標頭才可信，
+所以 compose 不開主機埠（`deploy/compose.yml` 沒有 `ports:`，見 `OPERATIONS.md`「架構」）。
+來源 IP 只放在記憶體，每 10 秒清掉過期的，最多留兩分鐘；不寫進任何檔案（包括紀錄檔）。重啟就清空。
+
+## 請求內容的上限
+
+一般請求的內容最多 16 KB，Paddle 通知最多 1 MB，超過回 413。收完一個請求最多 10 秒。
+這些由伺服器自己設定，不用改 compose。10 秒是 JDK 的 `-Dsun.net.httpserver.maxReqTime`，自己用 `-D` 給了就照用。
+
+## 紀錄檔
+
+| 檔案 | 內容 | 上限 |
+|---|---|---|
+| `server.log`、`server.log.1` 到 `.19` | 重要的事：啟用、換電腦、訂閱、付款通知、寄信、對帳、管理（包括 ADMIN-REQ）、啟動、警告 | 50 MB × 20 檔，共 1 GB |
+| `requests.log`、`requests.log.1` 到 `.39` | 其他：一般請求（REQ）、換金鑰（KEY）、打錯和限速、下載和說明頁、結帳和查 Paddle（PRECHECK、CHECKOUT、PADDLE-API）、驗簽失敗 | 50 MB × 40 檔，共 2 GB |
+
+- 處理請求時的錯誤（ERR）寫在 `requests.log`。
+- 滿 50 MB（`--log-max-bytes`，預設 52428800）時換檔：`server.log` 改名成 `server.log.1`，原本的 `.1` 改成 `.2`，依此類推；編號越大越舊，超過上限的最舊一個刪掉。
+- 一行最多 2,000 字，超過的截掉。
+- 來源 IP 不寫進紀錄。沒有付款的人的 email 也不寫：網址上的 `email=` 在紀錄裡寫成 `email=…`。
+- 每日備份包含 `server.log*`，不含 `requests.log*`（`OPERATIONS.md` 第 7 節）。
 
 ## 說明頁 `GET /download/help`
 
@@ -78,7 +105,8 @@ powershell -File license-server\stop.ps1
 | `subscriptions.tsv` | 訂閱、授權碼、綁定的安裝識別碼、被取代的安裝識別碼 |
 | `outbox\` | 沒有寄信設定時「寄出」的信，一封一個檔（`<時間>-code.txt`、`<時間>-otp.txt`）；真的寄信失敗的信（`<時間>-code-failed.txt`） |
 | `downloads\` | 安裝檔。沒有 `--release-url` 時 `/download` 轉到這裡最新的 `Trunifact*.exe` |
-| `server.log`、`server.out` | 紀錄 |
+| `server.log`、`server.log.1`…、`requests.log`、`requests.log.1`… | 紀錄（見上面「紀錄檔」） |
+| `server.out` | 本機用 `start.ps1` 啟動時的主控台輸出 |
 
 第一次啟動時產生金鑰對，之後只讀，重啟不重新產生。刪掉 `keys\` 會換一對新的金鑰對，
 已經做好的安裝檔裡的公鑰就驗不過新的金鑰，要重新打包。
@@ -110,7 +138,7 @@ powershell -File license-server\stop.ps1
   簽章是 132 bytes 的 R‖S（`SHA512withECDSAinP1363Format`）。
 - 訂閱不是 active 時，啟用請求不綁安裝識別碼，也不取代原來的安裝。
 - 一份訂閱只綁一個安裝識別碼；新的啟用成功後，舊的得到 `install-replaced`。同一個授權碼可以重複用。
-- 驗證碼：6 位數，10 分鐘有效，只能用一次，錯 5 次作廢；同一個 email 再要一次，舊的作廢。
+- 驗證碼：8 個英數字，例如 `K7PX-3MQD`；不分大小寫，連字號可以省略。10 分鐘有效，只能用一次，錯 5 次作廢；同一個 email 再要一次，舊的作廢。
   沒有訂閱的 email 也回 `{"ok":true}`，而且不寫信。
 
 ## 管理請求（只給測試用，只在管理埠）
@@ -189,10 +217,12 @@ PID 寫在 `<資料夾>\paddle.pid`（cloudflared、java 各一行）；`stop-pa
 `/subscribe` → `/checkout`（填 email）→ `POST /start`：伺服器先查這個 email 有沒有有效訂閱
 （先看本機，再問 Paddle：`GET /customers?email=` → `GET /subscriptions?customer_id=&price_id=&status=active,past_due,trialing,paused`）。
 
-- 有：不開結帳，頁面寫「這個 email 已經有一份有效的訂閱」，加一句「之前按了取消、現在想繼續用？到 Paddle 的客戶頁面按
-  『Don't cancel』，不用重新訂閱。」連到 `/billing`（paddle-live D18）；扣款失敗時另外給 `/billing` 的連結。
+- 有：不開結帳。已經有訂閱的 email 都看到同一頁（訂閱有效、扣款失敗、排定取消都一樣），頁面說這個 email 已經有訂閱，
+  細節（例如到 Paddle 的客戶頁面按『Don't cancel』、更新付款方式）寄到那個信箱。頁面不透露訂閱的狀態。
 - 查詢失敗：不開結帳，請買家稍後再試。
 - 沒有：開 Paddle 結帳視窗，email 帶入而且鎖住（`allowLogout:false`）。email 先轉小寫、去空白（和 Paddle 一樣）。
+  每次都建新的結帳。這時還不存訂單：付款通知到了才寫進 `orders.tsv`。伺服器自己不把沒付款的人的 email 寫進檔案。
+- email 最長 254 字，格式不對回 400。
 
 結帳視窗的語言跟著頁面（subscription-english D7）：`Paddle.Checkout.open` 和 `/pay` 的 `Paddle.Initialize` 傳
 `locale:'zh-TW'`（中文頁）或 `locale:'en'`（英文頁）。英文頁付款後跳到 `/en/thanks?t=<token>`。
@@ -203,7 +233,7 @@ PID 寫在 `<資料夾>\paddle.pid`（cloudflared、java 各一行）；`stop-pa
 沒有 `_ptxn` 時顯示一句話和訂閱頁的連結。結帳完成或關閉時只改頁面上的一句話，不轉頁
 （`_ptxn` 開的結帳會不會發出這兩個事件，官方文件沒有明寫，未確認）。
 
-付款後到 `/thanks?t=<token>`：先顯示「正在確認付款」，每 2 秒重新整理；收到驗過簽章的訂閱通知、
+付款後到 `/thanks?t=<token>`。token 是結帳編號加 HMAC（金鑰從伺服器私鑰導出，重啟後仍然有效），所以付款前不用存訂單。先顯示「正在確認付款」，每 2 秒重新整理；收到驗過簽章的訂閱通知、
 訂閱是 active 之後，才顯示授權碼和下載。訂閱第一次變成 active 時寫一封授權碼信到 `outbox\`。
 
 ### 通知
@@ -224,7 +254,7 @@ PID 寫在 `<資料夾>\paddle.pid`（cloudflared、java 各一行）；`stop-pa
 
 | 檔案 | 內容 |
 |---|---|
-| `orders.tsv` | 訂閱頁產生的結帳（完成頁的 token、email、連到的訂閱） |
+| `orders.tsv` | 付款通知到了的結帳（結帳編號、email、連到的訂閱）。沒付款的結帳不存 |
 | `events.log` | 每個驗過簽章的通知一行：收到時間、event_id、類型、訂閱、處理結果 |
 | `events\` | `PRICE_ID` 的通知原文 |
 | `seen-events.txt` | 處理過的 event_id |
@@ -245,7 +275,7 @@ GET  /admin/paddle/precheck?email=<email>                  只問 Paddle 這個 
 ## 自測
 
 ```powershell
-powershell -File license-server\test.ps1            # 用埠 18081，另用 +1 通知、+2 管理埠、+3 假的 Paddle API；data\selftest\、data\selftest-paddle\（每次先清空）
+powershell -File license-server\test.ps1            # 用埠 18081，另用 +1 通知、+2 管理埠、+3 假的 Paddle API；另用 +4 假的寄信 API；data\selftest*\（每次先清空）
 ```
 
 自測扮演瀏覽器和 Trunifact：購買、付款完成頁、下載、三組請求的成功和每一種失敗、
