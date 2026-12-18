@@ -134,16 +134,30 @@ class LegalPagesTest {
         assertThat(ok("/privacy")).contains(
             "<li>網站沒有分析工具和廣告追蹤。我們自己的程式（網站和訂閱伺服器）不會把你的 IP 位址和瀏覽器資訊寫進檔案或資料庫。"
             + "你送出聯絡表單時，網站會在記憶體暫存你的 IP 位址和送出時間，最多一小時，只用來限制送出次數、防止濫用。"
+            + "你在訂閱頁填 email 並按下一步時，訂閱伺服器也會為了同樣的目的，在記憶體暫存你的 IP 位址和時間，最多兩分鐘。"
             + "替我們傳送網路流量的服務會處理你的 IP 位址，見第 5 段。</li>")
             .doesNotContain("不記錄你的 IP 位址和瀏覽器資訊");
         assertThat(ok("/en/privacy")).contains(
             "<li>The website has no analytics and no advertising trackers. Our own programs (the website and the subscription server) "
             + "do not write your IP address or browser details to a file or database. When you send the contact form, the website keeps "
             + "your IP address and the time of sending in memory for up to one hour, only to limit how often the form can be sent and to "
-            + "prevent abuse. The services that carry network traffic for us do process your IP address; see section 5.</li>")
+            + "prevent abuse. When you enter your email on the subscription page and go to the next step, the subscription server also "
+            + "keeps your IP address and the time in memory for up to two minutes, for the same purpose. The services that carry network traffic for us do process your IP address; see section 5.</li>")
             .doesNotContain("do not record your IP address or browser details");
         String yml = new String(getClass().getResourceAsStream("/application.yml").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-        assertThat(yml).containsPattern("\\n    updated: 2026-12-17\\s");
+        assertThat(yml).containsPattern("\\n    updated: 2026-12-18\\s");
+    }
+
+    /** license-server security S5: an unpaid email is not stored; the old sentence about keeping the checkout record is gone. */
+    @Test
+    void thePrivacyPolicySaysAnUnpaidEmailIsNotStored() {
+        assertThat(ok("/privacy")).contains(
+            "<li>你的 email。你在訂閱頁填寫，或由 Paddle 提供。你填了 email 但沒有完成付款時，我們不保存這個 email。</li>")
+            .doesNotContain("我們也會留下這筆結帳紀錄");
+        assertThat(ok("/en/privacy")).contains(
+            "<li>Your email address. You enter it on the subscription page, or Paddle gives it to us. "
+            + "If you enter your email but do not finish paying, we do not store that email.</li>")
+            .doesNotContain("we still keep that checkout record");
     }
 
     /** policy-peer-review behaviour 12 (P10): five retention items by kind of data, the old ones gone, the last three unchanged. */
@@ -151,24 +165,24 @@ class LegalPagesTest {
     void theRetentionWordingFollowsTheSpec() {
         assertThat(ok("/privacy")).contains(
             "<li>訂閱紀錄（包括 Paddle 的通知，以及我們寄給你的授權碼信和驗證碼信）：訂閱期間保存。訂閱結束後，在處理退款和爭議需要時繼續保存，不再需要時刪除。</li>",
-            "<li>沒有完成付款的結帳紀錄和伺服器紀錄檔：在找出錯誤和防止濫用需要時保存，不再需要時刪除。</li>",
+            "<li>伺服器紀錄檔：在找出錯誤和防止濫用需要時保存，不再需要時刪除。</li>",
             "<li>聯絡表單和來信：在處理你的詢問需要時保存，不再需要時刪除。</li>",
             "<li>問卷答案：在改進產品需要時保存，不再需要或你撤回同意時刪除。</li>",
             "<li>你可以隨時寫信要求刪除，我們會在 30 天內處理。</li>",
             "<li>訂閱還有效時刪除它的資料，Trunifact 就不能再確認訂閱，會停止運作。</li>",
             "<li>訂閱紀錄每天會做一份加密的備份；資料刪除後，舊的備份裡可能還有副本。</li>",
             "<li>Paddle 保存的交易資料，依 Paddle 自己的政策和法律規定保存。</li>")
-            .doesNotContain("為了處理退款和爭議", "直到你要求刪除為止", "保存到你要求刪除為止", "你寫信要求刪除，我們會在 30 天內處理。");
+            .doesNotContain("沒有完成付款的結帳紀錄", "為了處理退款和爭議", "直到你要求刪除為止", "保存到你要求刪除為止", "你寫信要求刪除，我們會在 30 天內處理。");
         assertThat(ok("/en/privacy")).contains(
             "<li>Subscription records (including Paddle's notifications and the license code and verification code emails we send you): kept while the subscription lasts. After it ends, kept as long as we need them to handle refunds and disputes, and deleted when we no longer need them.</li>",
-            "<li>Unfinished checkout records and server logs: kept as long as we need them to find errors and prevent abuse, and deleted when we no longer need them.</li>",
+            "<li>Server logs: kept as long as we need them to find errors and prevent abuse, and deleted when we no longer need them.</li>",
             "<li>Contact form messages and emails you send us: kept as long as we need them to handle your question, and deleted when we no longer need them.</li>",
             "<li>Survey answers: kept as long as we need them to improve the product, and deleted when we no longer need them or when you withdraw your consent.</li>",
             "<li>You can ask us by email to delete your data at any time. We handle your request within 30 days.</li>",
             "<li>If you ask us to delete the data of a subscription that is still active, Trunifact can no longer confirm it and stops working.</li>",
             "<li>We make an encrypted backup of the subscription records every day; after your data is deleted, older backups can still contain a copy.</li>",
             "<li>Paddle keeps transaction data under its own policy and the law.</li>")
-            .doesNotContain("Subscription data: kept while", "until you ask us to delete", "kept to handle refunds and disputes",
+            .doesNotContain("Unfinished checkout records", "Subscription data: kept while", "until you ask us to delete", "kept to handle refunds and disputes",
                 "When you ask us by email to delete your data, we do it within 30 days.");
     }
 

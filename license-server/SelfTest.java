@@ -126,7 +126,7 @@ public class SelfTest {
         return m.find() ? new String[]{m.group(1), m.group(2)} : null;
     }
     static boolean switchIs(String page, String href, String text) { String[] s = switchOf(page); return s != null && s[0].equals(href) && s[1].equals(text); }
-    static String hideToken(String s) { return s.replaceAll("t=[A-Za-z0-9_-]{32}", "t=<token>"); }
+    static String hideToken(String s) { return s.replaceAll("t=[A-Za-z0-9_-]{32,}", "t=<token>"); }
     /**
      * 連結檢查（行為 10）：英文頁的轉址 Location、站內的 href、表單 action、JS 的 location.href 要以 /en/ 開頭。
      * 例外只有：安裝檔下載（/download、/download/Trunifact-*.exe）、圖片（/download/help/*.png）、/api/、切換語言的連結（id=lang-switch）。
@@ -850,6 +850,7 @@ public class SelfTest {
             fsubs.put(s.id, s); return s;
         }
         static volatile long apiDelayMs = 0; // 假 API 慢多久才回（S4 的自測）
+        static boolean looseStart = true;     // 啟動伺服器時放寬 POST /start 的合計限速
         static synchronized void apiHandle(com.sun.net.httpserver.HttpExchange ex) throws java.io.IOException {
             if (apiDelayMs > 0) try { Thread.sleep(apiDelayMs); } catch (InterruptedException e) { /* 照常回答 */ }
             apiCalls++;
@@ -906,6 +907,7 @@ public class SelfTest {
             String java = ProcessHandle.current().info().command().orElse("java");
             List<String> cmd = new ArrayList<>(List.of(java, lsrc.toString(), "--mode", "paddle", "--port", "" + port, "--webhook-port", "" + wport, "--data", data.toString(),
                 "--paddle-config", conf.toString(), "--paddle-api", "http://127.0.0.1:" + api.getAddress().getPort(), "--otp-min-gap-seconds", "0", "--otp-max-per-hour", "1000"));
+            if (looseStart) cmd.addAll(List.of("--start-per-minute", "1000")); // POST /start 的合計限速放寬（S5 的自測另外用小的值）
             cmd.addAll(List.of(extra)); // 後面的參數蓋掉前面的
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.environment().put("PADDLE_API_KEY", key); pb.environment().put("PADDLE_CLIENT_TOKEN", token); pb.environment().put("PADDLE_WEBHOOK_SECRET", SECRET);
@@ -1068,6 +1070,83 @@ public class SelfTest {
             check("[S3] 「已經有訂閱」的信：間隔內不再寄、一小時第 4 次起不寄（這次 1 秒、3 封）；每次都是同一個 409 頁", got.equals(List.of("409+信", "409", "409+信", "409+信", "409")) && pages.size() == 1, got.toString());
             check("[S3] 沒寄的那幾次紀錄寫 ALREADY-MAIL throttled，不寫 email", serverLog().contains("ALREADY-MAIL throttled\n") , "");
         }
+        static HttpResponse<String> startFrom(String ip, String email) throws Exception {
+            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(base + "/start")).header("Content-Type", "application/x-www-form-urlencoded");
+            if (ip != null) b.header("CF-Connecting-IP", ip);
+            return http.send(b.POST(HttpRequest.BodyPublishers.ofString("email=" + URLEncoder.encode(email, StandardCharsets.UTF_8))).build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        }
+        /** 資料夾裡（含紀錄、server.out、outbox）有出現任何一個字串的檔名。 */
+        static List<String> filesWith(String... needles) throws Exception {
+            List<String> hold = new ArrayList<>();
+            try (var st = Files.walk(data)) {
+                for (Path f : st.filter(Files::isRegularFile).toList()) {
+                    String c = new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
+                    for (String n : needles) if (c.contains(n)) { hold.add(data.relativize(f) + "（" + n + "）"); break; }
+                }
+            }
+            return hold;
+        }
+        static int stateNum(String k) throws Exception { Matcher m = Pattern.compile("\"" + k + "\":(\\d+)").matcher(get("/admin/state").body()); return m.find() ? Integer.parseInt(m.group(1)) : -1; }
+        /** S5：付款了才存、完成頁 token、不用 email 猜、POST /start 的限速、記憶體裡的 IP 定時清。 */
+        static void payThenStore(String ts) throws Exception {
+            String T = "[S5] ";
+            stopServer();
+            startServer("--start-per-source", "5", "--start-per-minute", "8");
+            String unpaid = "s5+unpaid" + ts + "@example.com";
+            String[] u = checkout(unpaid);
+            Path ot = data.resolve("orders.tsv");
+            String otsv = Files.exists(ot) ? Files.readString(ot, StandardCharsets.UTF_8) : "", stt = get("/admin/state").body();
+            check(T + "付款前不存結帳：orders.tsv 和 /admin/state 都沒有這一筆", u[0].equals("200") && u[3] != null && !otsv.contains(u[3]) && !stt.contains(u[3]) && !stt.contains(unpaid), u[0]);
+            List<String> hold = filesWith(unpaid, URLEncoder.encode(unpaid, StandardCharsets.UTF_8));
+            check(T + "沒付款的 email 沒有出現在資料夾的任何檔案（紀錄、server.out、outbox 都沒有）", hold.isEmpty(), hold.toString());
+            check(T + "紀錄的 PRECHECK、CHECKOUT 行和查 Paddle 的網址不寫 email", serverLog().contains("PRECHECK -> none ") && serverLog().contains("CHECKOUT " + u[3]) && serverLog().contains("/customers?email=… -> 200"), "");
+            HttpResponse<String> c = get("/thanks?t=" + u[2]);
+            check(T + "還沒付款時，完成頁顯示「正在確認付款」，不寫 email", c.statusCode() == 200 && c.body().contains("id=confirming") && !c.body().contains(unpaid) && c.body().contains("授權碼會寄到你付款時填的 email"), brief(c));
+            String flipped = u[2].substring(0, u[2].length() - 1) + (u[2].endsWith("A") ? "B" : "A");
+            check(T + "簽章改了一個字的 token → 404", get("/thanks?t=" + flipped).statusCode() == 404, "");
+            check(T + "別的結帳編號配這個簽章 → 404", get("/thanks?t=ord_" + "a".repeat(20) + u[2].substring(24)).statusCode() == 404, "");
+            String guess = "s5+guess" + ts + "@example.com";
+            String[] g = checkout(guess);
+            FSub gs = fsub(guess, null);
+            send("evt_selftest_s5guess", "subscription.created", gs);
+            check(T + "付款通知沒有帶結帳編號時，不用 email 猜：這個 email 的完成頁還在確認，授權碼信照樣寄出", get("/thanks?t=" + g[2]).body().contains("id=confirming") && local(gs.id) != null
+                && get("/admin/outbox/latest?kind=code").body().contains("To: " + guess), "");
+
+            // ---- 限速：同一個來源每分鐘 5 次，合計每分鐘 8 次（這次的值；預設 60） ----
+            List<Integer> a = new ArrayList<>();
+            for (int k = 0; k < 5; k++) a.add(startFrom("198.51.100.7", "s5+a" + k + ts + "@example.com").statusCode());
+            HttpResponse<String> a6 = startFrom("198.51.100.7", "s5+a6" + ts + "@example.com");
+            HttpResponse<String> b1 = startFrom("203.0.113.5", "s5+b" + ts + "@example.com");
+            HttpResponse<String> n1 = startFrom(null, "s5+n" + ts + "@example.com"), c1 = startFrom("192.0.2.33", "s5+c" + ts + "@example.com");
+            System.out.println("      來源 A 5 次：" + a + "，A 第 6 次：" + a6.statusCode() + " Retry-After " + a6.headers().firstValue("Retry-After").orElse("-") + "，B：" + b1.statusCode() + "，沒有來源：" + n1.statusCode() + "，C：" + c1.statusCode());
+            check(T + "同一個來源一分鐘內第 6 次 → 429，有 Retry-After，頁面不寫 email", a.equals(List.of(200, 200, 200, 200, 200)) && a6.statusCode() == 429 && a6.headers().firstValue("Retry-After").isPresent()
+                && a6.body().contains("現在送出的次數太多，請 ") && !a6.body().contains("s5+a6"), a + " " + a6.statusCode());
+            check(T + "另一個來源不受影響 → 200（被來源擋下的那次不算進合計）", b1.statusCode() == 200, brief(b1));
+            check(T + "合計滿 8 次之後，沒有來源的請求和新的來源 → 429", n1.statusCode() == 429 && c1.statusCode() == 429 && n1.body().contains("秒後再試"), n1.statusCode() + "/" + c1.statusCode());
+            check(T + "紀錄寫 START-THROTTLED source、total", serverLog().contains("START-THROTTLED source retry_after=") && serverLog().contains("START-THROTTLED total retry_after="), "");
+            check(T + "記憶體裡記著 2 個來源（/admin/state 只給數字）", stateNum("start_sources") == 2, stateNum("start_sources") + "");
+            List<String> ips = filesWith("198.51.100.7", "203.0.113.5", "192.0.2.33");
+            check(T + "來源 IP 沒有寫進資料夾的任何檔案（紀錄、server.out）", ips.isEmpty(), ips.toString());
+
+            // ---- 重啟（預設的限速、視窗改成 2 秒）：完成頁 token 照樣有效；付款通知到了才存；IP 每 10 秒定時清 ----
+            stopServer();
+            looseStart = false;
+            startServer("--start-window-seconds", "2");
+            looseStart = true;
+            check(T + "沒有給參數時，限速是合計每分鐘 60 次、每個來源 5 次（紀錄的 PADDLE 行）", serverLog().contains("start-limit=60pm/5ps window=2s"), "");
+            check(T + "伺服器重啟後，付款前的完成頁 token 照樣有效（正在確認付款）", get("/thanks?t=" + u[2]).body().contains("id=confirming"), "");
+            FSub us = fsub(unpaid, u[3]);
+            send("evt_selftest_s5paid", "subscription.created", us);
+            String th = get("/thanks?t=" + u[2]).body();
+            check(T + "付款通知到了 → 同一個網址顯示授權碼；這時才存這一筆（orders.tsv 有結帳編號和 email）", codeOn(th) != null && codeOn(th).equals(local(us.id)[2])
+                && Files.readString(ot, StandardCharsets.UTF_8).contains(u[3] + "\t" + u[2] + "\t" + unpaid + "\t"), "");
+            HttpResponse<String> d1 = startFrom("192.0.2.99", "s5+d" + ts + "@example.com");
+            long t0 = System.currentTimeMillis(), gone = -1;
+            int n0 = stateNum("start_sources");
+            while (System.currentTimeMillis() - t0 < 20_000) { if (stateNum("start_sources") == 0) { gone = System.currentTimeMillis() - t0; break; } Thread.sleep(250); }
+            System.out.println("      來源 IP 記了 " + n0 + " 個，" + gone + " 毫秒後被定時清掉（視窗 2 秒，每 10 秒清一次；這段時間沒有別的 POST /start）");
+            check(T + "記憶體裡的來源 IP 由每 10 秒的定時清除清掉，不等下一個請求（這次 2–12.5 秒）", d1.statusCode() == 200 && n0 == 1 && gone >= 1500 && gone <= 12_500, gone + " 毫秒");
+        }
         static String codeOn(String page) { Matcher m = Pattern.compile("id=license-code>([A-Z0-9-]+)<").matcher(page); return m.find() ? m.group(1) : null; }
         static String otpFor(String email) throws Exception { start(email); return otpFromMail(); }
 
@@ -1122,7 +1201,7 @@ public class SelfTest {
             check("[PC1] 新 email → 200 付款頁，開 Paddle 結帳", coA[0].equals("200") && coA[1].contains("cdn.paddle.com/paddle/v2/paddle.js") && coA[1].contains("Paddle.Checkout.open"), coA[0]);
             check("[PC1] 結帳帶入 email（轉小寫、去空白）而且鎖住（allowLogout:false）", coA[1].contains("customer:{email:\"" + emailA + "\"}") && coA[1].contains("allowLogout:false") && coA[1].contains("id=pay-email>" + emailA + "<"), emailA);
             check("[PC1] 結帳用設定檔的價格和 client token", coA[1].contains("priceId:\"" + PRICE + "\"") && coA[1].contains("token:\"" + TOKEN + "\""), "");
-            check("[PC1] 付款頁帶結帳編號和完成頁 token（32 字）", coA[2] != null && coA[2].length() == 32 && coA[3] != null, coA[3] + "");
+            check("[S5] 付款頁帶結帳編號（ord_ 加 20 字）和完成頁 token（結帳編號 - 32 字的簽章）", coA[3] != null && coA[3].matches("ord_[a-z0-9]{20}") && coA[2] != null && coA[2].matches(Pattern.quote(coA[3]) + "-[A-Za-z0-9_-]{32}"), coA[2] + "");
             // ---- paddle-live PL1：sandbox 的 key → sandbox；頁尾；管理埠 ----
             String coPage = get("/checkout").body();
             check("[PL1] sandbox 的 key：結帳頁顯示「測試卡不會真的收費」", coPage.contains("id=sandbox-note") && coPage.contains("測試卡不會真的收費"), "");
@@ -1297,6 +1376,10 @@ public class SelfTest {
             sb.status = "canceled"; sb.updated = nextTime();                 // 停機時取消
             String emailE = "pc1+e" + ts + "@example.com"; FSub se = fsub(emailE, null);   // 停機時新訂閱
             String emailF = "pc1+f" + ts + "@example.com"; FSub sf = fsub(emailF, null); sf.status = "canceled"; // 停機時訂了又取消
+            // S5 以前的 orders.tsv：一筆沒付款的（有 email，要丟掉）、一筆已付款的（token 是亂數，完成頁要照樣打得開）
+            String oldUnpaid = "pc1+old" + ts + "@example.com", tokLinked = b64u(new byte[24]).replace('A', 'k');
+            Files.writeString(data.resolve("orders.tsv"), String.join("\t", "ord_selftestold", b64u(new byte[24]).replace('A', 'o'), oldUnpaid, Instant.now().minusSeconds(86400).toString(), "-") + "\n"
+                + String.join("\t", "ord_selftestlinked", tokLinked, emailA, Instant.now().minusSeconds(30 * 86400).toString(), la[0]) + "\n", StandardCharsets.UTF_8, StandardOpenOption.APPEND);
             int calls0 = apiCalls;
             long ms = startServer();
             String syncLine = serverLog().lines().filter(l -> l.contains("SYNC ") && l.contains(" startup listed=")).reduce((x, y) -> y).orElse("");
@@ -1310,10 +1393,16 @@ public class SelfTest {
             check("[PC2] 對帳向 Paddle 查過（假 API 有收到請求）", apiCalls > calls0 && syncLine.contains("listed="), (apiCalls - calls0) + " 次");
             r = send("evt_selftest_a1", "subscription.created", sa);
             check("[PC2] 重啟後，處理過的通知還是只算重複（去重紀錄存在資料夾）", r.statusCode() == 200 && counter("duplicate") == 1, "duplicate=" + counter("duplicate"));
+            String ost = get("/admin/state").body();
+            check("[S5] 重啟時丟掉 S5 以前存的沒付款結帳，紀錄寫 dropped-unpaid-orders=1；orders.tsv 裡沒有那個 email", !ost.contains("ord_selftestold") && serverLog().contains("dropped-unpaid-orders=1")
+                && !Files.readString(data.resolve("orders.tsv"), StandardCharsets.UTF_8).contains(oldUnpaid), "");
+            HttpResponse<String> tl = get("/thanks?t=" + tokLinked);
+            check("[S5] S5 以前存的已付款結帳，原來的 token 照樣打得開完成頁", ost.contains("ord_selftestlinked") && tl.statusCode() == 200 && tl.body().contains("id=sub-status"), brief(tl));
             r = get("/billing");
             check("[PC2] 重啟後 /billing 還是 302 到 portal", r.statusCode() == 302 && r.headers().firstValue("Location").orElse("").equals(PORTAL), "");
             englishPaddle(ts);
             alreadyMailLimit(ts);
+            payThenStore(ts);
 
             // ---- paddle-live PL1：正式環境的 key（假的）加假的 API ----
             stopServer();

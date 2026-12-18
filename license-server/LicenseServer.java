@@ -65,7 +65,10 @@ public class LicenseServer {
         final List<String> replaced = new ArrayList<>();
         int keys;
     }
-    /** Paddle 模式：訂閱頁填 email 通過檢查後產生的一筆結帳。完成頁用 token 打開。 */
+    /**
+     * Paddle 模式的一筆結帳。完成頁用 token 打開。S5：付款了才存，付款前只在付款頁和完成頁的 token 裡：
+     * 付款通知（或對帳）建立訂閱時，照 custom_data 的 order 建這一筆，email 是 Paddle 客戶資料的 email。
+     */
     static final class Order { String id, token, email, created, sub; }
     static final Map<String, Order> orders = new LinkedHashMap<>();
     static boolean paddleMode = false;
@@ -101,6 +104,9 @@ public class LicenseServer {
             case "--otp-min-gap-seconds" -> otpMinGapSeconds = Long.parseLong(a[++i]);
             case "--otp-max-per-hour" -> otpMaxPerHour = Integer.parseInt(a[++i]);
             case "--otp-starts-max" -> otpStartsMax = Integer.parseInt(a[++i]);
+            case "--start-per-minute" -> Paddle.startPerMinute = Integer.parseInt(a[++i]);
+            case "--start-per-source" -> Paddle.startPerSource = Integer.parseInt(a[++i]);
+            case "--start-window-seconds" -> Paddle.startWindowMs = Long.parseLong(a[++i]) * 1000;
             case "--mail-from" -> { mailFrom = a[++i].trim(); if (!EMAIL.matcher(mailFrom).matches()) throw new IllegalArgumentException("--mail-from 不是 email：" + mailFrom); }
             case "--mail-api" -> mailApi = url(a[++i], "--mail-api");
             case "--assets" -> assets = Paths.get(a[++i]);
@@ -245,13 +251,15 @@ public class LicenseServer {
             subs.put(s.id, s);
         }
         Path of = data.resolve("orders.tsv");
+        int unpaid = 0;
         if (Files.exists(of)) for (String l : Files.readAllLines(of, StandardCharsets.UTF_8)) {
             if (l.isBlank()) continue;
             String[] f = l.split("\t");
             Order o = new Order(); o.id = f[0]; o.token = f[1]; o.email = f[2]; o.created = f[3]; o.sub = un(f[4]);
+            if (o.sub == null) { unpaid++; continue; } // S5 以前存的、沒有付款的結帳：不再保存沒付款的人的 email，下一次存檔時就不在了
             orders.put(o.id, o);
         }
-        log("LOAD subscriptions=" + subs.size() + " orders=" + orders.size());
+        log("LOAD subscriptions=" + subs.size() + " orders=" + orders.size() + (unpaid > 0 ? " dropped-unpaid-orders=" + unpaid : ""));
     }
 
     static String rid(int n, String alphabet) {
@@ -887,7 +895,9 @@ public class LicenseServer {
             eventsLog = data.resolve("events.log"); seenFile = data.resolve("seen-events.txt"); rawDir = data.resolve("events");
             Files.createDirectories(rawDir);
             if (Files.exists(seenFile)) for (String l : Files.readAllLines(seenFile)) if (!l.isBlank()) seen.add(l.trim());
-            log("PADDLE env=" + env + " api=" + BASE + " price=" + priceId + " destination=" + ntfsetId + " portal=" + portalUrl + " seen-events=" + seen.size());
+            log("PADDLE env=" + env + " api=" + BASE + " price=" + priceId + " destination=" + ntfsetId + " portal=" + portalUrl + " seen-events=" + seen.size()
+                + " start-limit=" + startPerMinute + "pm/" + startPerSource + "ps window=" + startWindowMs / 1000 + "s");
+            sweeper.scheduleAtFixedRate(Paddle::sweepStarts, 10, 10, java.util.concurrent.TimeUnit.SECONDS); // S5：每 10 秒清掉一分鐘前的來源 IP
             HttpServer w = HttpServer.create(new InetSocketAddress("127.0.0.1", webhookPort), 50);
             w.setExecutor(Executors.newFixedThreadPool(4));
             w.createContext("/webhooks/paddle", Paddle::webhook);
@@ -907,8 +917,9 @@ public class LicenseServer {
             long t0 = System.nanoTime();
             var r = http.send(b.build(), java.net.http.HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             long ms = (System.nanoTime() - t0) / 1_000_000;
-            log("PADDLE-API " + method + " " + path + " -> " + r.statusCode() + " " + ms + "ms");
-            if (r.statusCode() / 100 != 2) throw new IOException("Paddle API " + method + " " + path + " -> " + r.statusCode() + " " + r.body().substring(0, Math.min(300, r.body().length())));
+            String shown = path.replaceAll("email=[^&]*", "email=…"); // S5：紀錄不寫沒付款的人的 email
+            log("PADDLE-API " + method + " " + shown + " -> " + r.statusCode() + " " + ms + "ms");
+            if (r.statusCode() / 100 != 2) throw new IOException("Paddle API " + method + " " + shown + " -> " + r.statusCode() + " " + r.body().substring(0, Math.min(300, r.body().length())));
             return (Map<String, Object>) Json.parse(r.body());
         }
         static String customerEmail(String ctm) throws Exception { return str(get(call("GET", "/customers/" + ctm, null), "data", "email")); }
@@ -957,14 +968,14 @@ public class LicenseServer {
                         do { s.code = "TRUN-" + rid(4, CODE) + "-" + rid(4, CODE) + "-" + rid(4, CODE); } while (subByCode(s.code) != null);
                         byte[] t = new byte[24]; rnd.nextBytes(t); s.token = b64u(t);
                         subs.put(s.id, s);
-                        // 連到結帳：先用 custom_data 的 order（還要 email 相同），沒有就用這個 email 最近一筆還沒連上訂閱的結帳
+                        // S5：付款了才存結帳。照 custom_data 的 order 建這一筆，完成頁的 token 從結帳編號算得出來；不再用 email 猜是哪一筆
                         Order link = null; String cdo = str(get(d, "custom_data", "order"));
-                        Order byId = cdo == null ? null : orders.get(cdo);
-                        if (byId != null && byId.sub == null && canon(byId.email).equals(canon(email))) link = byId;
-                        else for (Order o : orders.values()) if (o.sub == null && canon(o.email).equals(canon(email))) link = o;
-                        if (link != null) link.sub = s.id;
+                        if (cdo != null && cdo.matches(ORDER_ID) && !orders.containsKey(cdo)) {
+                            link = new Order(); link.id = cdo; link.token = orderToken(cdo); link.email = email; link.created = Instant.now().toString(); link.sub = s.id;
+                            orders.put(cdo, link);
+                        }
                         int others = 0; for (Sub o : subs.values()) if (o != s && canon(o.email).equals(canon(email)) && !o.status.equals("canceled")) others++;
-                        log("PADDLE-SUB created sub=" + s.id + " paddle=" + pid + " email=" + email + " order=" + (link == null ? "-" : link.id + (link == byId ? " (custom_data)" : " (email)")));
+                        log("PADDLE-SUB created sub=" + s.id + " paddle=" + pid + " email=" + email + " order=" + (link == null ? "-" : link.id));
                         // 已知限度 1：Paddle 不擋第二份訂閱。只寫警告，不改行為。
                         if (others > 0) log("WARNING second-valid-subscription email=" + email + " new=" + s.id + " other-valid=" + others);
                     }
@@ -1063,12 +1074,13 @@ public class LicenseServer {
         static void start(HttpExchange ex, String email) throws Exception {
             if (email == null || !emailOk(email)) { html(ex, 400, pageEmail(t("請填一個有效的 email。", "Enter a valid email address."), email)); return; }
             email = canon(email); // Paddle 存 email 時轉小寫、去空白；我方也一樣，查詢和比對才一致
+            if (startLimited(ex)) return; // S5
             long t0 = System.nanoTime();
             String[] hit;
             try { hit = existing(email); }
             catch (Exception e) { log("PRECHECK error " + e); html(ex, 503, pageEmail(t("現在無法向付款服務確認這個 email，請稍後再試。", "We cannot check this email with the payment service right now. Try again later."), email)); return; }
             long ms = (System.nanoTime() - t0) / 1_000_000;
-            log("PRECHECK email=" + email + " -> " + (hit == null ? "none" : hit[0] + " (" + hit[1] + ")") + " " + ms + "ms");
+            log("PRECHECK -> " + (hit == null ? "none" : hit[0] + " (" + hit[1] + ")") + " " + ms + "ms"); // S5：不寫 email
             if (hit != null) {
                 // S3：有效訂閱和扣款失敗都回同一頁，不說是哪一種；細節用英文信寄到這個信箱（每個 email 60 秒 1 封、一小時 5 封）
                 boolean send;
@@ -1078,16 +1090,63 @@ public class LicenseServer {
                 return;
             }
             // 新的買家直接付款。每個請求都建新的結帳編號和 token，不沿用：同一個 email 先前的完成頁 token 不會交給只知道 email 的人
+            // S5：付款前不存。結帳編號 100 位元的亂數，不會重複；token 從編號算（orderToken）
             Order o = new Order();
-            synchronized (LicenseServer.class) {
-                do { o.id = "ord_" + rid(10, LOWER); } while (orders.containsKey(o.id));
-                byte[] t = new byte[24]; rnd.nextBytes(t); o.token = b64u(t);
-                o.email = email; o.created = Instant.now().toString();
-                orders.put(o.id, o); save();
-            }
-            log("ORDER " + o.id + " email=" + email);
+            o.id = "ord_" + rid(20, LOWER); o.token = orderToken(o.id); o.email = email;
+            log("CHECKOUT " + o.id);
             html(ex, 200, pagePay(o));
         }
+        // ----- POST /start 的限速（S5）-----
+        // 每個來源（CF-Connecting-IP）每分鐘 startPerSource 次，全部合計每分鐘 startPerMinute 次。沒有 CF-Connecting-IP（本機直連）只算合計。
+        // 被來源限速擋下的不算進合計，被合計擋下的也不算進來源。IP 只放記憶體、不寫進紀錄，每 10 秒清掉一分鐘前的（sweepStarts）。
+        static int startPerMinute = 60, startPerSource = 5;
+        static long startWindowMs = 60_000;
+        static final Deque<Long> startAll = new ArrayDeque<>();
+        static final Map<String, Deque<Long>> startBySource = new HashMap<>();
+        static final java.util.concurrent.ScheduledExecutorService sweeper = Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "start-sweep"); t.setDaemon(true); return t; });
+        static void trimStarts(Deque<Long> d, long now) { while (!d.isEmpty() && d.peekFirst() <= now - startWindowMs) d.removeFirst(); }
+        static void sweepStarts() {
+            long now = System.currentTimeMillis();
+            synchronized (LicenseServer.class) {
+                trimStarts(startAll, now);
+                startBySource.values().removeIf(d -> { trimStarts(d, now); return d.isEmpty(); });
+            }
+        }
+        /** 超過限速就回 429 頁（和 email 無關）並回 true；沒超過就記下這一次，回 false。 */
+        static boolean startLimited(HttpExchange ex) throws IOException {
+            String ip = ex.getRequestHeaders().getFirst("CF-Connecting-IP");
+            ip = ip == null || ip.isBlank() ? null : ip.trim();
+            long now = System.currentTimeMillis(), wait = 0; String which = null;
+            synchronized (LicenseServer.class) {
+                trimStarts(startAll, now);
+                Deque<Long> src = ip == null ? null : startBySource.get(ip);
+                if (src != null) trimStarts(src, now);
+                if (src != null && src.size() >= startPerSource) { wait = src.peekFirst() + startWindowMs - now; which = "source"; }
+                else if (startAll.size() >= startPerMinute) { wait = startAll.peekFirst() + startWindowMs - now; which = "total"; }
+                else { startAll.addLast(now); if (ip != null) startBySource.computeIfAbsent(ip, k -> new ArrayDeque<>()).addLast(now); }
+            }
+            if (which == null) return false;
+            long sec = Math.max(1, (wait + 999) / 1000);
+            log("START-THROTTLED " + which + " retry_after=" + sec); // 不寫 IP、不寫 email
+            ex.getResponseHeaders().add("Retry-After", String.valueOf(sec));
+            html(ex, 429, pageEmail(t("現在送出的次數太多，請 " + sec + " 秒後再試。", "Too many requests right now. Try again in " + sec + " seconds."), null));
+            return true;
+        }
+
+        // ----- 完成頁的 token（S5）-----
+        static final String ORDER_ID = "ord_[a-z0-9]{20}";
+        static byte[] orderKey;
+        /** token＝結帳編號 + "-" + HMAC-SHA256(金鑰, 結帳編號) 的前 24 bytes（base64url，32 字）。金鑰從伺服器私鑰導出，重啟後舊的 token 照樣驗得過。 */
+        static String orderToken(String id) {
+            try {
+                if (orderKey == null) orderKey = MessageDigest.getInstance("SHA-256").digest(concat("trunifact-order-token\n".getBytes(StandardCharsets.US_ASCII), serverKey.getEncoded()));
+                javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+                mac.init(new javax.crypto.spec.SecretKeySpec(orderKey, "HmacSHA256"));
+                return id + "-" + b64u(Arrays.copyOf(mac.doFinal(id.getBytes(StandardCharsets.US_ASCII)), 24));
+            } catch (GeneralSecurityException e) { throw new IllegalStateException(e); }
+        }
+        static byte[] concat(byte[] a, byte[] b) { byte[] c = Arrays.copyOf(a, a.length + b.length); System.arraycopy(b, 0, c, a.length, b.length); return c; }
+
         /**
          * 「這個 email 已經有訂閱」的信（S3）：一律英文。有效的訂閱說授權碼在哪裡、怎麼取消後反悔（paddle-live D18）；
          * 扣款失敗的說要更新付款方式。兩種都連到 /en/billing（轉到 Paddle 的客戶頁面）。
@@ -1149,9 +1208,9 @@ public class LicenseServer {
                 html(ex, 200, shell("訂閱狀態", "<h1 class=bad id=sub-status>這份訂閱" + st + "</h1><p>授權碼不會顯示。訂閱編號 " + s.id + "</p>")); return;
             }
             html(ex, 200, shellRefresh(t("正在確認付款", "Confirming payment"), 2, t("<h1 id=confirming>正在確認付款</h1><p>Paddle 通知我們付款完成之後，這一頁會顯示授權碼和下載。通常幾秒鐘。</p>"
-                + "<p class=meta>這一頁每 2 秒自動重新整理。也可以關掉這一頁，授權碼會寄到 " + esc(o.email) + "。</p>",
+                + "<p class=meta>這一頁每 2 秒自動重新整理。也可以關掉這一頁，授權碼會寄到你付款時填的 email。</p>",
                 "<h1 id=confirming>Confirming payment</h1><p>When Paddle tells us that the payment is complete, this page shows your license code and the download. This usually takes a few seconds.</p>"
-                + "<p class=meta>This page reloads every 2 seconds. You can also close it; we send the license code to " + esc(o.email) + ".</p>")));
+                + "<p class=meta>This page reloads every 2 seconds. You can also close it; we send the license code to the email you used to pay.</p>")));
         }
         static void thanksStatus(HttpExchange ex, String t) throws IOException {
             Order o = orderByToken(t);
@@ -1159,8 +1218,18 @@ public class LicenseServer {
             Sub s; synchronized (LicenseServer.class) { s = o.sub == null ? null : subs.get(o.sub); }
             json(ex, 200, "{\"state\":" + q(s == null ? "confirming" : s.status) + "}");
         }
+        /**
+         * 完成頁的 token → 結帳（S5）。簽章對、已經付款（存了）就回存的那一筆；簽章對、還沒付款就回一筆沒有存的（sub 是 null）。
+         * 簽章不對回 null。S5 以前存的已付款結帳（token 是亂數）照原來的 token 找。
+         */
         static Order orderByToken(String t) {
             if (t == null || t.isEmpty()) return null;
+            if (t.matches(ORDER_ID + "-[A-Za-z0-9_-]{32}")) {
+                String id = t.substring(0, 24);
+                if (!MessageDigest.isEqual(orderToken(id).getBytes(StandardCharsets.US_ASCII), t.getBytes(StandardCharsets.US_ASCII))) return null;
+                synchronized (LicenseServer.class) { Order o = orders.get(id); if (o != null) return o; }
+                Order o = new Order(); o.id = id; o.token = t; return o;
+            }
             synchronized (LicenseServer.class) {
                 for (Order o : orders.values()) if (MessageDigest.isEqual(o.token.getBytes(StandardCharsets.US_ASCII), t.getBytes(StandardCharsets.US_ASCII))) return o;
             }
@@ -1185,7 +1254,7 @@ public class LicenseServer {
             long t0 = System.nanoTime();
             String[] r = existingAtPaddle(email.trim());
             long ms = (System.nanoTime() - t0) / 1_000_000;
-            log("ADMIN precheck-paddle email=" + email + " -> " + (r == null ? "none" : r[0]) + " " + ms + "ms");
+            log("ADMIN precheck-paddle -> " + (r == null ? "none" : r[0]) + " " + ms + "ms");
             json(ex, 200, "{\"email\":" + q(email) + ",\"status\":" + q(r == null ? null : r[0]) + ",\"source\":" + q(r == null ? null : r[1]) + ",\"ms\":" + ms
                 + ",\"would_block\":" + (r != null) + ",\"portal\":" + q(r != null && r[0].equals("past_due") ? "/billing" : null) + "}");
         }
@@ -1195,7 +1264,9 @@ public class LicenseServer {
         }
         static synchronized String stateJson() {
             StringBuilder b = new StringBuilder(",\"paddle\":{\"env\":" + q(env) + ",\"api\":" + q(BASE) + ",\"price_id\":" + q(priceId) + ",\"destination\":" + q(ntfsetId) + ",\"webhook_port\":" + webhookPort
-                + ",\"portal_url\":" + q(portalUrl) + ",\"last_sync\":" + q(lastSync) + ",\"counters\":{");
+                + ",\"portal_url\":" + q(portalUrl) + ",\"last_sync\":" + q(lastSync));
+            synchronized (LicenseServer.class) { b.append(",\"start_sources\":").append(startBySource.size()).append(",\"start_last_minute\":").append(startAll.size()); } // 只有數字，不列 IP
+            b.append(",\"counters\":{");
             boolean first = true;
             for (var e : counters.entrySet()) { if (!first) b.append(','); first = false; b.append(q(e.getKey())).append(':').append(e.getValue()); }
             b.append("},\"orders\":[");
