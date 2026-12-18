@@ -417,15 +417,22 @@ public class LicenseServer {
             + "\n- Chrome: Select the Downloads icon on the toolbar, select the file, then select \"Download suspicious file\"."
             + "\nWhen you run the installer, if Windows shows \"Windows protected your PC\", select \"More info\", then select \"Run anyway\"."
             + "\nHelp with screenshots: " + publicUrl + "/en/download/help"
-            + "\n\nAfter installation, open Trunifact and paste your license code to activate it. You can also enter this email in Trunifact and activate with the 6-digit verification code that we email to you.");
+            + "\n\nAfter installation, open Trunifact and paste your license code to activate it. You can also enter this email in Trunifact and activate with the 8-character verification code that we email to you.");
     }
     static Sub subByCode(String code) { for (Sub s : subs.values()) if (s.code.equals(code)) return s; return null; }
     /** 假付款模式：這個 email 最後一份訂閱。Paddle 模式：這個 email 唯一一份不是 canceled 的訂閱；沒有就回最後一份（讓啟用回 subscription-canceled）。 */
     static Sub subByEmail(String email) {
         Sub last = null, valid = null;
-        for (Sub s : subs.values()) if (s.email.equalsIgnoreCase(email)) { last = s; if (!s.status.equals("canceled")) valid = s; }
+        String e = canon(email);
+        for (Sub s : subs.values()) if (canon(s.email).equals(e)) { last = s; if (!s.status.equals("canceled")) valid = s; }
         return paddleMode && valid != null ? valid : last;
     }
+    /**
+     * email 的統一寫法（S2）：去空白、Locale.ROOT 小寫。找訂閱、限速、比對都用它，不用 equalsIgnoreCase：
+     * equalsIgnoreCase 把 ı（U+0131）當成 i、ſ（U+017F）當成 s，小寫不會；兩邊不一致時，同一份訂閱可以用很多種寫法各拿一份限速。
+     * K（U+212A，Kelvin 符號）小寫後就是 k，和原來的寫法共用同一份限速。
+     */
+    static String canon(String email) { return email.trim().toLowerCase(Locale.ROOT); }
     static Sub subByToken(String t) {
         if (t == null || t.isEmpty()) return null;
         for (Sub s : subs.values()) if (MessageDigest.isEqual(s.token.getBytes(StandardCharsets.US_ASCII), t.getBytes(StandardCharsets.US_ASCII))) return s;
@@ -603,7 +610,7 @@ public class LicenseServer {
             // 限速（paddle-live D17）：每個 email 都算（不管是不是客戶，回答一樣）。超過就回 429，不寫信，舊的驗證碼照樣有效
             long now = System.currentTimeMillis();
             s = subByEmail(email.trim());
-            Deque<Long> d = otpStartsOf(email.trim().toLowerCase(Locale.ROOT), s != null, now);
+            Deque<Long> d = otpStartsOf(canon(email), s != null, now);
             long wait = d.isEmpty() ? 0 : d.peekLast() + otpMinGapSeconds * 1000 - now;
             if (d.size() >= otpMaxPerHour) wait = Math.max(wait, d.peekFirst() + 3_600_000 - now);
             if (wait > 0) {
@@ -616,9 +623,9 @@ public class LicenseServer {
             d.addLast(now);
             if (s != null) {
                 o = new Otp();
-                o.otp = String.format("%06d", rnd.nextInt(1_000_000));
+                o.otp = rid(4, CODE) + "-" + rid(4, CODE); // S2：8 個英數字（32^8 種，約 1.1 兆），形如 K7PX-3MQD
                 o.exp = Instant.now().getEpochSecond() + otpSeconds;
-                otps.put(s.email.toLowerCase(Locale.ROOT), o); // 新的驗證碼取代同一個 email 的舊驗證碼
+                otps.put(s.id, o); // 新的驗證碼取代同一份訂閱的舊驗證碼（S2：用訂閱編號，不用 email 的寫法）
             }
         }
         // 驗證碼信一律英文（subscription-english D6）
@@ -658,16 +665,18 @@ public class LicenseServer {
         return d;
     }
 
+    /** 比對驗證碼用的寫法（S2）：不分大小寫，忽略空白和連字號。 */
+    static String otpNorm(String x) { return x.toUpperCase(Locale.ROOT).replaceAll("[\\s-]", ""); }
     static void emailFinish(HttpExchange ex, String body) throws Exception {
         String email = jstr(body, "email"), otp = jstr(body, "otp"), install = jstr(body, "install");
         if (email == null || otp == null || install == null || !INSTALL.matcher(install).matches()) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
         Sub s;
         synchronized (LicenseServer.class) {
             s = subByEmail(email.trim());
-            Otp o = otps.get(email.trim().toLowerCase(Locale.ROOT));
+            Otp o = s == null ? null : otps.get(s.id);
             long now = Instant.now().getEpochSecond();
             boolean bad = s == null || o == null || o.used || now >= o.exp || o.tries >= OTP_TRIES;
-            if (!bad && !MessageDigest.isEqual(o.otp.getBytes(StandardCharsets.US_ASCII), otp.trim().getBytes(StandardCharsets.US_ASCII))) { o.tries++; bad = true; }
+            if (!bad && !MessageDigest.isEqual(otpNorm(o.otp).getBytes(StandardCharsets.US_ASCII), otpNorm(otp).getBytes(StandardCharsets.US_ASCII))) { o.tries++; bad = true; }
             if (bad) { log("OTP-FINISH bad-otp" + (o == null ? "" : " tries=" + o.tries)); json(ex, 403, "{\"error\":\"bad-otp\"}"); return; }
             o.used = true;
         }
@@ -798,7 +807,7 @@ public class LicenseServer {
                 + "<p>Your license code:<br><span class=code id=license-code>" + s.code + "</span></p>"
                 + "<ol><li>" + dl + "</li>"
                 + "<li>Run the installer.</li>"
-                + "<li>Open Trunifact and paste your license code to activate it. If you lose the license code, you can also enter this email in Trunifact and activate with the 6-digit verification code that we email to you.</li></ol>"
+                + "<li>Open Trunifact and paste your license code to activate it. If you lose the license code, you can also enter this email in Trunifact and activate with the 8-character verification code that we email to you.</li></ol>"
                 + "<p class=note id=unsigned-note><b>Your browser blocks the installer at first.</b> The installer does not have a digital signature yet, so Edge and Chrome warn that it is \"not commonly downloaded\" or \"suspicious\". "
                 + "This is expected. Follow the steps to keep the file, and then install it: <a id=help href='" + esc(publicUrl) + "/en/download/help'>see the steps with screenshots</a>.</p>"
                 + "<p class=meta>One subscription works on one computer. If you activate it on another computer, the first computer stops working with it.<br>Subscription ID " + s.id + "</p>");
@@ -809,7 +818,7 @@ public class LicenseServer {
             + "<p>你的授權碼：<br><span class=code id=license-code>" + s.code + "</span></p>"
             + "<ol><li>" + dl + "</li>"
             + "<li>執行安裝檔。</li>"
-            + "<li>打開 Trunifact，貼上授權碼啟用。忘了授權碼時，也可以在 Trunifact 裡輸入這個 email，用信裡的 6 位數驗證碼啟用。</li></ol>"
+            + "<li>打開 Trunifact，貼上授權碼啟用。忘了授權碼時，也可以在 Trunifact 裡輸入這個 email，用信裡的 8 碼驗證碼啟用。</li></ol>"
             + "<p class=note id=unsigned-note><b>下載時瀏覽器會先擋下安裝檔。</b>安裝檔還沒有數位簽章，所以 Edge 和 Chrome 會顯示「不常下載」或「可疑」的警告。"
             + "這是預期的，照步驟保留檔案就能安裝：<a id=help href='" + esc(publicUrl) + "/download/help'>看有截圖的步驟</a>。</p>"
             + "<p class=meta>一份訂閱只能在一台電腦上啟用。在另一台電腦啟用後，原來的電腦就不能用。<br>訂閱編號 " + s.id + "</p>");
@@ -935,10 +944,10 @@ public class LicenseServer {
                         // 連到結帳：先用 custom_data 的 order（還要 email 相同），沒有就用這個 email 最近一筆還沒連上訂閱的結帳
                         Order link = null; String cdo = str(get(d, "custom_data", "order"));
                         Order byId = cdo == null ? null : orders.get(cdo);
-                        if (byId != null && byId.sub == null && byId.email.equalsIgnoreCase(email)) link = byId;
-                        else for (Order o : orders.values()) if (o.sub == null && o.email.equalsIgnoreCase(email)) link = o;
+                        if (byId != null && byId.sub == null && canon(byId.email).equals(canon(email))) link = byId;
+                        else for (Order o : orders.values()) if (o.sub == null && canon(o.email).equals(canon(email))) link = o;
                         if (link != null) link.sub = s.id;
-                        int others = 0; for (Sub o : subs.values()) if (o != s && o.email.equalsIgnoreCase(email) && !o.status.equals("canceled")) others++;
+                        int others = 0; for (Sub o : subs.values()) if (o != s && canon(o.email).equals(canon(email)) && !o.status.equals("canceled")) others++;
                         log("PADDLE-SUB created sub=" + s.id + " paddle=" + pid + " email=" + email + " order=" + (link == null ? "-" : link.id + (link == byId ? " (custom_data)" : " (email)")));
                         // 已知限度 1：Paddle 不擋第二份訂閱。只寫警告，不改行為。
                         if (others > 0) log("WARNING second-valid-subscription email=" + email + " new=" + s.id + " other-valid=" + others);
@@ -1036,7 +1045,7 @@ public class LicenseServer {
         // ----- 訂閱頁 → 檢查 email → 結帳 -----
         static void start(HttpExchange ex, String email) throws Exception {
             if (email == null || !emailOk(email)) { html(ex, 400, pageEmail(t("請填一個有效的 email。", "Enter a valid email address."), email)); return; }
-            email = email.trim().toLowerCase(Locale.ROOT); // Paddle 存 email 時轉小寫、去空白；我方也一樣，查詢和比對才一致
+            email = canon(email); // Paddle 存 email 時轉小寫、去空白；我方也一樣，查詢和比對才一致
             long t0 = System.nanoTime();
             String[] hit;
             try { hit = existing(email); }
@@ -1057,7 +1066,7 @@ public class LicenseServer {
         /** 這個 email 已有不是 canceled 的訂閱就回 {狀態, 來源}；沒有回 null。先看本機，再問 Paddle。 */
         static String[] existing(String email) throws Exception {
             synchronized (LicenseServer.class) {
-                for (Sub s : subs.values()) if (s.email.equalsIgnoreCase(email) && !s.status.equals("canceled")) return new String[]{s.status, "local " + s.id};
+                for (Sub s : subs.values()) if (canon(s.email).equals(canon(email)) && !s.status.equals("canceled")) return new String[]{s.status, "local " + s.id};
             }
             return existingAtPaddle(email);
         }
@@ -1167,7 +1176,7 @@ public class LicenseServer {
                     ? "<h1 class=bad id=blocked>The last payment for this email's subscription failed</h1><p>" + esc(email) + " already has an Early Access subscription, and the most recent charge failed. You do not need to subscribe again. Update your payment method instead.</p>"
                       + "<p><a class=btn id=portal href='/en/billing'>Update your payment method on Paddle's customer page</a></p><p class=meta>You sign in to the customer page with your email. Paddle sends a sign-in link to this email.</p>"
                     : "<h1 class=bad id=blocked>This email already has an active subscription</h1><p>" + esc(email) + " already has an Early Access subscription. One email can have only one active subscription.</p>"
-                      + "<p>Your license code is in the email we sent when you subscribed. You can also enter this email in Trunifact and activate with a 6-digit verification code.</p>"
+                      + "<p>Your license code is in the email we sent when you subscribed. You can also enter this email in Trunifact and activate with an 8-character verification code.</p>"
                       + "<p id=undo-cancel>Did you cancel earlier and now want to keep using Trunifact? Go to <a href='/en/billing'>Paddle's customer page</a> and click \"Don't cancel\". You do not need to subscribe again.</p>";
                 return shell("Already subscribed", body + "<p><a href='/en/checkout'>Use a different email</a></p>");
             }
@@ -1175,7 +1184,7 @@ public class LicenseServer {
                 ? "<h1 class=bad id=blocked>這個 email 的訂閱付款沒有成功</h1><p>" + esc(email) + " 已經有一份 Early Access 訂閱，最近一次扣款失敗。不用再訂一次，請更新付款方式。</p>"
                   + "<p><a class=btn id=portal href='/billing'>到 Paddle 的客戶頁面更新付款方式</a></p><p class=meta>客戶頁面用 email 登入，Paddle 會寄登入連結到這個 email。</p>"
                 : "<h1 class=bad id=blocked>這個 email 已經有一份有效的訂閱</h1><p>" + esc(email) + " 已經訂閱 Early Access，一個 email 只能有一份有效的訂閱。</p>"
-                  + "<p>授權碼在當初的信裡。也可以在 Trunifact 裡輸入這個 email，用 6 位數驗證碼啟用。</p>"
+                  + "<p>授權碼在當初的信裡。也可以在 Trunifact 裡輸入這個 email，用 8 碼驗證碼啟用。</p>"
                   // paddle-live 行為 14、D18：期末取消後反悔的買家到 portal 按 Don't cancel
                   + "<p id=undo-cancel>之前按了取消、現在想繼續用？到 <a href='/billing'>Paddle 的客戶頁面</a>按『Don't cancel』，不用重新訂閱。</p>";
             return shell("已經有訂閱", body + "<p><a href='/checkout'>換一個 email</a></p>");

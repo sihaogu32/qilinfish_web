@@ -193,7 +193,7 @@ public class SelfTest {
         enLeaks.clear(); enHan.clear(); enSwitches.clear(); enExceptions.clear(); enResponses = 0;
     }
 
-    static String otpFromMail() throws Exception { return get("/admin/outbox/latest?kind=otp").body().replaceAll("(?s).*Verification code: (\\d{6}).*", "$1"); }
+    static String otpFromMail() throws Exception { return get("/admin/outbox/latest?kind=otp").body().replaceAll("(?s).*Verification code: ([A-Z2-9]{4}-[A-Z2-9]{4}).*", "$1"); }
     static String sha(Path p) throws Exception { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(p))); }
     static long mails() throws Exception { try (var s = Files.list(data.resolve("outbox"))) { return s.count(); } }
 
@@ -349,18 +349,18 @@ public class SelfTest {
         expect("有訂閱的 email（大寫）→ 200 {\"ok\":true}", start(email.toUpperCase(Locale.ROOT)), 200, "{\"ok\":true}");
         check("「寄出」一封信", mails() == before + 1, "");
         String otp = otpFromMail();
-        check("信裡是 6 位數驗證碼", otp.matches("\\d{6}"), otp);
+        check("[S2] 信裡的驗證碼是 8 個英數字（XXXX-XXXX，字母表沒有 0、1、I、O）", otp.matches("[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}"), otp);
         String otpMail = get("/admin/outbox/latest?kind=otp").body();
         check("[SE4] 驗證碼信是英文：subject「Your Trunifact verification code」，有效時間和次數，內文沒有中文字", otpMail.contains("Subject: Your Trunifact verification code\n")
             && otpMail.contains("Verification code: " + otp + "\n\nThis code is valid for 10 minutes and works only once. After 5 incorrect attempts,") && !CJK.matcher(otpMail).find(), "");
-        String wrong = otp.equals("000000") ? "111111" : "000000";
+        String wrong = otp.equals("AAAA-AAAA") ? "BBBB-BBBB" : "AAAA-AAAA";
         expectErr("錯的驗證碼 → 403 bad-otp", finish(email, wrong, i2), 403, "bad-otp");
         expectErr("沒有訂閱的 email 的驗證碼 → 403 bad-otp", finish("nobody@example.com", otp, i2), 403, "bad-otp");
         check("對的驗證碼 → 200 金鑰給第二份安裝", keyOk(finish(email, otp, i2), sub, i2), "");
         expectErr("同一個驗證碼用第二次 → 403 bad-otp", finish(email, otp, i2), 403, "bad-otp");
         expectErr("第一份安裝 → 403 install-replaced", key(i1), 403, "install-replaced");
         check("第二份安裝 → 200", keyOk(key(i2), sub, i2), "");
-        start(email); String otp2 = otpFromMail(); String w2 = otp2.equals("000000") ? "111111" : "000000";
+        start(email); String otp2 = otpFromMail(); String w2 = otp2.equals("AAAA-AAAA") ? "BBBB-BBBB" : "AAAA-AAAA";
         for (int i = 0; i < 5; i++) finish(email, w2, i3);
         expectErr("錯 5 次之後，對的驗證碼也 → 403 bad-otp", finish(email, otp2, i3), 403, "bad-otp");
         check("錯 5 次沒有影響已經啟用的第二份安裝", keyOk(key(i2), sub, i2), "");
@@ -672,8 +672,8 @@ public class SelfTest {
             HttpResponse<String> s1 = start(email);
             String[] r2 = waitGot(2);
             Object j2 = r2 == null ? null : LicenseJson.parse(r2[3]);
-            check("[PL2] 驗證碼信也經假 API 寄出（subject「Your Trunifact verification code」，內文 6 位數）", s1.statusCode() == 200 && j2 instanceof Map<?, ?> m2 && "Your Trunifact verification code".equals(m2.get("subject"))
-                && String.valueOf(m2.get("text")).matches("(?s)Verification code: \\d{6}\n.*"), s1.statusCode() + "");
+            check("[PL2] 驗證碼信也經假 API 寄出（subject「Your Trunifact verification code」，內文 8 個英數字的驗證碼，S2）", s1.statusCode() == 200 && j2 instanceof Map<?, ?> m2 && "Your Trunifact verification code".equals(m2.get("subject"))
+                && String.valueOf(m2.get("text")).matches("(?s)Verification code: [A-Z2-9]{4}-[A-Z2-9]{4}\n.*"), s1.statusCode() + "");
             HttpResponse<String> s2 = start(email);
             long ra = s2.statusCode() == 429 ? Long.parseLong(s2.body().replaceAll("\\D", "")) : -1;
             System.out.println("      預設限速，60 秒內第 2 次：" + s2.statusCode() + " " + s2.body() + " Retry-After: " + s2.headers().firstValue("Retry-After").orElse("-"));
@@ -1328,6 +1328,28 @@ public class SelfTest {
             check("[S1] 授權碼啟用照常 → 金鑰驗得過", keyOk(actCode(code, i1), sub, i1), code);
             expect("[S1] 客戶第 1 次要驗證碼 → 200", start(buyer), 200, "{\"ok\":true}");
             check("[S1] 用驗證碼啟用照常 → 金鑰驗得過", keyOk(finish(buyer, otpFromMail(), i2), sub, i2), "");
+
+            // ---- S2：驗證碼不分大小寫、忽略空白和連字號；email 的不同寫法 ----
+            String ts = "" + System.currentTimeMillis(), kris = "kris+" + ts + "@example.com";
+            HttpResponse<String> pk = form("/pay", "plan=early-access&email=" + URLEncoder.encode(kris, StandardCharsets.UTF_8));
+            String subK = get(pk.headers().firstValue("Location").orElse("/x")).body().replaceAll("(?s).*訂閱編號 (sub_[a-z0-9]+)<.*", "$1"), i3 = install();
+            long mk = mails();
+            expect("[S2] 客戶要驗證碼 → 200", start(kris), 200, "{\"ok\":true}");
+            String otpK1 = otpFromMail();
+            // K（U+212A，Kelvin 符號）小寫後就是 k：同一個地址，找得到這份訂閱，也和原來的寫法共用限速（這次一小時 2 次）
+            HttpResponse<String> kv = start("\u212Aris+" + ts + "@example.com");
+            String otpK2 = otpFromMail();
+            check("[S2] K 換成 U+212A 的寫法 → 200，是同一份訂閱：寄出新的驗證碼", kv.statusCode() == 200 && mails() == mk + 2 && !otpK2.equals(otpK1), brief(kv));
+            check("[S2] 兩種寫法共用一份限速：原來的寫法第 3 次 → 429", start(kris).statusCode() == 429, "");
+            // ı（U+0131）、ſ（U+017F）：equalsIgnoreCase 會當成 i、s，統一寫法後不是這個客戶：回答和非客戶一樣，不寄信，也拿不到客戶的驗證碼
+            HttpResponse<String> dv = start("kr\u0131s+" + ts + "@example.com"), sv = start("kri\u017F+" + ts + "@example.com");
+            check("[S2] ı、ſ 的寫法 → 200（和非客戶一樣），不寄信", dv.statusCode() == 200 && sv.statusCode() == 200 && mails() == mk + 2, dv.statusCode() + "/" + sv.statusCode() + "，信 " + (mails() - mk) + " 封");
+            expectErr("[S2] 用 ı 的寫法交客戶的驗證碼 → 403 bad-otp", finish("kr\u0131s+" + ts + "@example.com", otpK2, i3), 403, "bad-otp");
+            expectErr("[S2] 用 ſ 的寫法交客戶的驗證碼 → 403 bad-otp", finish("kri\u017F+" + ts + "@example.com", otpK2, i3), 403, "bad-otp");
+            expectErr("[S2] 舊的驗證碼被新的取代 → 403 bad-otp", finish(kris, otpK1, i3), 403, "bad-otp");
+            String typed = " " + otpK2.toLowerCase(Locale.ROOT).replace("-", " ") + " ";
+            check("[S2] 驗證碼打成小寫、中間是空白、前後有空白（「" + typed + "」）→ 200 金鑰", keyOk(finish(kris, typed, i3), subK, i3), "");
+            check("[S2] 一小時 2 次用完之後，K 的寫法也 → 429", start("\u212Aris+" + ts + "@example.com").statusCode() == 429, "");
 
             // ---- S1：email 最長 254 字，格式不對回 400 bad-request，不記限速 ----
             expect("[S1] 254 字的 email → 200", start(E254), 200, "{\"ok\":true}");
