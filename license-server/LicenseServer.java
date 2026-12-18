@@ -44,6 +44,9 @@ public class LicenseServer {
     static final Map<String, Deque<Long>> otpStartsSubs = new HashMap<>();
     static int otpStartsMax = 10_000;
     static final int EMAIL_MAX = 254;     // email 最長 254 字（S1）
+    // 請求內容的上限（S4）：主埠和管理埠的表單、JSON 只有幾百 bytes；Paddle 的通知是一個事件的 JSON。超過回 413
+    static final int MAX_BODY = 16 * 1024, MAX_WEBHOOK_BODY = 1024 * 1024;
+    static final String MAX_REQ_TIME = "sun.net.httpserver.maxReqTime";
     // 寄信（paddle-live 行為 5）：CF_ACCOUNT_ID 和 CF_EMAIL_API_TOKEN 都有才真的寄；少一個就寫成檔案
     static String mailFrom = "qilinfish@qilinfish.com", mailApi = "https://api.cloudflare.com/client/v4", cfAccount, cfToken;
     static Path assets; // 說明頁的截圖（預設是這個檔旁邊的 assets/）
@@ -79,6 +82,9 @@ public class LicenseServer {
     static final Deque<String> keyLog = new ArrayDeque<>();
 
     public static void main(String[] a) throws Exception {
+        // S4：收完一個請求（標頭和內容）最多 10 秒，超過 JDK 就關掉連線。單位是秒（JDK 21 的 ServerConfig、ServerImpl）。
+        // 只算收請求的時間：內容收完之後處理多久都不會被切斷。要在建立任何 HttpServer 之前設；已經用 -D 設定的照用
+        if (System.getProperty(MAX_REQ_TIME) == null) System.setProperty(MAX_REQ_TIME, "10");
         Path dataArg = null;
         for (int i = 0; i < a.length; i++) switch (a[i]) {
             case "--port" -> port = Integer.parseInt(a[++i]);
@@ -128,9 +134,17 @@ public class LicenseServer {
         s.start();
         log("START mode=" + (paddleMode ? "paddle env=" + Paddle.env + " webhook-port=" + webhookPort : "fake") + " port=" + port + " admin-port=" + adminPort
             + " public-url=" + publicUrl + " site-url=" + siteUrl + " release-url=" + (releaseUrl == null ? "(local downloads/)" : releaseUrl) + " mail=" + (mailReal() ? "cloudflare api=" + mailApi + " from=" + mailFrom : "file")
-            + " otp-limit=" + otpMinGapSeconds + "s/" + otpMaxPerHour + "ph otp-starts-max=" + otpStartsMax + " assets=" + (Files.isDirectory(assets) ? assets : assets + " (missing)") + " ttl=" + ttlSeconds + "s otp=" + otpSeconds + "s pid=" + ProcessHandle.current().pid() + " data=" + data);
+            + " otp-limit=" + otpMinGapSeconds + "s/" + otpMaxPerHour + "ph otp-starts-max=" + otpStartsMax + " max-req-time=" + System.getProperty(MAX_REQ_TIME) + "s assets=" + (Files.isDirectory(assets) ? assets : assets + " (missing)") + " ttl=" + ttlSeconds + "s otp=" + otpSeconds + "s pid=" + ProcessHandle.current().pid() + " data=" + data);
     }
-    static void notFound(HttpExchange ex) throws IOException { ex.getRequestBody().readAllBytes(); ex.sendResponseHeaders(404, -1); ex.close(); }
+    static void notFound(HttpExchange ex) throws IOException { if (body(ex, MAX_BODY) == null) { tooLarge(ex); return; } ex.sendResponseHeaders(404, -1); ex.close(); }
+    /** 讀請求內容，最多 max bytes（S4）。宣告的 Content-Length 或實際讀到的超過 max 就回 null（呼叫的地方回 413），不整個讀進記憶體。 */
+    static byte[] body(HttpExchange ex, int max) throws IOException {
+        String cl = ex.getRequestHeaders().getFirst("Content-Length");
+        try { if (cl != null && Long.parseLong(cl.trim()) > max) return null; } catch (NumberFormatException e) { /* 看實際讀到的長度 */ }
+        byte[] b = ex.getRequestBody().readNBytes(max + 1);
+        return b.length > max ? null : b;
+    }
+    static void tooLarge(HttpExchange ex) throws IOException { log("TOO-LARGE " + ex.getRequestMethod() + " " + ex.getRequestURI().getPath()); ex.sendResponseHeaders(413, -1); ex.close(); }
     /** 網址參數：http 或 https 開頭，去掉結尾的 /。 */
     static String url(String v, String name) {
         if (!v.matches("https?://[^\\s\"'<>]+")) throw new IllegalArgumentException(name + " 要是 http:// 或 https:// 開頭的網址：" + v);
@@ -268,7 +282,9 @@ public class LicenseServer {
         String rq = ex.getRequestURI().getRawQuery();
         HERE.set(method.equals("POST") ? "/checkout" : path + (rq == null ? "" : "?" + rq));
         Map<String, String> q = parse(ex.getRequestURI().getRawQuery());
-        String body = method.equals("POST") ? new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8) : "";
+        byte[] raw = body(ex, MAX_BODY); // S4：每一種請求都先讀完內容（讀完之後，處理多久都不算進 10 秒）
+        if (raw == null) { tooLarge(ex); return; }
+        String body = method.equals("POST") ? new String(raw, StandardCharsets.UTF_8) : "";
         String ct = ex.getRequestHeaders().getFirst("Content-Type");
         if (ct != null && ct.startsWith("application/x-www-form-urlencoded")) q.putAll(parse(body));
         log("REQ " + method + " " + (path.startsWith("/thanks") ? ex.getRequestURI().getPath() + "?t=…" : ex.getRequestURI()));
@@ -312,7 +328,7 @@ public class LicenseServer {
     static void handleAdmin(HttpExchange ex) throws IOException {
         String path = ex.getRequestURI().getPath(), method = ex.getRequestMethod();
         Map<String, String> q = parse(ex.getRequestURI().getRawQuery());
-        if (method.equals("POST")) ex.getRequestBody().readAllBytes();
+        if (body(ex, MAX_BODY) == null) { tooLarge(ex); return; } // S4
         log("ADMIN-REQ " + method + " " + path);
         try {
             switch (method + " " + path) {
@@ -975,7 +991,8 @@ public class LicenseServer {
         static void webhook(HttpExchange ex) throws IOException {
             if (!ex.getRequestMethod().equals("POST")) { ex.sendResponseHeaders(405, -1); ex.close(); return; }
             long recv = System.currentTimeMillis();
-            byte[] raw = ex.getRequestBody().readAllBytes();
+            byte[] raw = body(ex, MAX_WEBHOOK_BODY); // S4：通知最多 1 MB
+            if (raw == null) { tooLarge(ex); return; }
             String v = verify(raw, ex.getRequestHeaders().getFirst("Paddle-Signature"), Instant.now().getEpochSecond(), 5);
             if (!v.equals("VALID")) { count("signature_failed"); log("WEBHOOK reject " + v + " bytes=" + raw.length); ex.sendResponseHeaders(401, -1); ex.close(); return; }
             count("signature_ok");

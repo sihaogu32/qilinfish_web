@@ -849,7 +849,9 @@ public class SelfTest {
             FSub s = new FSub(); s.id = "sub_paddle" + (++seq); s.customer = customer(email); s.order = order; s.updated = nextTime();
             fsubs.put(s.id, s); return s;
         }
+        static volatile long apiDelayMs = 0; // 假 API 慢多久才回（S4 的自測）
         static synchronized void apiHandle(com.sun.net.httpserver.HttpExchange ex) throws java.io.IOException {
+            if (apiDelayMs > 0) try { Thread.sleep(apiDelayMs); } catch (InterruptedException e) { /* 照常回答 */ }
             apiCalls++;
             String path = ex.getRequestURI().getPath(), raw = ex.getRequestURI().getRawQuery();
             Map<String, String> q = new HashMap<>();
@@ -1106,6 +1108,13 @@ public class SelfTest {
             r = form("/start", "email=" + URLEncoder.encode("pc1+fail" + ts + "@example.com", StandardCharsets.UTF_8));
             apiFails = false;
             check("[PC1] 向 Paddle 查詢失敗 → 不開結帳，請買家稍後再試（行為 5）", r.statusCode() == 503 && r.body().contains("稍後再試") && !r.body().contains("Paddle.Checkout.open"), brief(r));
+            // S4：10 秒只算收請求的時間。內容已收完、處理要 12 秒（假 Paddle 慢 12 秒才回）的請求要正常回答
+            apiDelayMs = 12_000;
+            long slow0 = System.currentTimeMillis();
+            String[] slow = checkout("s4+slow" + ts + "@example.com");
+            long slowMs = System.currentTimeMillis() - slow0;
+            apiDelayMs = 0;
+            check("[S4] 內容已收完、處理要 12 秒（假 Paddle 慢回應）的請求不被切斷 → 200 付款頁", slow[0].equals("200") && slow[1].contains("Paddle.Checkout.open") && slowMs >= 12_000, slowMs + " 毫秒");
 
             // ---- 新 email → 結帳（行為 4） ----
             String typedA = "  PC1+A" + ts + "@Example.com ", emailA = typedA.trim().toLowerCase(Locale.ROOT);
@@ -1140,6 +1149,10 @@ public class SelfTest {
             check("[PC1] 簽章格式壞掉 → 401", hook(bodyA, "garbage").statusCode() == 401, "");
             check("[PC1] 驗簽失敗的通知沒有建立訂閱，完成頁還在確認", local(sa.id) == null && get("/thanks?t=" + coA[2]).body().contains("id=confirming"), "");
             check("[PC1] 驗簽失敗計數 5", counter("signature_failed") == 5, counter("signature_failed") + "");
+            // S4：通知的內容最多 1 MB（1048576 bytes）：剛好 1 MB 照常驗簽（沒簽章 → 401），多 1 byte → 413
+            String atLimit = "{\"x\":\"" + "a".repeat(1024 * 1024 - 8) + "\"}";
+            check("[S4] 通知剛好 1048576 bytes（沒簽章）→ 照常驗簽 401", hook(atLimit, null).statusCode() == 401, atLimit.length() + " bytes");
+            check("[S4] 通知 1048577 bytes → 413", hook(atLimit + " ", null).statusCode() == 413, "");
 
             // ---- 模擬器的通知、別的價格（行為 14） ----
             String sim = event("ntfsimevt_selftest1", "subscription.created", sa);
@@ -1342,9 +1355,12 @@ public class SelfTest {
         static final String E254 = "a".repeat(64) + "@" + "b".repeat(185) + ".com", E255 = "a".repeat(64) + "@" + "b".repeat(186) + ".com";
         static Process server;
         static Path lsrc;
+        static List<String> jvm = List.of(); // 伺服器的 JVM 參數（-D…）
         static void startServer(String... extra) throws Exception {
             String jexe = ProcessHandle.current().info().command().orElse("java");
-            List<String> cmd = new ArrayList<>(List.of(jexe, lsrc.toString(), "--port", "" + URI.create(base).getPort(), "--data", data.toString(),
+            List<String> cmd = new ArrayList<>(List.of(jexe));
+            cmd.addAll(jvm);
+            cmd.addAll(List.of(lsrc.toString(), "--port", "" + URI.create(base).getPort(), "--data", data.toString(),
                 "--otp-min-gap-seconds", "0", "--otp-max-per-hour", "2", "--otp-starts-max", "3"));
             cmd.addAll(List.of(extra));
             ProcessBuilder pb = new ProcessBuilder(cmd);
@@ -1359,6 +1375,32 @@ public class SelfTest {
             throw new IllegalStateException("邊界自測的伺服器沒有啟動；看 " + data.resolve("server.out"));
         }
         static void stopServer() throws Exception { if (server != null && server.isAlive()) { server.destroyForcibly(); server.waitFor(); } server = null; }
+        static final int MAX = 16 * 1024; // 主埠、管理埠的上限（LicenseServer.MAX_BODY）
+        static String pad(String body, int n) { return body + " ".repeat(n - body.getBytes(StandardCharsets.UTF_8).length); }
+        /** 不帶 Content-Length（chunked）送 n bytes 的空白。 */
+        static HttpResponse<String> chunked(String path, int n) throws Exception {
+            byte[] b = new byte[n]; Arrays.fill(b, (byte) ' ');
+            HttpRequest r = HttpRequest.newBuilder(URI.create(base + path)).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofInputStream(() -> new java.io.ByteArrayInputStream(b))).build();
+            return http.send(r, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        }
+        static String slowFirst = "";
+        /** 送完標頭（Content-Length: 100），之後每秒送 1 byte。回連線被伺服器關掉時過了幾毫秒；20 秒還沒關回 -1。slowFirst 記伺服器有沒有回東西。 */
+        static long slowSend(String path) throws Exception {
+            try (java.net.Socket so = new java.net.Socket("127.0.0.1", URI.create(base).getPort())) {
+                so.setSoTimeout(20_000);
+                var out = so.getOutputStream();
+                long t0 = System.currentTimeMillis();
+                out.write(("POST " + path + " HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                out.flush();
+                Thread w = new Thread(() -> { try { for (int i = 0; i < 25; i++) { Thread.sleep(1000); out.write(' '); out.flush(); } } catch (Exception e) { /* 連線關了 */ } });
+                w.setDaemon(true); w.start();
+                try { int c = so.getInputStream().read(); slowFirst = c < 0 ? "沒有回應" : "回應的第一個字 " + (char) c; }
+                catch (java.net.SocketTimeoutException e) { slowFirst = "20 秒內沒有關"; return -1; }
+                catch (java.io.IOException e) { slowFirst = "沒有回應"; } // 連線被重設，也是關掉了
+                return System.currentTimeMillis() - t0;
+            }
+        }
         static String logs() throws Exception {
             StringBuilder b = new StringBuilder();
             try (var st = Files.list(data)) { for (Path f : st.filter(f -> f.getFileName().toString().matches("(server|requests)\\.log(\\.\\d+)?")).sorted().toList()) b.append(Files.readString(f, StandardCharsets.UTF_8)); }
@@ -1424,7 +1466,44 @@ public class SelfTest {
             HttpResponse<String> c2 = start(buyer), c3 = start(buyer);
             check("[S1] 40 個陌生 email 之後，客戶第 2 次要驗證碼 → 200，有寄信", c2.statusCode() == 200 && mails() == m0 + 1, brief(c2) + "，信 " + (mails() - m0) + " 封");
             check("[S1] 客戶的紀錄沒有被陌生 email 擠掉：第 3 次 → 429", c3.statusCode() == 429, brief(c3));
+
+            // ---- S4：主埠和管理埠的內容最多 16 KB（16384 bytes），超過回 413 ----
+            String k = "{\"install\":\"" + i2 + "\"}";
+            HttpResponse<String> r = post("/api/key", pad(k, MAX));
+            check("[S4] 主埠 /api/key 內容剛好 16384 bytes → 照常換金鑰", keyOk(r, sub, i2), brief(r));
+            r = post("/api/key", pad(k, MAX + 1));
+            check("[S4] 主埠 /api/key 內容 16385 bytes → 413", r.statusCode() == 413, r.statusCode() + "");
+            check("[S4] 主埠沒有 Content-Length（chunked）16385 bytes → 413", chunked("/api/key", MAX + 1).statusCode() == 413, "");
+            check("[S4] 主埠沒有 Content-Length（chunked）16384 bytes → 照常回答（400 bad-request）", chunked("/api/key", MAX).statusCode() == 400, "");
+            r = form("/pay", pad("plan=early-access&email=abc", MAX + 1));
+            check("[S4] 主埠表單 POST /pay 16385 bytes → 413", r.statusCode() == 413, r.statusCode() + "");
+            r = raw(base + "/download/help", "GET", pad("", MAX + 1), "text/plain");
+            check("[S4] 主埠 GET 帶 16385 bytes 的內容 → 413", r.statusCode() == 413, r.statusCode() + "");
+            r = raw(base + "/admin/state", "POST", pad("", MAX), "application/x-www-form-urlencoded");
+            HttpResponse<String> r2 = raw(base + "/admin/state", "POST", pad("", MAX + 1), "application/x-www-form-urlencoded");
+            check("[S4] 主埠的 /admin/：16384 bytes → 404，16385 bytes → 413", r.statusCode() == 404 && r2.statusCode() == 413, r.statusCode() + " " + r2.statusCode());
+            r = req("POST", "/admin/ttl?seconds=86400", pad("", MAX), "application/x-www-form-urlencoded");
+            r2 = req("POST", "/admin/ttl?seconds=86400", pad("", MAX + 1), "application/x-www-form-urlencoded");
+            check("[S4] 管理埠：16384 bytes → 200，16385 bytes → 413", r.statusCode() == 200 && r2.statusCode() == 413, r.statusCode() + " " + r2.statusCode());
+            check("[S4] 413 之後伺服器照常回答", keyOk(key(i2), sub, i2), "");
+
+            // ---- S4：收完一個請求最多 10 秒 ----
+            String startLine = logs().lines().filter(l -> l.contains(" START mode=")).findFirst().orElse("");
+            check("[S4] 啟動紀錄寫 max-req-time=10s（沒有給 -Dsun.net.httpserver.maxReqTime 時的預設）", startLine.contains(" max-req-time=10s "), "");
+            long ms = slowSend("/api/key");
+            System.out.println("      慢慢送（標頭寫 Content-Length 100，之後每秒 1 byte）：" + ms + " 毫秒後連線被關掉，伺服器回了 " + slowFirst);
+            check("[S4] 慢慢送的請求，約 10 秒後連線被關掉，沒有回應（10–13 秒）", ms >= 10_000 && ms <= 13_000 && slowFirst.equals("沒有回應"), ms + " 毫秒，" + slowFirst);
+            check("[S4] 連線被關掉之後，別的請求照常回答", keyOk(key(i2), sub, i2), "");
             check("全部回應都沒有 Set-Cookie", cookies == 0, cookies + " 個");
+
+            // ---- S4：已經用 -D 設定的照用（這裡用 3 秒重啟） ----
+            stopServer();
+            jvm = List.of("-Dsun.net.httpserver.maxReqTime=3");
+            startServer();
+            long ms3 = slowSend("/api/key");
+            String startLine3 = logs().lines().filter(l -> l.contains(" START mode=")).reduce((x, y) -> y).orElse("");
+            check("[S4] 用 -Dsun.net.httpserver.maxReqTime=3 啟動 → 照用：紀錄寫 3s，慢慢送的請求約 3 秒後被關掉", startLine3.contains(" max-req-time=3s ") && ms3 >= 3_000 && ms3 <= 6_000, ms3 + " 毫秒");
+            jvm = List.of();
         }
     }
 }
