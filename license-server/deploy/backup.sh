@@ -9,7 +9,9 @@
 #      server.log 和 server.log.1、.2…（重要的事）要備份。伺服器滿 50 MB 時用改名換檔
 #      （server.log → server.log.1 → .2 …），所以這一組另外複製：複製前後比對每個檔名對到的檔案（inode），
 #      不同就代表複製途中換檔了，整組重新複製（最多 3 次）。複製途中檔案不見也算換檔，重試，不算失敗。
-#   2. 每個檔案的 SHA-256 寫進 SHA256SUMS，和狀態一起打包（tar.gz）。
+#   2. 寫清單 MANIFEST：物件名稱（object=）和建立時間（created=，UTC）。restore.sh 拿它比對下載的物件名稱，
+#      並在還原前印出建立時間（L6）。這一版之前做的備份沒有 MANIFEST，restore.sh 不還原。
+#      每個檔案（含 MANIFEST）的 SHA-256 寫進 SHA256SUMS，和狀態一起打包（tar.gz）。
 #   3. openssl 加密（AES-256-CBC，PBKDF2），密語從環境變數 BACKUP_PASSPHRASE 讀。
 #      openssl enc 不支援有驗證的加密模式（GCM），所以完整性靠兩層：
 #      包在加密檔裡的 SHA256SUMS（還原時逐檔比對），和另一個物件 <名稱>.sha256（下載後先比對加密檔本身）。
@@ -98,13 +100,17 @@ count=$((count + logcount))
 [ "$count" -gt 0 ] || fail "沒有可以備份的檔案"
 [ ! -e "$stage/keys/server-private.pk8" ] || fail "私鑰不該在備份裡"
 
-# 2. 逐檔雜湊，打包
+# 2. 清單（在加密檔裡面）：物件名稱和建立時間。還原時拿來比對下載的物件名稱，擋下「舊備份換新名字」（L6）。
+ts=$(date -u +%Y%m%dT%H%M%SZ)
+name="trunifact-state-${ts}.tar.gz.enc"
+printf 'object=%s\ncreated=%s\n' "$name" "$ts" > "$stage/MANIFEST" || fail "寫 MANIFEST 失敗"
+
+# 逐檔雜湊（含 MANIFEST），打包
 (cd "$stage" && find . -type f -print0 | sort -z | xargs -0 sha256sum > "$tmp/SHA256SUMS") || fail "算 SHA-256 失敗"
 mv "$tmp/SHA256SUMS" "$stage/SHA256SUMS" || fail "寫 SHA256SUMS 失敗"
 tar -C "$stage" -czf "$tmp/state.tar.gz" . || fail "tar 打包失敗"
 
 # 3. 加密
-name="trunifact-state-$(date -u +%Y%m%dT%H%M%SZ).tar.gz.enc"
 enc="$tmp/$name"
 openssl enc -aes-256-cbc -pbkdf2 -iter "$ITER" -md sha256 -salt -pass env:BACKUP_PASSPHRASE \
   -in "$tmp/state.tar.gz" -out "$enc" || fail "openssl 加密失敗"

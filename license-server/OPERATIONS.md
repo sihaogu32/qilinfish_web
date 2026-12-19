@@ -315,7 +315,7 @@ docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cance
    - 極限：複製完之後才寫進去的行，在下一次的備份裡。連續 3 次都碰上換檔時，這一次備份失敗（回 1）。
      其他檔案複製失敗、或 `server.log*` 沒有換檔卻複製失敗（例如暫存空間不夠），整次備份失敗。
    - 暫存資料夾在容器的 `/tmp`（tmpfs，佔記憶體）。`server.log*` 最多 1 GB，最壞時複製和打包要 1 GB 以上的記憶體。
-2. 每個檔的 SHA-256 寫進 `SHA256SUMS`，一起打包（tar.gz）。
+2. 每個檔的 SHA-256 寫進 `SHA256SUMS`，一起打包（tar.gz）。備份裡還有清單 `MANIFEST`（物件名稱和建立時間，也算進 `SHA256SUMS`；還原時用，第 8 節）。
 3. openssl 加密（AES-256-CBC，PBKDF2 600,000 次，密語 `BACKUP_PASSPHRASE` 從環境變數讀）。
 4. 在本機解密一次，確認打得開。
 5. 上傳 `trunifact/trunifact-state-<UTC 時間>.tar.gz.enc` 和 `<同名>.sha256` 到 `R2_BACKUP_BUCKET`，再確認 R2 上的大小。
@@ -366,8 +366,23 @@ docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cance
    docker compose --profile tools run --rm -T restore latest
    docker compose --profile tools run --rm -T restore trunifact-state-20261209T031500Z.tar.gz.enc
    ```
-   腳本：下載 → 比對 `.sha256` → 解密（密語錯時停止，不留下解出來的檔）→ 解包 → 逐檔比對 → 確認備份裡的公鑰和 volume 的相同 →
+   腳本：下載 → 比對 `.sha256` → 解密（密語錯時停止，不留下解出來的檔）→ 解包 → 逐檔比對 → 比對清單 `MANIFEST` →
+   確認備份裡的公鑰和 volume 的相同 → 印出建立時間，等你輸入 `yes` →
    把 volume 現在的狀態搬到 `/data/pre-restore-<時間>/`（不刪）→ 放進備份的狀態。放到一半失敗就搬回去。
+   - 清單（L6）：每一份備份裡有 `MANIFEST`，記物件名稱（`object=`）和建立時間（`created=`）。沒有 `MANIFEST`、
+     物件名稱和下載的不同（有人把別份備份換了名字放進貯體）、或時間格式不對：停止，`/data` 不改，回 1。
+     **這一版之前做的備份沒有 `MANIFEST`，不能還原。** 換上這一版之後，等第二天的排程備份做好，或手動做一次
+     （`docker compose --profile tools run --rm -T backup`），貯體裡才有能還原的備份。
+   - 確認：腳本印出三行，然後等你輸入：
+     ```
+     這份備份建立於 2026-12-17 03:15:02 UTC，距今 1 天 2 小時 5 分。
+     貯體裡最新的備份應該是昨天 03:15 前後的。建立時間比你預期的舊，就不要繼續。
+     要用這份備份蓋掉 /data 嗎？輸入 yes 繼續：
+     ```
+     建立時間和你要還原的那一份相同才輸入 `yes`，按 Enter。`latest` 卻比昨天 03:15 舊很多，代表較新的備份不見了
+     （被刪掉，或那幾天的排程備份失敗）：不要繼續，先看貯體裡有哪些備份，和 `backup.log`（第 7 節「排程」第 4 步）。輸入 `yes` 以外的字、或直接按 Enter：
+     停止，`/data` 不改，回 1。不要用管線送 `yes` 進去（例如 `echo yes |`）：那樣沒看到建立時間就確認了。
+   - 每天排程的備份（第 7 節）不需要輸入，不受影響。
    - `keys/`、`downloads/`、舊的 `pre-restore-*/` 以外的東西都搬開，**包括 `requests.log*`**。備份裡沒有 `requests.log*`，
      所以還原後 `/data` 沒有 `requests.log`，伺服器啟動後寫一個新的；還原前的一般請求紀錄只在 `pre-restore-<時間>/` 裡。
    - 還原後的檔案權限是 600（解包時套用腳本的 umask），擁有者不變。伺服器照常讀寫。
@@ -416,8 +431,8 @@ cd ~/qilinfish_web/license-server/deploy
 docker volume create trunifact-drill
 # 1. 把私鑰放進演練用的 volume（用第 4 節的副本）
 docker run --rm -it -v trunifact-drill:/data -v "$PWD/key-out:/out" --network none --entrypoint /app/key-copy.sh trunifact-server:latest restore /out/trunifact-key-<日期>.enc
-# 2. 還原最新的備份到演練用的 volume
-docker run --rm --env-file backup.env -v trunifact-drill:/data --entrypoint /app/restore.sh trunifact-server:latest latest
+# 2. 還原最新的備份到演練用的 volume。要有 -i：腳本印出建立時間後，你看過再輸入 yes（見上面「還原」第 3 步）
+docker run --rm -i --env-file backup.env -v trunifact-drill:/data --entrypoint /app/restore.sh trunifact-server:latest latest
 # 3. 用假付款模式起一個不接 tunnel 的伺服器，確認狀態讀得到
 docker run -d --name trunifact-drill -v trunifact-drill:/data trunifact-server:latest --mode fake
 docker exec trunifact-drill curl -s http://127.0.0.1:18082/admin/state | head -c 300
@@ -431,6 +446,12 @@ docker rm -f trunifact-drill && docker volume rm trunifact-drill && shred -u key
 2026-12-09 本機實測（Docker、假付款模式、假的 S3 端點）：一個啟用的安裝 `/api/key` 200 → 刪掉 `subscriptions.tsv` 後 403 `not-activated` →
 `restore.sh latest` 1.0 秒 → 重啟後 `LOAD subscriptions=1`，同一個安裝 `/api/key` 200。
 密語錯：回 1，`/data` 沒變，暫存資料夾是空的。volume 沒有私鑰：回 1，說明先放回私鑰。
+
+2026-12-18 本機實測（L6 的清單和確認；Git Bash 和 Docker，假的貯體）：備份後 `restore latest` 輸入 `yes`：還原成功，`/data` 裡沒有 `MANIFEST`。
+輸入 `no`、沒有標準輸入、改了名字的舊備份、沒有 `MANIFEST` 的備份（這一版之前的 `backup.sh` 做的）、`MANIFEST` 時間格式不對：
+都停止，`/data` 沒有改，回 1。放進備份時複製失敗：搬回原本的狀態，回 1。
+`docker compose --profile tools run --rm -T restore latest` 和演練的 `docker run --rm -i …` 都讀得到輸入的 `yes`；
+演練指令沒有 `-i` 時讀不到，停止。演練的四步照上面的指令跑完（私鑰用 `KEY_COPY_PASSPHRASE` 代替 `-it` 輸入），`LOAD subscriptions=2`。
 
 ---
 
