@@ -44,6 +44,8 @@ public class LicenseServer {
     static final Map<String, Deque<Long>> otpStarts = new LinkedHashMap<>(); // 依最後一次請求的先後排，最舊的在前
     static final Map<String, Deque<Long>> otpStartsSubs = new HashMap<>();
     static int otpStartsMax = 10_000;
+    static long otpWindowMs = 3_600_000; // 驗證碼限速的「一小時」（S1）；也是沒有訂閱的 email 留在記憶體的最長時間（B4）。只有自測會改小
+
     static final int EMAIL_MAX = 254;     // email 最長 254 字（S1）
     // 請求內容的上限（S4）：主埠和管理埠的表單、JSON 只有幾百 bytes；Paddle 的通知是一個事件的 JSON。超過回 413
     static final int MAX_BODY = 16 * 1024, MAX_WEBHOOK_BODY = 1024 * 1024;
@@ -131,6 +133,7 @@ public class LicenseServer {
         for (Path p : List.of(data, keysDir, downloads, outbox)) Files.createDirectories(p);
         loadServerKey();
         load();
+        otpSweeper.scheduleAtFixedRate(LicenseServer::sweepOtpStarts, 10, 10, java.util.concurrent.TimeUnit.SECONDS); // B4：每 10 秒清掉一小時沒有再請求的非客戶 email
         if (paddleMode) Paddle.init(); // 讀設定和密鑰、開通知的埠、啟動時對帳（paddle-checkout 行為 16）
         HttpServer s = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 50);
         s.setExecutor(Executors.newFixedThreadPool(8));
@@ -714,7 +717,7 @@ public class LicenseServer {
             s = subByEmail(email.trim());
             Deque<Long> d = otpStartsOf(canon(email), s != null, now);
             long wait = d.isEmpty() ? 0 : d.peekLast() + otpMinGapSeconds * 1000 - now;
-            if (d.size() >= otpMaxPerHour) wait = Math.max(wait, d.peekFirst() + 3_600_000 - now);
+            if (d.size() >= otpMaxPerHour) wait = Math.max(wait, d.peekFirst() + otpWindowMs - now);
             if (wait > 0) {
                 long sec = (wait + 999) / 1000;
                 log("OTP-START throttled retry_after=" + sec);
@@ -745,17 +748,13 @@ public class LicenseServer {
      * 非客戶本來就收不到信，丟掉不會讓誰多收信，也永遠不會擋到客戶。呼叫的人要握著 LicenseServer.class。
      */
     static Deque<Long> otpStartsOf(String key, boolean customer, long now) {
-        long cut = now - 3_600_000;
+        long cut = now - otpWindowMs;
         Deque<Long> d;
         if (customer) {
             d = otpStartsSubs.get(key);
             if (d == null) { d = otpStarts.remove(key); if (d == null) d = new ArrayDeque<>(); otpStartsSubs.put(key, d); } // 剛成為客戶：沿用之前的紀錄
         } else {
-            for (Iterator<Deque<Long>> it = otpStarts.values().iterator(); it.hasNext(); ) {
-                Deque<Long> x = it.next();
-                if (!x.isEmpty() && x.peekLast() > cut) break; // 後面的都比它晚請求過
-                it.remove();
-            }
+            dropStaleOtpStarts(now);
             d = otpStarts.remove(key);
             if (d == null) {
                 d = new ArrayDeque<>();
@@ -766,6 +765,18 @@ public class LicenseServer {
         while (!d.isEmpty() && d.peekFirst() <= cut) d.removeFirst();
         return d;
     }
+    /** 從 otpStarts 最舊的一端丟掉最後一次請求在 otpWindowMs 之前的 email（S1、B4）。客戶的 otpStartsSubs 不動。呼叫的人要握著 LicenseServer.class。 */
+    static void dropStaleOtpStarts(long now) {
+        long cut = now - otpWindowMs;
+        for (Iterator<Deque<Long>> it = otpStarts.values().iterator(); it.hasNext(); ) {
+            Deque<Long> x = it.next();
+            if (!x.isEmpty() && x.peekLast() > cut) break; // 後面的都比它晚請求過
+            it.remove();
+        }
+    }
+    /** B4：每 10 秒清一次沒有訂閱的 email 的限速紀錄，不用等下一個請求進來（main 啟動）。 */
+    static final java.util.concurrent.ScheduledExecutorService otpSweeper = Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "otp-sweep"); t.setDaemon(true); return t; });
+    static void sweepOtpStarts() { synchronized (LicenseServer.class) { dropStaleOtpStarts(System.currentTimeMillis()); } }
 
     /** 比對驗證碼用的寫法（S2）：不分大小寫，忽略空白和連字號。 */
     static String otpNorm(String x) { return x.toUpperCase(Locale.ROOT).replaceAll("[\\s-]", ""); }

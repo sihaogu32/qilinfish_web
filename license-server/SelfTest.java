@@ -1686,6 +1686,47 @@ public class SelfTest {
             String startLine3 = logs().lines().filter(l -> l.contains(" START mode=")).reduce((x, y) -> y).orElse("");
             check("[S4] 用 -Dsun.net.httpserver.maxReqTime=3 啟動 → 照用：紀錄寫 3s，慢慢送的請求約 3 秒後被關掉", startLine3.contains(" max-req-time=3s ") && ms3 >= 3_000 && ms3 <= 6_000, ms3 + " 毫秒");
             jvm = List.of();
+            otpSweep();
+        }
+        /**
+         * B4：沒有訂閱的 email 要過驗證碼之後，不需要別的請求進來，過了期限就不在記憶體裡；客戶的紀錄不動。
+         * 要看伺服器記憶體裡的 otpStarts，所以在這個行程裡編譯、啟動 LicenseServer（埠 port+1、管理埠 port+3，資料在 b4-data），
+         * 用反射把「一小時」（otpWindowMs）改成 2 秒。伺服器照常每 10 秒清一次。這個伺服器跟著自測的行程結束。
+         */
+        static void otpSweep() throws Exception {
+            int p = URI.create(base).getPort();
+            Path classes = data.resolve("b4-classes"), d4 = data.resolve("b4-data");
+            Files.createDirectories(classes);
+            var err = new java.io.ByteArrayOutputStream();
+            int rc = javax.tools.ToolProvider.getSystemJavaCompiler().run(null, err, err, "-encoding", "UTF-8", "-nowarn", "-d", classes.toString(), lsrc.toString());
+            if (rc != 0) { check("[B4] 在自測的行程裡編譯 LicenseServer.java", false, err.toString(StandardCharsets.UTF_8)); return; }
+            ClassLoader cl = new java.net.URLClassLoader(new java.net.URL[]{classes.toUri().toURL()}, SelfTest.class.getClassLoader());
+            Class<?> ls = Class.forName("LicenseServer", true, cl);
+            ls.getMethod("main", String[].class).invoke(null, (Object) new String[]{"--port", "" + (p + 1), "--admin-port", "" + (p + 3), "--data", d4.toString(),
+                "--otp-min-gap-seconds", "0", "--otp-max-per-hour", "1000"});
+            java.lang.reflect.Field win = ls.getDeclaredField("otpWindowMs"), fs = ls.getDeclaredField("otpStarts"), fsub = ls.getDeclaredField("otpStartsSubs");
+            win.setAccessible(true); fs.setAccessible(true); fsub.setAccessible(true);
+            win.setLong(null, 2_000);
+            Map<?, ?> starts = (Map<?, ?>) fs.get(null), subs = (Map<?, ?>) fsub.get(null);
+            String oldBase = base, oldAdmin = adminBase;
+            base = "http://127.0.0.1:" + (p + 1); adminBase = "http://127.0.0.1:" + (p + 3);
+            try {
+                String ts = "" + System.currentTimeMillis(), cust = "b4cust+" + ts + "@example.com", nobody = "b4nobody+" + ts + "@example.com";
+                form("/pay", "plan=early-access&email=" + URLEncoder.encode(cust, StandardCharsets.UTF_8));
+                int c1 = start(cust).statusCode(), c2 = start(nobody).statusCode();
+                boolean inNow, custNow;
+                synchronized (ls) { inNow = starts.containsKey(nobody); custNow = subs.containsKey(cust); }
+                check("[B4] 沒有訂閱的 email 要驗證碼 → 200，記在 otpStarts；客戶記在 otpStartsSubs", c1 == 200 && c2 == 200 && inNow && custNow, c1 + "/" + c2 + " otpStarts=" + inNow + " otpStartsSubs=" + custNow);
+                long t0 = System.currentTimeMillis(), gone = -1;
+                while (System.currentTimeMillis() - t0 < 25_000) { // 這段時間不送任何請求
+                    synchronized (ls) { if (!starts.containsKey(nobody)) { gone = System.currentTimeMillis() - t0; break; } }
+                    Thread.sleep(250);
+                }
+                boolean custAfter; int left;
+                synchronized (ls) { custAfter = subs.containsKey(cust); left = starts.size(); }
+                check("[B4] 不送別的請求：期限（測試用 2 秒）過了之後，下一次清除（每 10 秒）就把它從 otpStarts 拿掉；客戶的紀錄還在",
+                    gone >= 0 && gone <= 13_000 && custAfter && left == 0, "拿掉的時間 " + gone + " 毫秒（-1 是 25 秒內沒有拿掉），客戶還在=" + custAfter + "，otpStarts 剩 " + left + " 個");
+            } finally { base = oldBase; adminBase = oldAdmin; }
         }
     }
 }
