@@ -145,7 +145,7 @@ class LegalPagesTest {
             + "keeps your IP address and the time in memory for up to two minutes, for the same purpose. The services that carry network traffic for us do process your IP address; see section 5.</li>")
             .doesNotContain("do not record your IP address or browser details");
         String yml = new String(getClass().getResourceAsStream("/application.yml").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-        assertThat(yml).containsPattern("\\n    updated: 2026-12-18\\s");
+        assertThat(yml).containsPattern("\\n    updated: 2026-12-19\\s");
     }
 
     /** license-server security S5: an unpaid email is not stored; the old sentence about keeping the checkout record is gone. */
@@ -170,7 +170,7 @@ class LegalPagesTest {
             "<li>問卷答案：在改進產品需要時保存，不再需要或你撤回同意時刪除。</li>",
             "<li>你可以隨時寫信要求刪除，我們會在 30 天內處理。</li>",
             "<li>訂閱還有效時刪除它的資料，Trunifact 就不能再確認訂閱，會停止運作。</li>",
-            "<li>訂閱紀錄每天會做一份加密的備份；資料刪除後，舊的備份裡可能還有副本。</li>",
+            "<li>訂閱紀錄和處理訂閱的紀錄檔每天會做一份加密的備份；資料刪除後，舊的備份裡可能還有副本。</li>",
             "<li>Paddle 保存的交易資料，依 Paddle 自己的政策和法律規定保存。</li>")
             .doesNotContain("沒有完成付款的結帳紀錄", "為了處理退款和爭議", "直到你要求刪除為止", "保存到你要求刪除為止", "你寫信要求刪除，我們會在 30 天內處理。");
         assertThat(ok("/en/privacy")).contains(
@@ -180,7 +180,7 @@ class LegalPagesTest {
             "<li>Survey answers: kept as long as we need them to improve the product, and deleted when we no longer need them or when you withdraw your consent.</li>",
             "<li>You can ask us by email to delete your data at any time. We handle your request within 30 days.</li>",
             "<li>If you ask us to delete the data of a subscription that is still active, Trunifact can no longer confirm it and stops working.</li>",
-            "<li>We make an encrypted backup of the subscription records every day; after your data is deleted, older backups can still contain a copy.</li>",
+            "<li>We make an encrypted backup of the subscription records and the subscription-handling logs every day; after your data is deleted, older backups can still contain a copy.</li>",
             "<li>Paddle keeps transaction data under its own policy and the law.</li>")
             .doesNotContain("Unfinished checkout records", "Subscription data: kept while", "until you ask us to delete", "kept to handle refunds and disputes",
                 "When you ask us by email to delete your data, we do it within 30 days.");
@@ -195,26 +195,46 @@ class LegalPagesTest {
             "Trunifact 用你自己的 API key，把你的 brief、提示、文章內容、你上傳的檔案的文字、AI 產生的圖片，以及研究和查核時讀到的網頁內容送給它們。請不要上傳你不想交給這些服務的資料。",
             "<h2 id=\"privacy-security\">9. 我們怎麼保護你的資料</h2>",
             "<li>你的電腦和我們的網站、訂閱伺服器之間的連線是加密的。</li>",
-            "<li>訂閱紀錄的每日備份是加密的。</li>",
             "<li>只有負責維護的人可以存取伺服器上的資料。</li>",
             "<li>沒有任何傳輸或儲存方式是絕對安全的，所以我們不能保證資料絕對不會外洩。</li>",
             "<li>如果發生個人資料外洩，我們會在查明後盡快用 email 通知受影響的人，並依法通報主管機關。</li>",
             "<h2 id=\"privacy-rights\">10. 你的權利和怎麼行使</h2>",
             "<h2 id=\"privacy-cookies-changes\">11. cookie、政策的變更和生效日期</h2>")
-            .doesNotContain("寫在第 10 段", "把你的 brief、提示和文章內容送給它們。");
+            .doesNotContain("寫在第 10 段", "把你的 brief、提示和文章內容送給它們。", "<li>訂閱紀錄的每日備份是加密的。</li>");
+        assertThat(securityItems(zh)).isEqualTo(4);
         String en = ok("/en/privacy");
         assertThat(en).contains(
             "<p>Cookies and browser storage are described in section 11.</p>",
             "Trunifact uses your own API key and sends them your briefs, prompts, article content, the text of the files you upload, the images the AI generates, and the web page content read during research and checking. Please do not upload material that you do not want to give to these services.",
             "<h2 id=\"privacy-security\">9. How we protect your data</h2>",
             "<li>The connections between your computer and our website and subscription server are encrypted.</li>",
-            "<li>The daily backups of the subscription records are encrypted.</li>",
             "<li>Only the people who maintain the servers can access the data on them.</li>",
             "<li>No method of transmission or storage is completely secure, so we cannot guarantee that data will never leak.</li>",
             "<li>If a personal data breach happens, we tell the people affected by email as soon as possible after we have established the facts, and we report it to the authorities as the law requires.</li>",
             "<h2 id=\"privacy-rights\">10. Your rights and how to use them</h2>",
             "<h2 id=\"privacy-cookies-changes\">11. Cookies, changes to this policy, and effective date</h2>")
-            .doesNotContain("described in section 10.", "sends them your briefs, prompts and article content.");
+            .doesNotContain("described in section 10.", "sends them your briefs, prompts and article content.",
+                "<li>The daily backups of the subscription records are encrypted.</li>");
+        assertThat(securityItems(en)).isEqualTo(4);
+    }
+
+    /** license-security-low B5 (D9): number of items in section 9 (privacy-security). */
+    private static int securityItems(String page) {
+        int start = page.indexOf("<h2 id=\"privacy-security\">");
+        int end = page.indexOf("<h2 id=\"privacy-rights\">", start);
+        String section = page.substring(start, end);
+        return section.split("<li>", -1).length - 1;
+    }
+
+    /** license-security-low B5 (D6): section 2 says an email with no subscription is only kept in memory for up to one hour. */
+    @Test
+    void thePrivacyPolicySaysAnEmailWithNoSubscriptionIsOnlyKeptInMemory() {
+        assertThat(ok("/privacy")).contains(
+            "<li>用 email 啟用時，你的 email 和我們寄給你的驗證碼。這個 email 沒有訂閱時，我們不保存它，只在記憶體暫存最多一小時，用來限制索取驗證碼的次數。</li>");
+        assertThat(ok("/en/privacy")).contains(
+            "<li>If you activate with email: your email address and the verification code we send you. "
+            + "If that email has no subscription, we do not store it. We only keep it in memory for up to one hour, "
+            + "to limit how often a code can be requested.</li>");
     }
 
     @Test
