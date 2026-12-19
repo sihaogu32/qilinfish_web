@@ -512,10 +512,11 @@ docker rm -f trunifact-drill && docker volume rm trunifact-drill && shred -u key
 1. 確認申請人：信要從那個 email 寄來。
 2. 查出這位買家的識別碼：
    ```bash
-   docker exec trunifact grep -i '<email>' /data/subscriptions.tsv | cut -f1,5,7    # 我方訂閱編號、狀態、安裝識別碼
+   docker exec trunifact grep -iF '<email>' /data/subscriptions.tsv | cut -f1,2,5,7  # 我方訂閱編號、email、狀態、安裝識別碼
    docker exec trunifact curl -s http://127.0.0.1:18082/admin/state                  # 對應的 paddle_subscription、replaced_installs
    ```
-   記下：我方訂閱編號（`sub_…`）、Paddle 訂閱編號（`sub_01…`）、安裝識別碼（含被取代的）。
+   只用第 2 欄的 email 和申請人**一字不差**的那幾行（`grep -iF` 也會列出別人的 email，例如 `xalice@…`，那些不要）。
+   記下：email（照第 2 欄的寫法）、我方訂閱編號（`sub_…`）、Paddle 訂閱編號（`sub_01…`）、安裝識別碼（含被取代的）。
    `events/` 裡找 `ctm_` 客戶編號：
    ```bash
    docker exec trunifact sh -c 'grep -rl "<Paddle 訂閱編號>" /data/events | xargs -r grep -ho "\"customer_id\":\"[^\"]*\"" | sort -u'
@@ -526,36 +527,78 @@ docker rm -f trunifact-drill && docker volume rm trunifact-drill && shred -u key
    ```bash
    docker run --rm -it -v trunifact-data:/data --entrypoint bash trunifact-server:latest
    ```
-   在裡面（把 `<…>` 換成第 2 步查到的值；`P` 是要刪的全部識別碼，用 `|` 分開）：
+   在裡面（把 `<…>` 換成第 2 步查到的值，一行一個；`E` 是 email，`I` 是其他識別碼）。
+   `E` 照紀錄檔裡的寫法填（伺服器存的是小寫）：來信寫 `Alice@Gmail.com`、`subscriptions.tsv` 第 2 欄是 `alice@gmail.com`，就填 `alice@gmail.com`。
    ```bash
    cd /data
-   P='<email>|<我方訂閱編號>|<Paddle 訂閱編號>|<客戶編號>|<安裝識別碼1>|<安裝識別碼2>'
-   # 安全檢查：任何一個值是空的，P 就會比對到每一行，會把全部買家的資料刪掉
-   case "|$P|" in *"||"*|*"<"*) echo "P 有空的值或還沒換掉的 <…>，停止"; exit 1;; esac
+   E='<email>'
+   I='<我方訂閱編號>
+   <Paddle 訂閱編號>
+   <客戶編號>
+   <安裝識別碼1>
+   <安裝識別碼2>'
+   export E I
+   # m <檔案>：印出申請人的行；m -v <檔案>：印出其他行。比對固定文字（不是規則式），整個值要一字不差：
+   #   email：tab 分開的一欄，或空白分開的一個字（「名稱=值」只比 = 後面），要和 E 的一行完全相同
+   #   識別碼：一行切成英數字和底線的字，要和 I 的一行完全相同
+   # 安全檢查：E 的值沒有 @、I 的值不是 10 個以上的英數字和底線（含還沒換掉的 <…>），就停止
+   m() { v=0; [ "$1" = -v ] && { v=1; shift; }
+     awk -v v="$v" 'BEGIN { ne = split(ENVIRON["E"], e, "\n"); ni = split(ENVIRON["I"], x, "\n")
+         for (i = 1; i <= ne; i++) { s = e[i]; sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); if (s == "") continue
+           if (s !~ /@/ || s ~ /[ \t<>]/) { print "E 的值不對：" s > "/dev/stderr"; exit 2 }; em[s] = 1; c++ }
+         for (i = 1; i <= ni; i++) { s = x[i]; sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); if (s == "") continue
+           if (s !~ /^[A-Za-z0-9_]+$/ || length(s) < 10) { print "I 的值不對：" s > "/dev/stderr"; exit 2 }; id[s] = 1; c++ }
+         if (!c) { print "E 和 I 都是空的" > "/dev/stderr"; exit 2 } }
+       { h = 0; n = split($0, t, "\t"); for (i = 1; i <= n && !h; i++) if (t[i] in em) h = 1
+         n = split($0, t, /[ \t]+/); for (i = 1; i <= n && !h; i++) { w = t[i]; p = index(w, "="); if (p) w = substr(w, p + 1); if (w in em) h = 1 }
+         n = split($0, t, /[^A-Za-z0-9_]+/); for (i = 1; i <= n && !h; i++) if (t[i] in id) h = 1
+         if (h != v) print }' "$@"; }
+   m /dev/null || exit 1
    # 要處理的檔案：兩種紀錄都含全部編號檔（server.log.1 到 .19、requests.log.1 到 .39）
    F="subscriptions.tsv orders.tsv events.log $(ls server.log server.log.[0-9]* requests.log requests.log.[0-9]* 2>/dev/null)"
-   # 先看會刪什麼（每個檔案幾行、哪些檔案）。數字不合理就 exit，不要往下做
-   for f in $F; do [ -f "$f" ] && echo "$f：$(grep -ciE "$P" "$f") / $(wc -l < "$f") 行"; done
-   grep -liE "$P" outbox/* events/* 2>/dev/null
+   # 先看會刪什麼：每一行整行印出來，前面是檔名；outbox 和 events 印出要刪的檔名
+   for f in $F; do [ -f "$f" ] && m "$f" | sed "s|^|$f：|"; done
+   for f in outbox/* events/*; do [ -f "$f" ] && m "$f" | grep -q . && echo "要刪的檔：$f" && m "$f" | cut -c1-300; done
    ```
-   確認數字合理（例如 `subscriptions.tsv` 只有 1 到 2 行）之後才刪。紀錄最多 3 GB，指令一行一行讀，不把檔案整個讀進記憶體。
+   **逐行看**：每一行都要是申請人的（email 一字不差，或含第 2 步查到的識別碼）。有一行不是，就 `exit`，不要往下做：
+   多半是 `I` 填錯了一個識別碼，回到第 2 步查清楚再從第 5 步重來。
+   紀錄最多 3 GB，指令一行一行讀，不把檔案整個讀進記憶體。
    暫存檔放在同一個檔案旁邊（`.deleting-<檔名>`，在 volume 裡），不放 `/tmp`：每次只有一個，最大是一個紀錄檔（50 MB）。
    改完用 `cat` 寫回原來的檔案，擁有者和權限不變：
    ```bash
    for f in $F; do
      [ -f "$f" ] || continue
-     grep -qiE "$P" "$f" || continue                       # 沒有要刪的行：不動這個檔
-     grep -viE "$P" "$f" > ".deleting-$f"; [ $? -le 1 ] || { echo "$f：讀取失敗，停止"; rm -f ".deleting-$f"; exit 1; }
+     m "$f" | grep -q . || continue                        # 沒有要刪的行：不動這個檔
+     m -v "$f" > ".deleting-$f"; [ $? -eq 0 ] || { echo "$f：讀取失敗，停止"; rm -f ".deleting-$f"; exit 1; }
      cat ".deleting-$f" > "$f" && rm -f ".deleting-$f"
    done
-   grep -liE "$P" outbox/* events/* 2>/dev/null | xargs -r rm -f
+   for f in outbox/* events/*; do [ -f "$f" ] && m "$f" | grep -q . && rm -f "$f"; done
    for d in pre-restore-*/; do [ -d "$d" ] && echo "還有 $d：確認不再需要就 rm -rf $d"; done
    ls -a | grep '^\.deleting-' && echo "上面的暫存檔還在：照著刪除前的步驟檢查那個檔案"
-   grep -rliE "$P" /data || echo "沒有剩下"
-   exit
+   # 最後檢查：用比較寬的固定文字（含在一行的任何位置）找剩下的，印成「/data/<檔名>:<行號>:<整行>」。只列出，不刪
+   #   email 不分大小寫（Alice@Gmail.com 也列出）；識別碼分大小寫。上面刪除用的比對都分大小寫
+   left() { r=$( { printf '%s\n' "$E" | sed 's/^[ \t]*//; s/[ \t]*$//; /^$/d' > /tmp/ids-e && grep -rniF -f /tmp/ids-e /data --exclude-dir=keys
+       printf '%s\n' "$I" | sed 's/^[ \t]*//; s/[ \t]*$//; /^$/d' > /tmp/ids-i && grep -rnF -f /tmp/ids-i /data --exclude-dir=keys; } | sort -u )
+     rm -f /tmp/ids-e /tmp/ids-i; if [ -n "$r" ]; then printf '%s\n' "$r"; else echo "沒有剩下"; fi; }
+   left
    ```
-   2026-12-17 本機實測（Docker，假資料：兩位買家，有 `server.log`、`.1`、`.2`、`requests.log`、`.1`、`.2`）：照這兩段指令做，
-   目標買家的行全部不見，另一位買家的行全部還在；每個檔的擁有者、權限、inode 不變；沒有留下暫存檔。
+   印出「沒有剩下」就 `exit`。印出行的話，還不要 `exit`，逐行看：
+   - 不是申請人的（例如別人的 email 含申請人的 email，像 `xali+ce@…` 含 `ali+ce@…`）：不用管。
+   - 是申請人的：上面的指令漏掉了。email 不在固定的位置（例如寫在網址中間）時會這樣。照下面處理：
+     - 在 `outbox/` 或 `events/` 裡：`rm -f <檔名>`。
+     - 在 `pre-restore-*/` 裡：照上面「還有 …」的提示，確認不再需要就整個刪掉。
+     - 在其他檔：用下面的指令一次刪一行。`<檔名>` 不含 `/data/`，`<行號>` 是冒號中間的數字。
+   ```bash
+   f='<檔名>'; n='<行號>'
+   if [ ! -f "$f" ]; then echo "沒有這個檔：$f"; else case "$n" in ''|*[!0-9]*) echo "行號不對：$n";;
+     *) sed "${n}d" "$f" > ".deleting-$f" && cat ".deleting-$f" > "$f" && rm -f ".deleting-$f";; esac; fi
+   left
+   ```
+   刪一行，行號就會變，所以每次都用 `left` 重新印出來的行號。直到剩下的行都不是申請人的、或印出「沒有剩下」，才 `exit`。
+   2026-12-18 本機實測（Git Bash 和 `eclipse-temurin:21-jre` 容器，假資料：申請人 `ali+ce@gmail.com` 和另一位買家 `alice@gmail.com`，
+   有 `server.log`、`.1`、`requests.log`、`.1`、outbox、events）：照這兩段指令做，申請人的行和檔全部不見，另一位買家的行和檔全部還在；
+   申請人換成另一位，結果相反；兩個環境的結果逐檔相同。`requests.log` 多放一行申請人的（email 寫在網址中間）和一行別人的
+   （`xali+ce@…`）時，最後檢查印出這兩行，用上面一次刪一行的指令刪掉申請人那一行，別人那一行還在。
 6. 重建容器（清掉容器紀錄裡的同樣幾行），看對帳：
    ```bash
    docker compose up -d --force-recreate
