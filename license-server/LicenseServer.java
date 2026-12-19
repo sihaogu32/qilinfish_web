@@ -399,11 +399,22 @@ public class LicenseServer {
             + (back ? "<p><a href='" + P("/subscribe") + "'>" + t("回訂閱頁", "Back to the subscription page") + "</a></p>" : ""));
     }
 
+    /**
+     * L5：管理請求只收本機工具直接送的。Host 要是 127.0.0.1:<管理埠> 或 localhost:<管理埠>（擋 DNS rebinding）；
+     * 帶 Origin、或 Sec-Fetch-Site 是 cross-site／same-site 的（瀏覽器裡的網頁送的）一律不收。
+     */
+    static boolean adminDirect(HttpExchange ex) {
+        var h = ex.getRequestHeaders();
+        String host = h.getFirst("Host"), site = h.getFirst("Sec-Fetch-Site");
+        boolean hostOk = host != null && (host.equalsIgnoreCase("127.0.0.1:" + adminPort) || host.equalsIgnoreCase("localhost:" + adminPort));
+        return hostOk && !h.containsKey("Origin") && !"cross-site".equalsIgnoreCase(site) && !"same-site".equalsIgnoreCase(site);
+    }
     /** 管理請求：只在管理埠（只綁 127.0.0.1）。主埠的路由表裡沒有這些路徑。 */
     static void handleAdmin(HttpExchange ex) throws IOException {
         String path = ex.getRequestURI().getPath(), method = ex.getRequestMethod();
         Map<String, String> q = parse(ex.getRequestURI().getRawQuery());
         if (body(ex, MAX_BODY) == null) { tooLarge(ex); return; } // S4
+        if (!adminDirect(ex)) { log("ADMIN-DENY " + method + " " + path); json(ex, 403, "{\"error\":\"forbidden\"}"); return; } // L5
         log("ADMIN-REQ " + method + " " + path);
         try {
             switch (method + " " + path) {

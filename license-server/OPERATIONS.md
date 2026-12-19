@@ -258,6 +258,11 @@ docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cance
 `/admin/state` 的回應有買家的 email 和授權碼。不要貼進聊天或截圖。
 主埠的 `/admin/` 一律 404（D13）。
 
+管理埠只收本機工具直接送的請求：`Host` 要是 `127.0.0.1:<管理埠>` 或 `localhost:<管理埠>`，不能帶 `Origin`，
+`Sec-Fetch-Site` 不能是 `cross-site` 或 `same-site`。不符合就回 403 `{"error":"forbidden"}`，不執行，
+並在 `requests.log` 寫一行 `ADMIN-DENY <method> <path>`。上面的 `docker exec … curl http://127.0.0.1:18082/…` 照常能用；
+用別的主機名稱連就會被擋。
+
 ---
 
 ## 6. 發版和通知買家

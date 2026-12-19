@@ -87,6 +87,7 @@ public class SelfTest {
         check(tag + "管理埠 GET /admin/state → 200", get("/admin/state").statusCode() == 200, adminBase);
         HttpResponse<String> s1 = raw(adminBase + "/subscribe", "GET", null, null), s2 = raw(adminBase + "/api/key", "POST", "{}", "application/json");
         check(tag + "管理埠只開 /admin/：/subscribe、/api/key → 404", s1.statusCode() == 404 && s2.statusCode() == 404, s1.statusCode() + " " + s2.statusCode());
+        adminHostOrigin(tag);
         int ap = URI.create(adminBase).getPort(), tried = 0, refused = 0;
         StringBuilder who = new StringBuilder();
         for (var ni : Collections.list(java.net.NetworkInterface.getNetworkInterfaces())) {
@@ -101,6 +102,39 @@ public class SelfTest {
         // 沒有非本機位址可測（例如 --network none 的容器）：不算失敗也不算通過
         if (tried == 0) System.out.println("略過：沒有非本機位址可測（" + tag + "管理埠只綁 127.0.0.1：從這台電腦的非本機位址連不上）");
         else check(tag + "管理埠只綁 127.0.0.1：從這台電腦的非本機位址連不上", refused == tried, tried + " 個位址：" + who);
+    }
+    /** L5：用 socket 直接送一個管理請求（HttpClient 不准改 Host），回狀態碼。host 是 null 就不送 Host。 */
+    static int adminRaw(String method, String path, String host, String... headers) throws Exception {
+        try (var so = new java.net.Socket("127.0.0.1", URI.create(adminBase).getPort())) {
+            so.setSoTimeout(5000);
+            StringBuilder b = new StringBuilder(method + " " + path + " HTTP/1.1\r\n");
+            if (host != null) b.append("Host: ").append(host).append("\r\n");
+            for (String h : headers) b.append(h).append("\r\n");
+            b.append("Content-Length: 0\r\nConnection: close\r\n\r\n");
+            so.getOutputStream().write(b.toString().getBytes(StandardCharsets.US_ASCII));
+            String line = new java.io.BufferedReader(new java.io.InputStreamReader(so.getInputStream(), StandardCharsets.US_ASCII)).readLine();
+            return line == null ? -1 : Integer.parseInt(line.split(" ")[1]);
+        }
+    }
+    /** L5：管理埠只收 Host 是 127.0.0.1／localhost 加管理埠、沒有 Origin、不是跨站的請求；被擋的 POST 不改狀態。 */
+    static void adminHostOrigin(String tag) throws Exception {
+        int ap = URI.create(adminBase).getPort();
+        String[][] ok = {{"127.0.0.1:" + ap}, {"localhost:" + ap}, {"LOCALHOST:" + ap}, {"127.0.0.1:" + ap, "Sec-Fetch-Site: same-origin"}, {"127.0.0.1:" + ap, "Sec-Fetch-Site: none"}};
+        String[][] no = {{"attacker.example:" + ap}, {"attacker.example"}, {"127.0.0.1"}, {"localhost"}, {"127.0.0.1:" + (ap - 2)}, {"127.0.0.1." + ":" + ap}, {"[::1]:" + ap}, {null},
+            {"127.0.0.1:" + ap, "Origin: https://attacker.example"}, {"127.0.0.1:" + ap, "Origin: null"}, {"127.0.0.1:" + ap, "Origin: http://127.0.0.1:" + ap},
+            {"127.0.0.1:" + ap, "Sec-Fetch-Site: cross-site"}, {"127.0.0.1:" + ap, "Sec-Fetch-Site: same-site"}};
+        List<String> bad = new ArrayList<>();
+        for (String[] c : ok) { int s = adminRaw("GET", "/admin/state", c[0], Arrays.copyOfRange(c, 1, c.length)); if (s != 200) bad.add(Arrays.toString(c) + " -> " + s + "（應該 200）"); }
+        for (String[] c : no) { int s = adminRaw("GET", "/admin/state", c[0], Arrays.copyOfRange(c, 1, c.length)); if (s != 403) bad.add(Arrays.toString(c) + " -> " + s + "（應該 403）"); }
+        check(tag + "[L5] 管理埠：Host 是 127.0.0.1／localhost 加管理埠、沒有 Origin、不是跨站 → 200；其他 " + no.length + " 種 → 403", bad.isEmpty(), String.join("；", bad));
+        Pattern tp = Pattern.compile("\"ttl_seconds\":(\\d+)");
+        Matcher m0 = tp.matcher(get("/admin/state").body());
+        String before = m0.find() ? m0.group(1) : "?";
+        int s1 = adminRaw("POST", "/admin/ttl?seconds=7", "127.0.0.1:" + ap, "Origin: https://attacker.example", "Content-Type: application/x-www-form-urlencoded");
+        int s2 = adminRaw("POST", "/admin/ttl?seconds=7", "attacker.example:" + ap);
+        Matcher m1 = tp.matcher(get("/admin/state").body());
+        String after = m1.find() ? m1.group(1) : "?";
+        check(tag + "[L5] 跨站表單（Origin）和換掉 Host 的 POST /admin/ttl → 403，有效期沒有被改", s1 == 403 && s2 == 403 && before.equals(after) && !before.equals("7"), s1 + " " + s2 + " " + before + "→" + after);
     }
     static boolean footerOk(String page, String site) {
         return page.contains("href='" + site + "/terms'>服務條款</a>") && page.contains("href='" + site + "/privacy'>隱私權政策</a>") && page.contains("href='" + site + "/refund'>退款政策</a>");
