@@ -861,7 +861,10 @@ public class LicenseServer {
     }
     /** 切換語言的連結（subscription-english 行為 4、D5、D9）：放在頁首區塊的外面。中文頁顯示 English，英文頁顯示 中文。 */
     static String langSwitch() {
-        String to = en() ? HERE.get() : "/en" + HERE.get();
+        // L2：開頭連續的 / 和 \ 收成一個 /，連結只能連到本站（//evil.example、/\evil.example 會被瀏覽器當成別的網站）。
+        // 夾在中間的 tab、換行（%09、%0A、%0D）也一起收掉：瀏覽器解析網址時會先刪掉它們，/<tab>/evil.example 就變成 //evil.example。
+        String here = HERE.get().replaceFirst("^[/\\\\\\t\\n\\r]+", "/");
+        String to = en() ? here : "/en" + here;
         return "<div id=lang style='max-width:624px;margin:0 auto 12px;text-align:right;font-size:13px'><a id=lang-switch href='" + esc(to) + "' "
             + (en() ? "lang=zh-Hant hreflang=zh-Hant>中文" : "lang=en hreflang=en>English") + "</a></div>";
     }

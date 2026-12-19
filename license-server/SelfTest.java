@@ -477,6 +477,13 @@ public class SelfTest {
         check(S + "完成頁的切換連結保留 token", switchIs(th, loc.replace("/en/thanks", "/thanks"), "中文") && switchIs(get(loc.replace("/en/thanks", "/thanks")).body(), loc, "English"), "");
         check(S + "表單送出才到的頁（POST /pay 填錯）連到另一個語言的填 email 頁", switchIs(enForm("/en/pay", "plan=early-access&email=abc").body(), "/checkout", "中文") && switchIs(form("/pay", "plan=early-access&email=abc").body(), "/en/checkout", "English"), "");
         check(S + "說明頁、404 頁也有切換連結", switchIs(hb, "/download/help", "中文") && switchIs(get("/download/help").body(), "/en/download/help", "English") && switchIs(get("/nope").body(), "/en/nope", "English"), "");
+        { String a = enGet("/en//evil.example/x").body(), b = enGet("/en/%5Cevil.example/x").body(), c = enGet("/en/%5C/%2F%5Cevil.example/x").body();
+          check(S + "L2：切換連結只連到本站：/en//evil.example/x、/en/%5Cevil.example/x 的 中文 連到 /evil.example/x（開頭只有一個 /）", switchIs(a, "/evil.example/x", "中文") && switchIs(b, "/evil.example/x", "中文") && switchIs(c, "/evil.example/x", "中文"), Arrays.toString(switchOf(a)) + Arrays.toString(switchOf(b)) + Arrays.toString(switchOf(c))); }
+        { String[] ps = {"/en/%09/evil.example/x", "/en/%0A/evil.example/x", "/en/%0D/evil.example/x", "/en/%09%5Cevil.example/x", "/en/%2F%0D%0A%09/evil.example/x"};
+          List<String> bad = new ArrayList<>();
+          for (String p : ps) { String pg = enGet(p).body(); if (!switchIs(pg, "/evil.example/x", "中文")) bad.add(p + " -> " + Arrays.toString(switchOf(pg)).replace("\t", "<TAB>").replace("\n", "<LF>").replace("\r", "<CR>")); }
+          check(S + "L2：開頭夾著 tab、換行（%09、%0A、%0D）的路徑，中文 也連到 /evil.example/x（瀏覽器會刪掉 tab、換行，不能剩下 //）", bad.isEmpty(), String.join("；", bad)); }
+        check(S + "L2：正常頁的切換連結不變：/en/subscribe?x=1 → /subscribe?x=1；/subscribe?x=1 → /en/subscribe?x=1", switchIs(enGet("/en/subscribe?x=1").body(), "/subscribe?x=1", "中文") && switchIs(get("/subscribe?x=1").body(), "/en/subscribe?x=1", "English"), "");
 
         Set<String> walked = crawl("/en/", "/en/download/help");
         System.out.println("      從 /en/ 和 /en/download/help 跟著連結走過：" + walked);
