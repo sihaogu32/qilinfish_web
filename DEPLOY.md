@@ -114,7 +114,7 @@ docker compose logs -f cloudflared
 | 別名 | 金鑰 | 誰用 | 能做什麼 |
 |------|------|------|----------|
 | `CONTABO` | `~/.ssh/id_ed25519_contabo` | 人 | 完整的 shell |
-| `CONTABO-DEPLOY` | `~/.ssh/id_ed25519_contabo_deploy` | Claude Code | 只有下面四個部署動作 |
+| `CONTABO-DEPLOY` | `~/.ssh/id_ed25519_contabo_deploy` | Claude Code | 只有下面八個部署動作 |
 
 - **人用的金鑰**有 passphrase，**不放進 ssh-agent**。這是刻意的：放進去的話，任何以這個 Windows 帳號執行的程式（包括 Claude Code）都能拿它登入。
 - **部署金鑰**有 passphrase，由 Windows 的 `ssh-agent` 服務保管，所以可以無人值守使用。它在伺服器的 `~/.ssh/authorized_keys` 裡帶著 `restrict,command="…/qilinfish-dispatch"`：
@@ -143,6 +143,20 @@ ssh -i $env:USERPROFILE\.ssh\id_ed25519_contabo CONTABO
 | `deploy-build` | `git pull --ff-only`，`docker compose up -d --build`，再重啟 `cloudflared` |
 | `status` | `docker compose ps` |
 | `logs -Lines N` | `docker compose logs --tail=N qilinfish-web`（N 最多 500） |
+| `ls-status` | 訂閱伺服器：在 `license-server/deploy` 跑 `docker compose ps` |
+| `ls-deploy` | 訂閱伺服器：`git pull --ff-only`，在 `license-server/deploy` 跑 `docker compose build`、`docker compose up -d` |
+| `ls-logs -Lines N` | 訂閱伺服器：`docker compose logs --tail=N trunifact`（N 最多 500），只印白名單裡的行 |
+| `ls-check` | 訂閱伺服器：在容器裡量 `/admin/state`（管理埠）和 `/subscribe`（主埠），只印狀態碼 |
+
+訂閱伺服器的四個動作（`ls-` 開頭，使用者 2026-12-20 決定加）：
+
+- `ls-logs` 只印確定沒有客戶資料的行：啟動、金鑰產生、載入的筆數、Paddle 設定、對帳總結、通知被拒、結帳限速、容器結束、Java 例外的堆疊。
+  有 email、授權碼、訂閱編號、安裝識別碼的行都不印，最後印出藏了幾行。錯誤和例外只印類別名稱，不印訊息；
+  要看訊息（例如「設定檔缺 PRICE_ID」）得用人的金鑰登入。先取最後 N 行再篩選，所以印出的行數會少於 N。
+- `ls-check` 每次會讓伺服器在 `requests.log` 多寫一行 `ADMIN-REQ`。
+- `ls-deploy` 會重建容器：停機幾秒，記憶體裡的驗證碼不見。它的 `git pull` 也會更新官網的檔案，但不重啟官網。
+- 部署金鑰做不到的事：讀寫 `server.env`、`backup.env`、`.env`、`paddle-live.conf`，備份、還原、私鑰副本、管理請求。這些用人的金鑰登入做（`license-server/OPERATIONS.md`）。
+- 2026-12-20 只在本機用假的 `docker` 和 `git` 測過（24 個惡意或錯誤的輸入都回 2、不執行任何指令）。同一天訂閱伺服器在 VPS 第一次啟動後實測：`ls-status`、`ls-check`（`admin-state 200`、`subscribe 200`）、`ls-logs`（顯示 `KEYPAIR`、`KEYFILE`、`LOAD`、`SYNC`、`START` 五行，另外 4 行沒有顯示）都正常。`ls-deploy` 還沒有在 VPS 上跑過。
 
 一定要用 Windows 內建的 `ssh.exe`：這台電腦的 `PATH` 上排第一的 `ssh` 是隨 Git 來的另一套，它讀不到 Windows ssh-agent 裡的金鑰，會直接驗證失敗。
 
@@ -154,10 +168,78 @@ ssh -i $env:USERPROFILE\.ssh\id_ed25519_contabo CONTABO
 ```sh
 #!/bin/sh
 # Claude Code 的部署金鑰只能執行這支腳本（authorized_keys 的 command=）。
-# 允許的動作：deploy | deploy-build | status | logs [N]
+# 允許的動作：
+#   官網：        deploy | deploy-build | status | logs [N]
+#   訂閱伺服器：  ls-status | ls-deploy | ls-logs [N] | ls-check
+# 不允許：讀寫 server.env / backup.env / .env / paddle-live.conf、備份、還原、keycopy、
+#         自由參數的 docker exec、down、刪 volume。除了數字 N 以外沒有任何自由參數。
 set -euf
 cd "$HOME/qilinfish_web"
 set -- ${SSH_ORIGINAL_COMMAND:-}
+
+# 訂閱伺服器的紀錄只印「確定不含客戶資料」的行（白名單）。其他行一律不印，只在最後印出藏了幾行。
+# 例外和錯誤只印類別名稱，不印訊息（訊息可能含 email、授權碼、Paddle 編號）。
+# 不用 {n} 次數寫法和 [[:digit:]]：舊版 mawk 不支援。
+ls_filter() {
+  awk '
+  BEGIN {
+    D = "[0-9]"
+    TS = "^" D D D D "-" D D "-" D D "T" D D ":" D D ":" D D "(\\.[0-9]+)?Z "
+    CLS = "[A-Za-z_$][A-Za-z0-9_.$]*"
+    hidden = 0
+    # START 行（LicenseServer.java 149–151 行）逐欄比對；值全部來自啟動參數和設定，不是客戶資料
+    U = "https?://[^ \"<>]+"; N = "[0-9]+"
+    START = "^START mode=(paddle env=(sandbox|live) webhook-port=" N " |fake )port=" N " admin-port=" N \
+      " public-url=" U " site-url=" U " release-url=(" U "|\\(local downloads/\\))" \
+      " mail=(cloudflare api=" U " from=[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+|file)" \
+      " otp-limit=" N "s/" N "ph otp-starts-max=" N " max-req-time=[0-9a-z]+s log-max-bytes=" N \
+      " assets=[^ ]+( \\(missing\\))? ttl=" N "s otp=" N "s pid=" N " data=[^ ]+$"
+  }
+  function cls(s) { if (match(s, "^" CLS)) return substr(s, 1, RLENGTH); return "" }
+  {
+    line = $0
+    sub(/^trunifact[ ]*\| /, "", line)          # compose 的前綴（有的話）
+    if (line ~ /\r$/) sub(/\r$/, "", line)
+    out = ""
+    if (match(line, TS)) {
+      ts = substr(line, 1, RLENGTH); m = substr(line, RLENGTH + 1)
+      if (m ~ START) out = line
+      else if (m ~ /^KEYPAIR generated [A-Za-z0-9_.\/-]+$/) out = line
+      else if (m ~ /^KEYFILE perms=600 [A-Za-z0-9_.-]+$/) out = line
+      else if (m == "KEYFILE perms skipped (no POSIX permissions on this file system)") out = line
+      else if (m ~ /^KEYFILE perms failed /) { c = cls(substr(m, 22)); if (c != "") out = ts "KEYFILE perms failed " c " (訊息不顯示)" }
+      else if (m ~ /^LOAD subscriptions=[0-9]+ orders=[0-9]+( dropped-unpaid-orders=[0-9]+)?$/) out = line
+      else if (m ~ /^PADDLE env=(sandbox|live) api=https:\/\/[A-Za-z0-9.-]+ price=[A-Za-z0-9_]+ destination=[A-Za-z0-9_]+ portal=[^ ]+ seen-events=[0-9]+ start-limit=[0-9]+pm\/[0-9]+ps window=[0-9]+s$/) out = line
+      else if (match(m, "^SYNC " D D D D "-" D D "-" D D "T" D D ":" D D ":" D D "(\\.[0-9]+)?Z (startup|admin) listed=[0-9]+ created=[0-9]+ changed=[0-9]+ unchanged=[0-9]+ skipped-canceled=[0-9]+ ms=[0-9]+$")) out = line
+      else if (m ~ /^SYNC-ERR /)    { c = cls(substr(m, 10)); if (c != "") out = ts "SYNC-ERR " c " (訊息不顯示)" }
+      else if (m ~ /^WEBHOOK-ERR /) { c = cls(substr(m, 13)); if (c != "") out = ts "WEBHOOK-ERR " c " (訊息不顯示)" }
+      else if (m ~ /^ERR /)         { c = cls(substr(m, 5));  if (c != "") out = ts "ERR " c " (訊息不顯示)" }
+      else if (m == "WEBHOOK slow, answered 200 before processing finished") out = line
+      else if (m ~ /^WEBHOOK reject (MISSING_HEADER|MALFORMED|TIMESTAMP_OUT_OF_RANGE|SIGNATURE_MISMATCH|ERROR) bytes=[0-9]+$/) out = line
+      else if (m ~ /^START-THROTTLED (source|total) retry_after=[0-9]+$/) out = line
+    }
+    else if (line == "entrypoint: 收到停止訊號") out = line
+    else if (line ~ /^entrypoint: 伺服器或轉埠的程序結束了（exit [0-9]+），停止整個容器$/) out = line
+    else if (match(line, /^Exception in thread "[A-Za-z0-9_ -]*" /)) { h = substr(line, 1, RLENGTH); c = cls(substr(line, RLENGTH + 1)); if (c != "") out = h c " (訊息不顯示)" }
+    else if (line ~ /^Caused by: /) { c = cls(substr(line, 12)); if (c != "") out = "Caused by: " c " (訊息不顯示)" }
+    else if (line ~ /^\tat [A-Za-z0-9_.$\/<>-]+\((Native Method|Unknown Source|[A-Za-z0-9_.$-]+(:[0-9]+)?)\)$/) out = line
+    else if (line ~ /^\t\.\.\. [0-9]+ more$/) out = line
+    if (out != "") print out; else hidden++
+  }
+  END { print "（另有 " hidden " 行可能含客戶資料或無法判斷，沒有顯示）" }
+  '
+}
+
+# 從容器裡連一個固定網址，只印 HTTP 狀態碼（不印內容：/admin/state 有客戶的 email 和授權碼）。
+ls_code() {
+  c=$(docker exec trunifact curl -s -o /dev/null --max-time 10 -w '%{http_code}' "$2" 2>/dev/null) || true
+  case "$c" in
+    [0-9][0-9][0-9]) ;;
+    *) c="連不到" ;;
+  esac
+  echo "$1 $c"
+}
+
 case "${1:-}" in
   deploy)
     git pull --ff-only
@@ -180,8 +262,38 @@ case "${1:-}" in
     [ "$n" -le 500 ] || n=500
     docker compose logs --tail="$n" qilinfish-web
     ;;
+  ls-status)
+    [ $# -eq 1 ] || { echo "ls-status 不接受參數" >&2; exit 2; }
+    cd license-server/deploy
+    docker compose ps
+    ;;
+  ls-deploy)
+    [ $# -eq 1 ] || { echo "ls-deploy 不接受參數" >&2; exit 2; }
+    git pull --ff-only
+    cd license-server/deploy
+    docker compose build
+    docker compose up -d
+    ;;
+  ls-logs)
+    [ $# -le 2 ] || { echo "ls-logs 只接受一個數字 N" >&2; exit 2; }
+    n="${2:-50}"
+    case "$n" in
+      [1-9]|[1-9][0-9]|[1-9][0-9][0-9]) ;;
+      *) echo "ls-logs: N 必須是 1 到 500 的數字" >&2; exit 2 ;;
+    esac
+    [ "$n" -le 500 ] || n=500
+    cd license-server/deploy
+    # 先收進變數：compose 失敗時（例如還沒有 deploy/.env）set -e 在這裡停下並回它的結束碼，不會被管線蓋成 0
+    raw=$(docker compose logs --no-color --tail="$n" trunifact)
+    printf '%s\n' "$raw" | ls_filter
+    ;;
+  ls-check)
+    [ $# -eq 1 ] || { echo "ls-check 不接受參數" >&2; exit 2; }
+    ls_code "admin-state" "http://127.0.0.1:18082/admin/state"
+    ls_code "subscribe" "http://127.0.0.1:18080/subscribe"
+    ;;
   *)
-    echo "允許的動作：deploy | deploy-build | status | logs [N]" >&2
+    echo "允許的動作：deploy | deploy-build | status | logs [N] | ls-status | ls-deploy | ls-logs [N] | ls-check" >&2
     exit 2
     ;;
 esac
@@ -189,6 +301,8 @@ esac
 
 這個限制擋的是「直接在伺服器上下任意指令」。它擋不住 repo 的內容：`deploy` 部署的就是 `main` 上的東西，
 而 `docker-compose.yml` 和 `Dockerfile` 都在 repo 裡，所以 push 之前要看過 diff。
+`ls-deploy` 也一樣：`license-server/` 底下的程式、`deploy/compose.yml` 和 `deploy/Dockerfile` 在 push 之前都要看過 diff，
+因為新的容器會拿到 `server.env` 的密鑰和客戶資料的 volume。
 
 ### 換一台電腦時要重做的設定
 
