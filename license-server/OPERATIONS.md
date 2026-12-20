@@ -62,7 +62,8 @@
 ## 2. 上線部署
 
 在 VPS（Contabo，帳號 `sihaogu`）上做。連線方式看 `qilinfish_web` repo 的 `DEPLOY.md`「連進伺服器」（人用的金鑰）。
-部署金鑰只能執行官網的四個動作，不能用來部署訂閱伺服器。
+部署金鑰不能做下面的第一次部署（填密鑰檔、設定檔、`key-out/`）。第一次啟動之後，它可以做四件事（`DEPLOY.md`「部署動作」，2026-12-20 加）：
+`ls-status` 看容器狀態、`ls-check` 量主埠和管理埠的狀態碼、`ls-logs` 看不含客戶資料的紀錄、`ls-deploy` 更新程式並重建容器。
 
 1. **確認官網的 Docker 網路名稱。**
    ```bash
@@ -90,7 +91,7 @@
    ```bash
    cp paddle-live.conf.example paddle-live.conf && nano paddle-live.conf   # PRICE_ID、NTFSET_ID、PORTAL_URL（第 3 節）
    cp dot-env.example .env && nano .env                                     # RELEASE_URL（第 6 節）、WEB_NETWORK（第 1 步）
-   mkdir -p key-out && sudo chown 10001:10001 key-out && chmod 700 key-out  # 容器裡的使用者 uid 是 10001
+   mkdir -p key-out && chmod 700 key-out && sudo chown 10001:10001 key-out  # 容器裡的使用者 uid 是 10001。先 chmod 再 chown：擁有者換掉之後，自己就不能改權限了
    ```
 
 5. **建映像。**
@@ -119,6 +120,7 @@
 
 9. **在 Cloudflare 儀表板加 tunnel 的路由。** 官網的 tunnel 是儀表板管理的。上線時驗證（PL8）。
    1. Zero Trust → Networks → Tunnels → 官網的 tunnel → Public Hostname → Add a public hostname。
+      2026-12-20 的儀表板是新版：Tunnels → `qilinfish-web` →「路由」→「新增路由」→「已發佈的應用程式」。服務 URL 要連 `http://` 一起寫（`http://trunifact:8081`、`http://trunifact:8080`）。「路由」分頁的清單每一列左邊有拖曳的把手（沒有試過調整順序；新增的兩筆照加入的先後排好了）。兩筆已經加好，第 10 步的七個網址同一天量過，全部符合。
    2. 第一筆：Subdomain `trunifact`，Domain `qilinfish.com`，Path `^/webhooks/paddle$`，Service `HTTP`，URL `trunifact:8081`。
    3. 第二筆：Subdomain `trunifact`，Domain `qilinfish.com`，Path 空白，Service `HTTP`，URL `trunifact:8080`。
    4. 確認有 Path 的那一筆排在前面（規則由上往下比對）。儀表板能不能調整順序：未確認。
@@ -156,6 +158,7 @@
 - 改 `server.env`、`.env`、`paddle-live.conf`：`docker compose up -d`（compose 發現設定變了會重建容器）。
   `docker compose restart` 不會重讀 env 檔。
 - 更新 `LicenseServer.java`：重新取得程式（第 2 步的 `git pull`），`docker compose build && docker compose up -d`。
+  不登入的做法：在自己的電腦跑 `qilinfish-vps.ps1 ls-deploy`，做的是同樣三個指令。
 - 重建容器時，記憶體裡的驗證碼會不見（買家要重新要一次），訂閱和金鑰在 volume 裡不受影響。
 - 官網的 compose 整個 `down` 再 `up` 時，網路 `qilin-net` 會重建，這個容器也要 `docker compose up -d --force-recreate` 重新接上。
 
@@ -187,10 +190,11 @@ sandbox 和正式環境是兩個獨立的帳號，什麼都不共用，全部要
 
 | # | 項目 | 內容 | 填到哪裡 |
 |---|---|---|---|
-| 1 | 商品 | Trunifact Early Access | — |
-| 2 | 價格 | US$5／月，自動續訂 | `paddle-live.conf` 的 `PRICE_ID` |
-| 3 | 通知目的地 | 網址 `https://trunifact.qilinfish.com/webhooks/paddle`；事件和 sandbox 那一個相同（`subscription.*`、`transaction.*`） | `paddle-live.conf` 的 `NTFSET_ID`；它的 secret key 填 `server.env` 的 `PADDLE_WEBHOOK_SECRET` |
-| 4 | API key | 正式 key 是 `pdl_live_apikey_` 開頭。伺服器依開頭接正式環境（`https://api.paddle.com`）。建立時勾 Rotatable | `server.env` 的 `PADDLE_API_KEY` |
+| 1 | 商品 | 名稱 `Trunifact`（產品名稱；Early Access 是方案，不寫進商品名稱）。稅務類別 Standard digital goods | — |
+| 2 | 價格 | 名稱 `Early Access`（方案）。US$5／月，自動續訂。Sales tax 選依買家所在地（location，使用者 2026-12-20 決定；sandbox 測的也是它）。Maximum quantity 改成 `1`：買家在結帳視窗可以自己改數量，伺服器不讀數量，上限是唯一的擋法。不設各國價格、不開試用 | `paddle-live.conf` 的 `PRICE_ID` |
+| 2a | 幣別 | My account › Settings › Currencies：Balance currency 是 USD，Active conversions 是 0（不自動換算成當地幣別，買家一律看到 US$5）。2026-12-20 新帳號的畫面就是這樣，沒有改 | — |
+| 3 | 通知目的地 | 網址 `https://trunifact.qilinfish.com/webhooks/paddle`；類型 Webhook，Usage type `Platform`；事件勾 `All`（使用者 2026-12-20 決定）。伺服器只用 `subscription.*` 和 `transaction.*`，其他類別收到後丟掉、不存原文（CompanyofOne 的 `docs/tracking.md` TR186）。sandbox 那一個訂的是 `subscription.*`、`transaction.*`、`customer.created`、`customer.updated` | `paddle-live.conf` 的 `NTFSET_ID`；它的 secret key 填 `server.env` 的 `PADDLE_WEBHOOK_SECRET` |
+| 4 | API key | 正式 key 是 `pdl_live_apikey_` 開頭。伺服器依開頭接正式環境（`https://api.paddle.com`）。建立時勾 Rotatable。權限只給伺服器用到的三個：`customer.read`、`subscription.read`、`subscription.write`。key 最長一年到期，到期後訂閱頁查不了訂閱、新訂閱的通知處理失敗，沒有任何提醒（CompanyofOne 的 `docs/tracking.md` TR186）。**2026-12-20 建的這一把在 2027-12-20 到期**，到期前要換新的並改 `server.env` | `server.env` 的 `PADDLE_API_KEY` |
 | 5 | client-side token | `live_` 開頭 | `server.env` 的 `PADDLE_CLIENT_TOKEN` |
 | 6 | customer portal 登入頁 | 正式環境的通用連結 | `paddle-live.conf` 的 `PORTAL_URL` |
 | 7 | 網域核准 | `trunifact.qilinfish.com`、`qilinfish.com` | — |

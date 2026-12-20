@@ -1,6 +1,6 @@
 # Paddle 正式環境的設定（只有 id 和網址，沒有密鑰）。在 VPS 上複製成 deploy/paddle-live.conf 並填值。
 # 格式和 license-server/paddle-sandbox.conf 相同。
-# 正式環境 Trunifact Early Access 的 US$5／月價格（pri_ 開頭）
+# 正式環境商品 Trunifact 的 Early Access 方案，US$5／月的價格（pri_ 開頭）
 PRICE_ID=
 # 正式環境的通知目的地（ntfset_ 開頭），網址是 https://trunifact.qilinfish.com/webhooks/paddle
 NTFSET_ID=
