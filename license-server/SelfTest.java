@@ -1,7 +1,10 @@
 // 訂閱伺服器的自測：扮演瀏覽器和 app，走完購買、三組請求和每一種失敗。
 // 一般用 test.ps1 跑（它會開一個乾淨的資料夾、啟動、自測、重啟、再自測、停止）。
-// 直接跑：java SelfTest.java --base http://127.0.0.1:18081 --data <伺服器資料夾> [--after-restart]
+// 直接跑：java SelfTest.java --base http://127.0.0.1:18081 --data <伺服器資料夾> [--after-restart | --throttle <驗證碼請求的間隔秒數>]
+//   （--after-restart、--throttle 接在前一次自測之後，讀資料夾裡的 selftest-memo.txt；伺服器由 test.ps1 照對應的參數重啟）
 // Paddle 模式：java SelfTest.java --paddle --port 18081 --data <空的資料夾>（自己開假的 Paddle API、自己啟動和停止伺服器；用 port 和 port+1）
+// 寄信：java SelfTest.java --mail --port 18081 --data <空的資料夾>（假的 Cloudflare Email Sending API 在 port+4；自己啟動和停止伺服器）
+// 邊界：java SelfTest.java --limits --port 18081 --data <空的資料夾>（假付款模式、測試用的小上限；自己啟動和停止伺服器）
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;

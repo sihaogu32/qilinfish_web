@@ -20,10 +20,6 @@ spring:
   web:
     resources:
       static-locations: classpath:/static/
-  messages:
-    basename: i18n/messages
-    encoding: UTF-8
-
   # ---- SMTP (Gmail) — used to send contact-form notifications ----
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}

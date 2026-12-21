@@ -17,7 +17,7 @@ $AdminPort = $Port + 2
 $ErrorActionPreference = 'Stop'
 if (-not $Java) {
   if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) { $Java = Join-Path $env:JAVA_HOME 'bin\java.exe' }
-  elseif (Test-Path 'C:\Users\a0987\.jdks\temurin-21\bin\java.exe') { $Java = 'C:\Users\a0987\.jdks\temurin-21\bin\java.exe' }
+  elseif (Test-Path (Join-Path $env:USERPROFILE '.jdks\temurin-21\bin\java.exe')) { $Java = Join-Path $env:USERPROFILE '.jdks\temurin-21\bin\java.exe' }
   else { $Java = 'java' }
 }
 New-Item -ItemType Directory -Force $Data | Out-Null

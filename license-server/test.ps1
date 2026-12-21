@@ -16,7 +16,7 @@ $mdata = Join-Path $here 'data\selftest-mail'
 $pdata = Join-Path $here 'data\selftest-paddle'
 $ldata = Join-Path $here 'data\selftest-limits'
 $java = if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) { Join-Path $env:JAVA_HOME 'bin\java.exe' }
-        elseif (Test-Path 'C:\Users\a0987\.jdks\temurin-21\bin\java.exe') { 'C:\Users\a0987\.jdks\temurin-21\bin\java.exe' } else { 'java' }
+        elseif (Test-Path (Join-Path $env:USERPROFILE '.jdks\temurin-21\bin\java.exe')) { Join-Path $env:USERPROFILE '.jdks\temurin-21\bin\java.exe' } else { 'java' }
 if (Test-Path (Join-Path $data 'server.pid')) { & (Join-Path $here 'stop.ps1') -Data $data | Out-Null }
 foreach ($d in @($data, $mdata, $pdata, $ldata)) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
 $fail = 0

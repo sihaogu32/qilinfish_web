@@ -22,7 +22,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if (-not $Java) {
   if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) { $Java = Join-Path $env:JAVA_HOME 'bin\java.exe' }
-  elseif (Test-Path 'C:\Users\a0987\.jdks\temurin-21\bin\java.exe') { $Java = 'C:\Users\a0987\.jdks\temurin-21\bin\java.exe' }
+  elseif (Test-Path (Join-Path $env:USERPROFILE '.jdks\temurin-21\bin\java.exe')) { $Java = Join-Path $env:USERPROFILE '.jdks\temurin-21\bin\java.exe' }
   else { $Java = 'java' }
 }
 if (-not (Get-Command $Cloudflared -ErrorAction SilentlyContinue)) { Write-Output "找不到 cloudflared（$Cloudflared）。用 -Cloudflared 指定 cloudflared.exe 的路徑。"; exit 1 }
