@@ -7,7 +7,8 @@
   /**
    * Page text this script writes itself, in both languages. The page sets <html lang="en"> under /en
    * (LangModelAdvice), so the language is read from there; anything else is Chinese.
-   * Amount messages must say the same as i18n/survey*.properties, which SurveyController shows after a POST.
+   * The survey messages below once matched i18n/survey*.properties (SurveyController). Those server files were removed
+   * with the surveys (qilinfish_web 97cf337, 2026-12-17); the survey code here is unused and not cleaned yet (qilinfish_web docs/tracking.md TR180).
    */
   var TEXT = {
     zh: {
@@ -27,7 +28,7 @@
       partNone: '如果都沒遇過，也請告訴我們',
       countUnit: ' 字',
       countHint: ' · 幾句話就好',
-      // article-app survey: same wording as i18n/survey_content.properties (sc.err.hours, sc.err.blind)
+      // article-app survey: once the same wording as i18n/survey_content.properties (removed in 97cf337; TR180)
       hoursInvalid: '> 時數只能填數字，例如 2 或 1.5。',
       blindRequired: '> 請填一個金額，或選「不會付費」「不知道」。'
     },
@@ -176,7 +177,7 @@
    * a required field needs every box, and with two boxes the second (max) must not be below the first (min).
    */
   /**
-   * An amount as the server reads it (SurveyFormModel.plainUsd): full-width digits, comma and point
+   * An amount as the removed SurveyFormModel.plainUsd read it (97cf337; TR180): full-width digits, comma and point
    * become half-width, then commas and spaces are dropped.
    */
   function plainAmount(__v) {
@@ -334,7 +335,7 @@
 
   /**
    * Article-app survey (/survey/content, [data-content-survey]). Its own init, not initSurveyForm: that one is tied
-   * to the verification survey's situation question. Mirrors SurveyContentController's checks before sending.
+   * to the verification survey's situation question. Mirrored the removed SurveyContentController's checks (97cf337; TR180).
    *   data-show-if="name=a|b"  shown while the checked answer of name is a or b (the 7a follow-up)
    *   data-nojs-hint           only for pages without JavaScript (there the follow-up is always shown)
    *   data-exclusive           a checkbox ("none") that unticks the others in its question, and is unticked by them
@@ -451,7 +452,7 @@
       statusEl.scrollIntoView({ block: 'center' });
     }
 
-    /** '' when the blind price is answered, otherwise the message (same order as SurveyContentController.checkBlind). */
+    /** '' when the blind price is answered, otherwise the message (same order as the removed SurveyContentController.checkBlind; 97cf337, TR180). */
     function blindError(__field) {
       if (__field.querySelector('input[type="radio"]:checked')) return '';
       var v = plainAmount(__field.querySelector('[data-amount]').value);

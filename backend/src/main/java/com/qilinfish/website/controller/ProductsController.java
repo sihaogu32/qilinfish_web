@@ -25,7 +25,12 @@ public class ProductsController {
     private final MessageSource messages;
     private final LandingDemoRepository demos;   // the product page's three demos, read once at start-up (landing-page B15)
 
-    /** product-plans B5, F2: the subscription server when the setting is missing or blank. The only place this address is written. */
+    /**
+     * product-plans B5, F2: the subscription server when the setting is missing or blank. The only place the plan table's
+     * button address is written in code. Not the only place the host appears: templates/legal/terms_zh.html and terms_en.html
+     * link https://trunifact.qilinfish.com/billing directly, and the privacy pages name the host in their text; those pages
+     * do not read SUBSCRIPTION_SERVER_URL.
+     */
     static final String DEFAULT_SUBSCRIPTION_SERVER_URL = "https://trunifact.qilinfish.com";
 
     @Value("${qilinfish.subscription-server.url:}")

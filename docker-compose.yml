@@ -34,9 +34,12 @@ services:
       - qilin-net
 
   # ---- Cloudflare Tunnel ----
-  # Shares the network namespace of qilinfish-web so it can reach the app via
-  # loopback (http://localhost:8080) without going through Docker's embedded DNS.
-  # Make sure the Tunnel's Public Hostname Service is set to http://localhost:8080.
+  # Shares the network namespace of qilinfish-web, so it reaches this app via loopback (http://localhost:8080).
+  # The same tunnel also serves trunifact.qilinfish.com: the subscription server's container joins qilin-net and
+  # cloudflared reaches it by name, http://trunifact:8080 and :8081 (Docker's DNS; license-server/deploy/compose.yml,
+  # tunnel-ingress.example.yml). The routes are set in the Cloudflare dashboard. For qilinfish.com,
+  # tunnel-ingress.example.yml lists http://localhost:8080 and DEPLOY.md Step 4 says qilinfish-web:8080;
+  # which one the dashboard holds is not recorded in this repo.
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: qilinfish-cloudflared

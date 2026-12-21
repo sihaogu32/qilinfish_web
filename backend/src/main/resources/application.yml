@@ -57,8 +57,9 @@ qilinfish:
   articles:
     dir: ${ARTICLES_DIR:../content/articles}   # article packages from CompanyofOne (relative to the working folder); Docker sets /content/articles
   # /products/content plan table (product-plans B4, B5, F1, F2): the button goes to <url>/, the subscription server's entrance.
-  # Missing, empty or blank = the real address (ProductsController.DEFAULT_SUBSCRIPTION_SERVER_URL, the only place it is
-  # written), so a container without the variable, or with it empty, still links to the real server (F2).
+  # Missing, empty or blank = the real address (ProductsController.DEFAULT_SUBSCRIPTION_SERVER_URL), so a container
+  # without the variable, or with it empty, still links to the real server (F2). Only the plan table's button reads this
+  # setting: the terms pages (templates/legal/terms_*.html) link https://trunifact.qilinfish.com/billing directly.
   subscription-server:
     url: ${SUBSCRIPTION_SERVER_URL:}
   # One table column per plan id, in this order (B8); each id has its copy in i18n/products_content*.properties.

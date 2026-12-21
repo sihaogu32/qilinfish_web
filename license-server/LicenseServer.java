@@ -1,9 +1,12 @@
-// Trunifact 的訂閱伺服器。規格：design/features/subscription-install/spec.md（假付款模式）、
+// Trunifact 的訂閱伺服器。規格在旁邊的 CompanyofOne repo（不在這個 repo）：design/features/subscription-install/spec.md（假付款模式）、
 // design/features/paddle-checkout/spec.md（Paddle 模式）、design/features/paddle-live/spec.md（對外、正式環境、寄信、下載）。
 // 只用 JDK，不加相依。執行：java LicenseServer.java [--mode fake|paddle] [--port 18080] [--data <資料夾>] [--ttl-seconds 86400] [--otp-seconds 600]
 //   [--admin-port <port+2>]（管理請求只在這個埠，只綁 127.0.0.1）[--site-url https://qilinfish.com] [--public-url http://127.0.0.1:<port>]
 //   [--release-url <目前發行的安裝檔網址>]（GET /download 轉到這裡；沒有就轉到 downloads/ 裡最新的檔案）
+//   [--otp-min-gap-seconds 60] [--otp-max-per-hour 5] [--otp-starts-max 10000]（驗證碼請求的限速）[--log-max-bytes 52428800]（紀錄檔換檔的大小）
+//   [--mail-from qilinfish@qilinfish.com] [--mail-api https://api.cloudflare.com/client/v4]（寄信）[--assets <說明頁截圖的資料夾，預設是旁邊的 assets/>]
 //   Paddle 模式另外有：[--webhook-port <port+1>] [--paddle-config <paddle-sandbox.conf 或 paddle-live.conf>] [--paddle-api <依 API key 決定>]
+//   [--start-per-minute 60] [--start-per-source 5] [--start-window-seconds 60]（POST /start 的限速）
 //   Paddle 模式的密鑰只從環境變數讀：PADDLE_API_KEY、PADDLE_CLIENT_TOKEN、PADDLE_WEBHOOK_SECRET（不寫檔、不寫紀錄）。
 //   PADDLE_API_KEY 開頭是 pdl_sdbx_ 接 sandbox，pdl_live_ 接正式環境（paddle-live F1）。
 // 資料夾（預設是這個檔旁邊的 data/，不進版控）：
@@ -613,7 +616,8 @@ public class LicenseServer {
         {"chrome-2.png", "按「下載可疑的檔案」。"},
         {"chrome-3.png", "顯示「完成」。按檔名執行安裝檔。"}};
     // 英文說明頁（subscription-english 行為 7、D4）：截圖是 assets/ 的 en-*.png，Windows 11 上用 --lang=en-US 開的 Edge 和 Chrome。
-    // Edge 1–5 的文字照 2026-12-15 實拍的英文畫面（Edge 159）。Chrome 1–2 的按鈕名稱還沒有核對過英文畫面（SE5，等使用者決定）。
+    // Edge 1–5 的文字照 2026-12-15 實拍的英文畫面（Edge 159）。Chrome 1–3 的文字照 en-chrome-1…3.png
+    // （和 Edge 的截圖同一個提交 552c3ef 加的，SE5 2026-12-15 驗收）；2026-12-21 逐張對照截圖：「Suspicious download blocked」「Download suspicious file」「Done」相符。
     static final String[][] HELP_EDGE_EN = {
         {"en-edge-1.png", "After the download finishes, the Downloads panel shows \"Trunifact-….exe isn't commonly downloaded. Make sure you trust … before you open it.\" If the panel is closed, select the Downloads icon on the toolbar to open it."},
         {"en-edge-2.png", "Move the pointer over the file, select \"…\" (More actions), then select \"Keep\"."},
@@ -809,7 +813,9 @@ public class LicenseServer {
         issue(ex, s, "key");
     }
 
-    // ---------- 管理請求（只給測試用） ----------
+    // ---------- 管理請求（只在管理埠；給自測用，但正式環境也能呼叫） ----------
+    // adminTtl、adminStatus 不分模式：在正式環境呼叫也會改正式的狀態（ttl 改到重啟為止；status 寫進 subscriptions.tsv，
+    // Paddle 模式下次通知或對帳時會蓋回 Paddle 的值）。正式環境要不要關掉是待決事項（boundary-cleanup F9），這裡沒有改行為。
     static synchronized void adminTtl(HttpExchange ex, String seconds) throws IOException {
         long v;
         try { v = Long.parseLong(seconds); } catch (RuntimeException e) { json(ex, 400, "{\"error\":\"bad-request\"}"); return; }
@@ -940,9 +946,11 @@ public class LicenseServer {
             + "<p class=meta>一份訂閱只能在一台電腦上啟用。在另一台電腦啟用後，原來的電腦就不能用。<br>訂閱編號 " + s.id + "</p>");
     }
 
-    // ---------- Paddle 模式（規格 paddle-checkout；這一輪只接 sandbox） ----------
+    // ---------- Paddle 模式（規格 paddle-checkout、paddle-live；sandbox 和正式環境都接，由 PADDLE_API_KEY 的開頭決定） ----------
     // 密鑰只從環境變數讀（F3）：PADDLE_API_KEY、PADDLE_CLIENT_TOKEN、PADDLE_WEBHOOK_SECRET。不寫檔、不寫紀錄。
-    // 設定檔（預設是這個檔旁邊的 paddle-sandbox.conf，不含密鑰）：PRICE_ID、NTFSET_ID、PORTAL_URL。
+    // 設定檔（不含密鑰）：PRICE_ID、NTFSET_ID、PORTAL_URL。沒給 --paddle-config 時，sandbox 讀這個檔旁邊的 paddle-sandbox.conf，
+    // 正式環境讀旁邊的 paddle-live.conf（init()）。NTFSET_ID 伺服器只寫進紀錄和 /admin/state，不用它設定通知目的地
+    // （本機 sandbox 由 start-paddle.ps1、stop-paddle.ps1 讀它去改通知目的地）。
     @SuppressWarnings("unchecked")
     static final class Paddle {
         static String BASE;
@@ -1329,7 +1337,7 @@ public class LicenseServer {
             return null;
         }
 
-        // ----- 管理請求（測試用） -----
+        // ----- Paddle 模式的管理請求（只在管理埠；正式環境的操作也用：取消訂閱、對帳，見 OPERATIONS.md） -----
         static void adminCancel(HttpExchange ex, String sub, String when) throws Exception {
             if (!paddleMode) { json(ex, 400, "{\"error\":\"not-paddle-mode\"}"); return; }
             String w = when == null ? "immediately" : when;

@@ -25,7 +25,11 @@ hs_err_pid*
 # ---- Docker ----
 *.pid
 
-# ---- Survey answers (local SQLite) ----
+# ---- Local data folders: do not remove ----
+# data/ keeps license-server/data/ out of git: the subscription server's private key
+# (keys/server-private.pk8) and buyer data (subscriptions.tsv, orders.tsv, outbox/, server.log).
+# license-server/ has no .gitignore of its own; this is the only rule that ignores it.
+# *.db: old survey answers (SQLite), if one is exported locally (README "問卷資料").
 data/
 *.db
 
