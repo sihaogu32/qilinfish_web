@@ -70,7 +70,7 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  # 還原：先 docker compose stop trunifact，再 docker compose --profile tools run --rm restore <物件名稱|latest>
+  # 還原：先 docker compose stop trunifact，再 docker compose --profile tools run --rm -T restore <物件名稱|latest>
   restore:
     image: trunifact-server:latest
     profiles: [tools]

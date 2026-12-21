@@ -1,6 +1,6 @@
-# 測試用的訂閱伺服器
+# 訂閱伺服器
 
-Trunifact 的訂閱伺服器。有兩種模式，用啟動參數 `--mode` 切換：
+Trunifact 的訂閱伺服器。同一支 `LicenseServer.java` 是本機測試用的伺服器，也是 VPS 上正式的伺服器（`deploy/compose.yml` 用 `--mode paddle` 啟動；部署和操作見 `OPERATIONS.md`）。有兩種模式，用啟動參數 `--mode` 切換：
 
 - **假付款模式**（`--mode fake`，預設）：本機替身，規格（在旁邊的 CompanyofOne repo）`design/features/subscription-install/spec.md` 行為 1–8。
 - **Paddle 模式**（`--mode paddle`）：接 Paddle 結帳和通知，規格（在旁邊的 CompanyofOne repo）`design/features/paddle-checkout/spec.md`、
@@ -14,7 +14,7 @@ Trunifact 的訂閱伺服器。有兩種模式，用啟動參數 `--mode` 切換
 |---|---|---|
 | 主埠 `--port` | 18080 | 訂閱頁、結帳、完成頁、下載、給 Trunifact 的 `/api/`。`/admin/` 開頭的每一條路徑都回 404 |
 | 通知埠 `--webhook-port` | 主埠 + 1 | 只有 Paddle 模式開，只有 `/webhooks/paddle` |
-| 管理埠 `--admin-port` | 主埠 + 2 | 只有 `/admin/`，只綁 127.0.0.1。不經 tunnel，在 VPS 本機或 SSH 轉埠呼叫 |
+| 管理埠 `--admin-port` | 主埠 + 2 | 只有 `/admin/`，只綁 127.0.0.1。不經 tunnel。本機測試時在同一台電腦呼叫；正式環境綁在容器裡的 127.0.0.1，容器外連不到（VPS 本機和 SSH 轉埠都連不到），用 `docker exec trunifact curl …` 呼叫（`OPERATIONS.md` 第 5 節） |
 
 - `--site-url <網址>`（預設 `https://qilinfish.com`）：每一頁的頁尾連到 `<網址>/terms`、`/privacy`、`/refund`；英文頁連到 `<網址>/en/terms`、`/en/privacy`、`/en/refund`。
 - `--public-url <網址>`（預設 `http://127.0.0.1:<主埠>`）：信和頁面裡的連結用它，例如 `https://trunifact.qilinfish.com`。
@@ -91,7 +91,9 @@ powershell -File license-server\stop.ps1
 ```
 
 `start.ps1` 的參數：`-Port`（預設 18080）、`-Data`（預設 `license-server\data`）、
-`-TtlSeconds`（金鑰有效期，預設 86400 = 1 天）、`-OtpSeconds`（驗證碼有效期，預設 600）、`-Java`。
+`-TtlSeconds`（金鑰有效期，預設 86400 = 1 天）、`-OtpSeconds`（驗證碼有效期，預設 600）、
+`-OtpMinGapSeconds`（驗證碼兩次請求的最短間隔，預設 60）、`-OtpMaxPerHour`（一小時最多幾次，預設 5）、
+`-SiteUrl`、`-PublicUrl`（有給才傳給伺服器的 `--site-url`、`--public-url`，沒給用伺服器的預設值）、`-Java`。
 找 Java 的順序：`-Java`、`JAVA_HOME`、`C:\Users\a0987\.jdks\temurin-21`、`PATH` 上的 `java`。
 
 `start.ps1` 把自己啟動的 PID 和埠寫進資料夾的 `server.pid`；`stop.ps1` 只停這個 PID，不用名稱停程序。
@@ -103,7 +105,7 @@ powershell -File license-server\stop.ps1
 | `keys\server-private.pk8` | 私鑰（secp521r1，PKCS#8 DER）。只留在伺服器，不進版控。支援 POSIX 權限的檔案系統（Linux 容器）上，建立時就是 600，已經存在的每次啟動補設成 600（`server.log` 寫 `KEYFILE perms=600`）；Windows 不支援，略過（寫 `KEYFILE perms skipped`），照樣啟動 |
 | `keys\server-public.b64` | 公鑰（X.509 SubjectPublicKeyInfo DER 的 base64，一行）。打包安裝檔時裝進去 |
 | `subscriptions.tsv` | 訂閱、授權碼、綁定的安裝識別碼、被取代的安裝識別碼 |
-| `outbox\` | 沒有寄信設定時「寄出」的信，一封一個檔（`<時間>-code.txt`、`<時間>-otp.txt`）；真的寄信失敗的信（`<時間>-code-failed.txt`） |
+| `outbox\` | 沒有寄信設定時「寄出」的信，一封一個檔（`<時間>-code.txt`、`<時間>-otp.txt`、`<時間>-already.txt`）；真的寄信失敗的信（`<時間>-code-failed.txt`） |
 | `downloads\` | 安裝檔。沒有 `--release-url` 時 `/download` 轉到這裡最新的 `Trunifact*.exe` |
 | `server.log`、`server.log.1`…、`requests.log`、`requests.log.1`… | 紀錄（見上面「紀錄檔」） |
 | `server.out` | 本機用 `start.ps1` 啟動時的主控台輸出 |
@@ -141,14 +143,18 @@ powershell -File license-server\stop.ps1
 - 驗證碼：8 個英數字，例如 `K7PX-3MQD`；不分大小寫，連字號可以省略。10 分鐘有效，只能用一次，錯 5 次作廢；同一個 email 再要一次，舊的作廢。
   沒有訂閱的 email 也回 `{"ok":true}`，而且不寫信。
 
-## 管理請求（只給測試用，只在管理埠）
+## 管理請求（只在管理埠）
 
 ```
 POST /admin/ttl?seconds=N                                  金鑰有效期改成 N 秒（重啟後回到啟動參數的值）
 POST /admin/status?sub=<id>&status=active|canceled|past_due
 GET  /admin/state                                          訂閱、安裝識別碼、最近的金鑰請求
-GET  /admin/outbox/latest?kind=code|otp                    最新的一封授權碼信或驗證碼信
+GET  /admin/outbox/latest?kind=code|otp|already            最新的一封授權碼信、驗證碼信或「已經有訂閱」信
 ```
+
+這些請求兩種模式都有，正式環境也能用（伺服器不分測試或正式）。自測用它們；正式環境的操作用 `/admin/state`（`OPERATIONS.md` 第 5 節）。
+`/admin/ttl` 和 `/admin/status` 在正式環境也會改正式的狀態：`/admin/ttl` 改之後發給每一位買家的金鑰有效期，到重啟為止；
+`/admin/status` 直接改 `subscriptions.tsv` 裡那份訂閱的狀態，不經過 Paddle。要不要在正式環境關掉這兩個，還沒決定（`docs/tracking.md` W1）。
 
 ## 更新付款方式
 
@@ -210,7 +216,7 @@ PID 寫在 `<資料夾>\paddle.pid`（cloudflared、java 各一行）；`stop-pa
 通知目的地只有一個，所以**同一時間只能跑一個 Paddle 模式的伺服器**。
 
 其他參數：`-TtlSeconds`、`-OtpSeconds`、`-EnvFile`、`-Config`、`-Java`。
-伺服器本身另有 `--paddle-api <網址>`（預設 `https://sandbox-api.paddle.com`；自測用假的 API）。
+伺服器本身另有 `--paddle-api <網址>`（沒給時依 `PADDLE_API_KEY` 的開頭決定，見上面「sandbox 或正式環境」的表；自測用它指向假的 API）。
 
 ### 買家看到的頁面
 
@@ -262,7 +268,9 @@ PID 寫在 `<資料夾>\paddle.pid`（cloudflared、java 各一行）；`stop-pa
 
 `start-paddle.ps1`、`stop-paddle.ps1` 只用在 sandbox（它們向 sandbox API 改通知目的地）。
 
-### Paddle 模式的管理請求（只給測試用，只在管理埠）
+### Paddle 模式的管理請求（只在管理埠）
+
+正式環境也用：對帳用 `/admin/paddle/sync`，退款時的立刻取消和終止訂閱用 `/admin/paddle/cancel`（`OPERATIONS.md` 第 5、9、13 節）。
 
 ```
 POST /admin/paddle/cancel?sub=<我方或 Paddle 的訂閱編號>&when=immediately|next_billing_period   向 Paddle 取消；本機狀態等通知回來才改

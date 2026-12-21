@@ -1,8 +1,9 @@
 # trunifact.qilinfish.com 的 tunnel 路由（paddle-live PL5，規格行為 1、D3、D13）。
 #
 # 官網的 tunnel 是在 Cloudflare 儀表板管理的（cloudflared 用 TUNNEL_TOKEN 執行），所以實際的設定是在儀表板
-# 加 Public Hostname，步驟在 OPERATIONS.md「上線部署」第 6 步。這個檔案用 cloudflared 本機設定檔的寫法
-# 列出同樣的規則，給對照和 `cloudflared tunnel ingress rule` 檢查用；儀表板的順序和行為：上線時驗證（PL8）。
+# 加 Public Hostname，步驟在 OPERATIONS.md「上線部署」第 9 步。這個檔案用 cloudflared 本機設定檔的寫法
+# 列出同樣的規則，給對照和 `cloudflared tunnel ingress rule` 檢查用。儀表板上的兩筆 2026-12-20 照這個順序加好，
+# OPERATIONS.md 第 10 步的七個網址同一天量過，全部符合（第 9 步的紀錄）。
 #
 # 規則由上往下比對，第一個符合的生效：
 #   1. Paddle 通知的路徑 → 容器的 8081（伺服器的通知埠；它只開 /webhooks/paddle，其他回 404）

@@ -1,6 +1,6 @@
 # 麒麟魚 Qilinfish — 工作室網頁
 
-暗色系極簡程式工業風形象站。Spring Boot 4（Tomcat 11、Java 17）+ Thymeleaf MVVM 架構，前端走暗色 + 藏青單色強調，預計部署於 `qilinfish.com` (Cloudflare)。
+暗色系極簡程式工業風形象站。Spring Boot 4（Tomcat 11、Java 17）+ Thymeleaf MVVM 架構，前端走暗色 + 藏青單色強調，部署在 `qilinfish.com`（Contabo 的 VPS，經 Cloudflare Tunnel；見 `DEPLOY.md`）。
 
 ---
 
@@ -23,7 +23,7 @@ python tools/build_preview.py --base http://localhost:18080
 
 ```
 content/
-├── articles/<slug>/                                # 文章包，CompanyofOne 匯出時寫進來（見下方「文章包」）
+├── articles/<slug>/                                # 文章包（見下方「文章包」）
 └── article-pairs.txt                               # 對應文章的配對，由網站決定（見下方「對應文章」）
 license-server/                                     # 訂閱伺服器（Trunifact 的訂閱、授權碼、使用憑證）；容器和操作步驟見 `license-server/OPERATIONS.md`
 backend/
@@ -84,7 +84,8 @@ backend/
 ```
 
 ## 文章包
-CompanyofOne 匯出的一篇文章，放在 `content/articles/<slug>/`（網站讀的資料夾是設定值 `qilinfish.articles.dir`，環境變數 `ARTICLES_DIR`，預設 `../content/articles`，從 `backend/` 啟動時就是這個 repo 的 `content/articles`）：
+網站讀的一篇文章，放在 `content/articles/<slug>/`（網站讀的資料夾是設定值 `qilinfish.articles.dir`，環境變數 `ARTICLES_DIR`，預設 `../content/articles`，從 `backend/` 啟動時就是這個 repo 的 `content/articles`）。
+以前由 CompanyofOne 匯出；CompanyofOne 的 main 已經沒有這個匯出（CompanyofOne 的 buyer-standalone D13），新文章怎麼產生文章包還沒決定（`docs/tracking.md` W2）。格式：
 
 ```
 content/articles/<slug>/
@@ -101,7 +102,7 @@ content/articles/<slug>/
 - 頁首：有 `hero.video` 就播影片、`hero.image` 當載入前畫面；沒有影片就只顯示圖片。
 - 只有 `media/` 對外公開，網址是 `/articles/<slug>/media/<檔名>`；`article.json`、`body.html` 不公開。
 - 啟動檢查：slug 與資料夾同名、lang、必要欄位、引用的素材存在且在 `media/` 裡、`body.html` 不含 `<html>`／`<head>`／`<style>`、
-  `.bl-invite` 剛好一個且框內沒有 `<a>`（和 CompanyofOne 匯出的檢查同一條規則）、`article.json` 沒有不認得的欄位。有錯就拒絕啟動，訊息列出每一篇、每一個錯。
+  `.bl-invite` 剛好一個且框內沒有 `<a>`（CompanyofOne 以前匯出時也檢查這一條，main 已經拿掉，buyer-standalone D14）、`article.json` 沒有不認得的欄位。有錯就拒絕啟動，訊息列出每一篇、每一個錯。
 - 樣式只用 `static/css/qilinfish.css`。這份和 CompanyofOne 的 `content/assets/css/qilinfish.css` 必須逐字相同，改一邊就要同步另一邊。
 - 測試用的文章包在 `backend/src/test/resources/articles/`（配對是同層的 `article-pairs.txt`），不放 `content/`。
 
@@ -116,7 +117,7 @@ content/articles/<slug>/
 - 有配對：文章頁的語言切換鍵互相指向對方，`<head>` 輸出兩語的 hreflang（完整網址）。
 - 沒有配對：切換鍵到另一種語言的文章清單，不輸出 hreflang。沒有這個檔案等於沒有配對。
 - 啟動檢查：兩篇都要是文章包、一中一英、每篇最多出現在一對；有錯就拒絕啟動，訊息指出第幾行。
-- 文章包和 CompanyofOne 都不知道配對；重新匯出文章包不會動到這個檔案。
+- 文章包和 CompanyofOne 都不知道配對；換掉文章包不會動到這個檔案。
 
 ## 撰寫規則
 - **MVVM** — Model（純資料）/ ViewBinder（VM、view-only 欄位）/ Controller（綁 VB → 模板）/ View（Thymeleaf）
@@ -137,7 +138,7 @@ cp .env.example .env       # 填 Gmail App Password、Cloudflare Tunnel Token
 docker compose up -d --build
 ```
 
-`content/` 唯讀掛進容器（`ARTICLES_DIR=/content/articles`）。上線文章：匯入文章包 → 提交 → 伺服器 `git pull` → `docker compose restart qilinfish-web cloudflared`（cloudflared 借用 web 的網路，要一起重啟），不用重建 image（見 `DEPLOY.md`「上線一篇文章」）。
+`content/` 唯讀掛進容器（`ARTICLES_DIR=/content/articles`）。上線文章：放進文章包（新文章怎麼產生文章包還沒決定，`docs/tracking.md` W2）→ 提交 → 伺服器 `git pull` → `docker compose restart qilinfish-web cloudflared`（cloudflared 借用 web 的網路，要一起重啟），不用重建 image（見 `DEPLOY.md`「上線一篇文章」）。
 
 ## GitHub
 Repo：<https://github.com/sihaogu32/qilinfish_web>

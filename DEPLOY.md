@@ -151,9 +151,11 @@ ssh -i $env:USERPROFILE\.ssh\id_ed25519_contabo CONTABO
 訂閱伺服器的四個動作（`ls-` 開頭，使用者 2026-12-20 決定加）：
 
 - `ls-logs` 只印確定沒有客戶資料的行：啟動、金鑰產生、載入的筆數、Paddle 設定、對帳總結、通知被拒、結帳限速、容器結束、Java 例外的堆疊。
+  Paddle 設定那一行在 `paddle-live.conf` 的 `PORTAL_URL` 是空的時候不印（白名單要 `portal=` 後面有字）。
+  處理完的 Paddle 通知（`EVENT` 行，含 Paddle 訂閱編號）不印：要確認通知處理成功，用人的金鑰照 `license-server/OPERATIONS.md` 第 2 節第 11 步看 `EVENT` 行。
   有 email、授權碼、訂閱編號、安裝識別碼的行都不印，最後印出藏了幾行。錯誤和例外只印類別名稱，不印訊息；
   要看訊息（例如「設定檔缺 PRICE_ID」）得用人的金鑰登入。先取最後 N 行再篩選，所以印出的行數會少於 N。
-- `ls-check` 每次會讓伺服器在 `requests.log` 多寫一行 `ADMIN-REQ`。
+- `ls-check` 每次會讓伺服器在 `server.log` 多寫一行 `ADMIN-REQ`（管理請求算重要的事，`LicenseServer.java` 的 `important()`；`server.log` 會進每日備份）。
 - `ls-deploy` 會重建容器：停機幾秒，記憶體裡的驗證碼不見。它的 `git pull` 也會更新官網的檔案，但不重啟官網。
 - 部署金鑰做不到的事：讀寫 `server.env`、`backup.env`、`.env`、`paddle-live.conf`，備份、還原、私鑰副本、管理請求。這些用人的金鑰登入做（`license-server/OPERATIONS.md`）。
 - 2026-12-20 只在本機用假的 `docker` 和 `git` 測過（24 個惡意或錯誤的輸入都回 2、不執行任何指令）。同一天訂閱伺服器在 VPS 第一次啟動後實測：`ls-status`、`ls-check`（`admin-state 200`、`subscribe 200`）、`ls-logs`（顯示 `KEYPAIR`、`KEYFILE`、`LOAD`、`SYNC`、`START` 五行，另外 4 行沒有顯示）都正常。`ls-deploy` 還沒有在 VPS 上跑過。
@@ -342,7 +344,9 @@ Contabo 面板（Servers & Hosting → VPS/VDS → More）有三條路，都不�
 文章不在 image 裡：`content/` 以唯讀方式掛進容器（`./content:/content:ro`，`ARTICLES_DIR=/content/articles`），
 所以上線文章不用重建 image。
 
-1. **匯入文章包**：在 CompanyofOne 匯出，文章包會直接寫進這個 repo 的 `content/articles/<slug>/`（整包覆蓋）。
+1. **放進文章包**：一篇文章是 `content/articles/<slug>/` 一個資料夾（格式見 `README.md`「文章包」）。
+   現在沒有產生新文章包的做法：CompanyofOne 的 main 已經沒有匯出文章包的功能（CompanyofOne 的 buyer-standalone D13，程式留在分支 `archive/comfyui-media`）。
+   `content/articles/` 裡的四篇是以前從 CompanyofOne 放進來的（提交 a261101 起，之後在這個 repo 改過）。新文章怎麼上官網還沒決定（`docs/tracking.md` W2）。
    要配成中英對應文章，就在 `content/article-pairs.txt` 加一行，例如 `45eae31e = 51193b5b`（兩邊都是文章代號）。
 2. **本機確認**：`backend/` 下啟動網站，看 `/blog`、`/en/blog` 和文章頁；文章包或配對有錯，網站會拒絕啟動並指出哪一篇、哪裡錯。
 3. **提交**：看過 `git diff` 後提交、push。
