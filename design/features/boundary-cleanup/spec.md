@@ -1,6 +1,6 @@
 # 邊界清理・官網側（boundary-cleanup）規格
 
-- 狀態：進行中（2026-12-21 使用者核准）
+- 狀態：已完成（2026-12-21 驗收，提交 c9a06bd、c92da56、e1f72bb、c8fcdd7、5ee3d53）。2026-12-21 使用者核准動工
 - 票單：`design/features/boundary-cleanup/tickets.md`
 - 同一輪的另外兩份在 `CompanyofOne`：`design/features/boundary-cleanup/`（產品側；完整的決策清單 D1–D13、F1–F9 在那裡）、`design/features/buyer-identity/`
 - 來源：`CompanyofOne` 的 `docs/tracking.md` TR183；六個唯讀掃描（2026-12-21）
