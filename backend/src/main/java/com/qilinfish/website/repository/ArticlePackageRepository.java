@@ -245,7 +245,7 @@ public class ArticlePackageRepository {
     }
 
     /**
-     * Every package has exactly one question box, .bl-invite, with no link of its own (same rule as CompanyofOne's export).
+     * Every package has exactly one question box, .bl-invite, with no link of its own (the site's own rule; CompanyofOne's export no longer checks the box, buyer-standalone D14).
      * The site does not show it (trunifact-only B6). Returns where the box starts and ends in the original body.html
      * (the markup itself is never re-serialised), or null.
      */
