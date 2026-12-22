@@ -94,6 +94,12 @@ class LegalPagesTest {
     void theTermsCarryPaddlesResellerSentenceWordForWord() {
         assertThat(ok("/terms")).contains(RESELLER, "Merchant of Record", "我們所有訂單的賣方");
         assertThat(ok("/en/terms")).contains(RESELLER);
+        // subscribe-page-demo behaviour 9: section 1 paragraph 2 says what the brainstorming zone does, not "articles"
+        assertThat(ok("/terms")).contains("<p>Trunifact 是在 Windows 電腦上執行的桌面程式，搭配你自己選的 AI 服務，"
+            + "協助你把主題拆成問題，找出各方說法，再一筆一筆回到原始頁面核對。</p>").doesNotContain("研究、撰寫和查核文章");
+        assertThat(ok("/en/terms")).contains("<p>Trunifact is a desktop program for Windows computers. Together with an AI service "
+            + "that you choose, it helps you break a topic into questions, find what different sources say, and then verify each "
+            + "claim against the original page, one by one.</p>").doesNotContain("research, write and check articles");
     }
 
     @Test
@@ -145,7 +151,7 @@ class LegalPagesTest {
             + "keeps your IP address and the time in memory for up to two minutes, for the same purpose. The services that carry network traffic for us do process your IP address; see section 5.</li>")
             .doesNotContain("do not record your IP address or browser details");
         String yml = new String(getClass().getResourceAsStream("/application.yml").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-        assertThat(yml).containsPattern("\\n    updated: 2026-12-19\\s");
+        assertThat(yml).containsPattern("\\n    updated: 2026-12-22\\s");
     }
 
     /** license-server security S5: an unpaid email is not stored; the old sentence about keeping the checkout record is gone. */
@@ -192,7 +198,8 @@ class LegalPagesTest {
         String zh = ok("/privacy");
         assertThat(zh).contains(
             "<p>cookie 和瀏覽器儲存，寫在第 11 段。</p>",
-            "Trunifact 用你自己的 API key，把你的 brief、提示、文章內容、你上傳的檔案的文字、AI 產生的圖片，以及研究和查核時讀到的網頁內容送給它們。請不要上傳你不想交給這些服務的資料。",
+            "Trunifact 用你自己的 API key，把你的 brief、提示、彙整資訊、你上傳的檔案的文字、AI 產生的圖片，以及研究和查核時讀到的網頁內容送給它們。請不要上傳你不想交給這些服務的資料。",
+            "<li>查核時，Trunifact 會直接打開研究找到的來源網頁；來源打不開時，會到 web.archive.org 查存檔。這些網站會看到你的 IP 位址。</li>",
             "<h2 id=\"privacy-security\">9. 我們怎麼保護你的資料</h2>",
             "<li>你的電腦和我們的網站、訂閱伺服器之間的連線是加密的。</li>",
             "<li>只有負責維護的人可以存取伺服器上的資料。</li>",
@@ -200,12 +207,13 @@ class LegalPagesTest {
             "<li>如果發生個人資料外洩，我們會在查明後盡快用 email 通知受影響的人，並依法通報主管機關。</li>",
             "<h2 id=\"privacy-rights\">10. 你的權利和怎麼行使</h2>",
             "<h2 id=\"privacy-cookies-changes\">11. cookie、政策的變更和生效日期</h2>")
-            .doesNotContain("寫在第 10 段", "把你的 brief、提示和文章內容送給它們。", "<li>訂閱紀錄的每日備份是加密的。</li>");
+            .doesNotContain("寫在第 10 段", "把你的 brief、提示和文章內容送給它們。", "文章引用的來源網頁", "你的文章、brief", "<li>訂閱紀錄的每日備份是加密的。</li>");
         assertThat(securityItems(zh)).isEqualTo(4);
         String en = ok("/en/privacy");
         assertThat(en).contains(
             "<p>Cookies and browser storage are described in section 11.</p>",
-            "Trunifact uses your own API key and sends them your briefs, prompts, article content, the text of the files you upload, the images the AI generates, and the web page content read during research and checking. Please do not upload material that you do not want to give to these services.",
+            "Trunifact uses your own API key and sends them your briefs, prompts, compiled information, the text of the files you upload, the images the AI generates, and the web page content read during research and checking. Please do not upload material that you do not want to give to these services.",
+            "<li>When fact-checking, Trunifact opens the source pages found in research directly; if a source does not open, it looks for a copy on web.archive.org. These sites see your IP address.</li>",
             "<h2 id=\"privacy-security\">9. How we protect your data</h2>",
             "<li>The connections between your computer and our website and subscription server are encrypted.</li>",
             "<li>Only the people who maintain the servers can access the data on them.</li>",
@@ -213,7 +221,7 @@ class LegalPagesTest {
             "<li>If a personal data breach happens, we tell the people affected by email as soon as possible after we have established the facts, and we report it to the authorities as the law requires.</li>",
             "<h2 id=\"privacy-rights\">10. Your rights and how to use them</h2>",
             "<h2 id=\"privacy-cookies-changes\">11. Cookies, changes to this policy, and effective date</h2>")
-            .doesNotContain("described in section 10.", "sends them your briefs, prompts and article content.",
+            .doesNotContain("described in section 10.", "sends them your briefs, prompts and article content.", "When checking an article", "Your articles, briefs",
                 "<li>The daily backups of the subscription records are encrypted.</li>");
         assertThat(securityItems(en)).isEqualTo(4);
     }
@@ -335,8 +343,8 @@ class LegalPagesTest {
             "Early Access 表示 Trunifact 還在持續開發，功能可能增加、調整或移除。這不影響你取消訂閱和申請退款的權利。");
         assertThat(zh.get(2)).isEqualTo("訂閱每個月自動續訂，自動扣款，直到你取消。");
         assertThat(zh.get(6)).isEqualTo(
-            "訂閱結束後，Trunifact 最晚在一天後停止運作，之後就不能再使用，包括查看和匯出文章。你的文章和檔案仍然留在你的電腦上，我們不會刪除。"
-                + "請在訂閱結束之前，匯出你需要的文章。重新訂閱後，你可以繼續使用原來的內容。");
+            "訂閱結束後，Trunifact 最晚在一天後停止運作，之後就不能再使用，包括查看和匯出彙整資訊。你的彙整資訊和檔案仍然留在你的電腦上，我們不會刪除。"
+                + "請在訂閱結束之前，匯出你需要的彙整資訊。重新訂閱後，你可以繼續使用原來的內容。");
         List<String> en = items(section(ok("/en/terms"), "terms-subscription", "terms-refund"));
         assertThat(en).as("/en/terms section 4 items").hasSize(7);
         assertThat(en.get(0)).startsWith("The Early Access plan costs US$5 per month");
@@ -344,25 +352,25 @@ class LegalPagesTest {
             + "changed or removed. This does not affect your right to cancel your subscription or ask for a refund.");
         assertThat(en.get(2)).isEqualTo("The subscription renews and is charged automatically every month until you cancel.");
         assertThat(en.get(6)).isEqualTo("After your subscription ends, Trunifact stops working within one day. You can then no longer use it, and this includes viewing "
-            + "and exporting articles. Your articles and files stay on your computer, and we do not delete them. Please export "
-            + "the articles you need before your subscription ends. If you subscribe again, you can continue with the same content.");
+            + "and exporting compiled information. Your compiled information and files stay on your computer, and we do not delete them. Please export "
+            + "the compiled information you need before your subscription ends. If you subscribe again, you can continue with the same content.");
     }
 
     /** policy-peer-review behaviour 3 (P4, P5): section 7 is these seven items in this order. */
     @Test
     void termsSection7HasTheSevenItemsOfTheSpec() {
         assertThat(items(section(ok("/terms"), "terms-ai-output", "terms-prohibited"))).containsExactly(
-            "你用 Trunifact 產出的文章和其他內容，在你和我們之間歸你所有。我們不主張這些內容的權利。",
+            "你用 Trunifact 產出的彙整資訊和其他內容，在你和我們之間歸你所有。我們不主張這些內容的權利。",
             "我們只提供框架，不提供任何形式的答案。你必須對產出負責任。",
             "AI 產出的內容可能有錯誤、遺漏或過時的資訊。Trunifact 的查核能幫你找出一部分問題，但不能保證找出全部。",
             "AI 產出的內容不是法律、醫療、財務或其他專業建議。需要專業判斷時，請找合格的專業人員。"
                 + "AI 也可能為別人產出相似的內容，所以我們不保證你的內容獨一無二。",
             "發表或使用之前，請自己檢查內容。",
             "你放進 Trunifact 的資料（例如上傳的檔案），你要有權利使用。",
-            "你的文章和檔案存在你的電腦上。我們沒有副本，也不能幫你救回。請自己備份重要的內容。");
+            "你的彙整資訊和檔案存在你的電腦上。我們沒有副本，也不能幫你救回。請自己備份重要的內容。");
         assertThat(ok("/terms")).doesNotContain("你要為你發表和使用的內容負責");
         assertThat(items(section(ok("/en/terms"), "terms-ai-output", "terms-prohibited"))).containsExactly(
-            "As between you and us, the articles and other content you produce with Trunifact are yours. We claim no rights in them.",
+            "As between you and us, the compiled information and other content you produce with Trunifact are yours. We claim no rights in them.",
             "We provide only a framework. We do not provide answers of any kind. You must take responsibility for the output.",
             "AI output can contain mistakes, gaps or out-of-date information. Trunifact's checks can help you find some of these "
                 + "problems, but they cannot promise to find all of them.",
@@ -371,7 +379,7 @@ class LegalPagesTest {
                 + "content is unique.",
             "Check the content yourself before you publish or use it.",
             "You must have the right to use the material you put into Trunifact, such as files you upload.",
-            "Your articles and files are stored on your computer. We have no copy and cannot recover them for you. "
+            "Your compiled information and files are stored on your computer. We have no copy and cannot recover them for you. "
                 + "Please back up important content yourself.");
         assertThat(ok("/en/terms")).doesNotContain("You are responsible for what you publish and use");
     }
