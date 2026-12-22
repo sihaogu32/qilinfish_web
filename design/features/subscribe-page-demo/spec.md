@@ -1,6 +1,6 @@
 # 訂閱頁的操作示範（subscribe-page-demo）規格
 
-- 狀態：待驗收。2026-12-22 使用者核准規格、票單和路徑，同日指示啟動隊友完成（D14）
+- 狀態：SP1–SP4 已完成（2026-12-22 驗收，提交 9ba716b、79d9bb3、1c601d4、43adb85）；SP5（上線）沒有開始，還沒有做的事在 `docs/tracking.md` TR187。2026-12-22 使用者核准規格、票單和路徑，同日指示啟動隊友完成（D14）
 - 票單：`design/features/subscribe-page-demo/tickets.md`
 - 來源：Paddle 2026-12-22 第二次退回網域 `trunifact.qilinfish.com`；`docs/tracking.md` TR187
 - 原型：2026-12-22，四版靜態頁和一次伺服器複本的頭尾實測（`license-server` 的自測基準 429 項，改後 457 項，全過）
