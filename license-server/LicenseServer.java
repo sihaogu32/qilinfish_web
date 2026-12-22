@@ -876,6 +876,10 @@ public class LicenseServer {
         + "input[type=email]{font-size:16px;padding:8px 10px;width:100%;box-sizing:border-box;border:1px solid #bbb;border-radius:6px}"
         + "ol li{margin:10px 0}.top{max-width:624px;margin:0 auto 16px;color:#555;font-size:13px}"
         + ".foot{max-width:624px;margin:16px auto 0;color:#666;font-size:13px;text-align:center}.foot a{color:#555;margin:0 8px}</style>";
+    /** 選方案那一頁說明區塊的樣式（subscribe-page-description F5）。只有那一頁輸出，其他頁的 HTML 不變。 */
+    static final String ABOUT_CSS = "<style>#about{font-size:14px;line-height:1.6;margin:0 0 20px}#about p{margin:0 0 14px}#about .what{font-size:16px}"
+        + "#about dl{display:grid;grid-template-columns:84px 1fr;gap:6px 12px;margin:0 0 14px}#about dt{color:#777}#about dd{margin:0}"
+        + "#about h2{font-size:16px;margin:0 0 6px}#about ol{margin:0 0 14px;padding-left:22px}#about ol li{margin:4px 0}#about a{color:#1f4e8c}</style>";
     /** 頁面上方的一行：假付款模式和 sandbox 寫明不會真的收費；正式環境只寫「Trunifact 訂閱」（paddle-live 行為 4）。 */
     static String topLine() {
         if (!paddleMode) return t("Trunifact 訂閱（測試用的本機伺服器，不會真的收費）", "Trunifact subscription (local test server; you are not charged)");
@@ -896,16 +900,36 @@ public class LicenseServer {
         return "<div id=lang style='max-width:624px;margin:0 auto 12px;text-align:right;font-size:13px'><a id=lang-switch href='" + esc(to) + "' "
             + (en() ? "lang=zh-Hant hreflang=zh-Hant>中文" : "lang=en hreflang=en>English") + "</a></div>";
     }
-    static String shell(String title, String body) {
+    static String shell(String title, String body) { return shell(title, "", body); }
+    /** headExtra：只有這一頁要的樣式，接在共用樣式後面。 */
+    static String shell(String title, String headExtra, String body) {
         return "<!doctype html><html lang=" + t("zh-Hant", "en") + "><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>" + title + "</title>" + CSS
             + (en() ? "<style>.meta{word-break:normal;overflow-wrap:anywhere}</style>" : "")   // 英文頁：.meta 不在單字中間斷行；中文頁不變
-            + "<body><div class=top id=top>" + topLine() + "</div>" + langSwitch() + "<div class=card>" + body + "</div>" + footer() + "</body></html>";
+            + headExtra + "<body><div class=top id=top>" + topLine() + "</div>" + langSwitch() + "<div class=card>" + body + "</div>" + footer() + "</body></html>";
     }
+    /** 選方案那一頁的產品說明（subscribe-page-description 行為 2）：文字逐字照規格的表；和官網產品頁的方案表是兩份，價格、台數或用途改變時兩邊都要改。 */
+    static String about() {
+        return "<div id=about><p class=what id=about-software>" + t("Trunifact 是 Windows 的桌面軟體，下載後安裝在你自己的電腦上執行。", "Trunifact is desktop software for Windows. You download it and run it on your own computer.") + "</p>"
+            + "<p class=what>" + t("寫下你想弄懂的事。Trunifact 為你網羅、整理資料，附上原文；想法由你自己寫。", "Write down what you want to understand. Trunifact gathers and organizes the material for you, with the source text attached; you write your own ideas.") + "</p><dl>"
+            + aboutRow(t("平台", "Platform"), t("Windows 電腦上的桌面程式", "A desktop program for Windows computers"))
+            + aboutRow(t("電腦台數", "Computers"), t("1 台；在新的電腦啟用後，舊的那台停止使用", "One computer; activating on a new computer stops the old one"))
+            + aboutRow(t("用途", "Use"), t("學習區、腦力激盪區", "Learning zone, Brainstorming zone"))
+            + aboutRow("AI", t("不包含。用你自己的 API key 或本機模型；AI 的費用直接付給 AI 服務", "Not included. Use your own API key or a local model; you pay the AI service directly"))
+            + "</dl><h2>" + t("付款之後", "After you pay") + "</h2><ol>"
+            + "<li>" + t("授權碼會寄到你付款時填的 email。", "We send the license code to the email you used to pay.") + "</li>"
+            + "<li>" + t("用信裡的連結下載 Trunifact 安裝檔。", "Download the Trunifact installer from the link in the email.") + "</li>"
+            + "<li>" + t("執行安裝檔。打開 Trunifact，貼上授權碼啟用。", "Run the installer. Open Trunifact and paste your license code to activate it.") + "</li></ol><dl>"
+            + aboutRow(t("價格", "Price"), t("每月 US$5；含稅的實際金額以 Paddle 結帳畫面為準", "US$5 per month; the amount you actually pay, including tax, is the amount shown at Paddle's checkout"))
+            + aboutRow(t("取消", "Cancel"), t("你可以隨時取消：到 Paddle 的客戶頁面取消。取消後不會再扣款，你可以用到這一期結束。", "You can cancel at any time on Paddle's customer page. After you cancel there are no more charges, and you can keep using Trunifact until the end of the current billing period."))
+            + aboutRow(t("退款", "Refunds"), t("每一次扣款後的 14 天內，你都可以申請退回那一次的全部金額，不需要說明原因。", "Within 14 days after any charge, you can ask for the full amount of that charge back, without giving a reason."))
+            + "</dl><p><a id=about-product href='" + esc(siteUrl) + (en() ? "/en" : "") + "/products/content'>" + t("看 Trunifact 做什麼 →", "See what Trunifact does →") + "</a></p></div>";
+    }
+    static String aboutRow(String label, String value) { return "<dt>" + label + "</dt><dd>" + value + "</dd>"; }
     static String pageSubscribe() {
-        if (en()) return shell("Subscribe to Trunifact", "<h1>Choose a plan</h1><div style='border:2px solid #1f4e8c;border-radius:10px;padding:16px 20px'>"
+        if (en()) return shell("Subscribe to Trunifact", ABOUT_CSS, "<h1>Choose a plan</h1>" + about() + "<div style='border:2px solid #1f4e8c;border-radius:10px;padding:16px 20px'>"
             + "<span class=tag>Early Access</span><h2 style='margin:8px 0'>Trunifact Early Access · US$5 per month</h2>"
             + "<p>Monthly subscription. You can use Trunifact while your subscription is active.</p><a class=btn id=plan-early-access href='/en/checkout?plan=early-access'>Choose Early Access</a></div>");
-        return shell("訂閱 Trunifact", "<h1>選擇方案</h1><div style='border:2px solid #1f4e8c;border-radius:10px;padding:16px 20px'>"
+        return shell("訂閱 Trunifact", ABOUT_CSS, "<h1>選擇方案</h1>" + about() + "<div style='border:2px solid #1f4e8c;border-radius:10px;padding:16px 20px'>"
             + "<span class=tag>Early Access</span><h2 style='margin:8px 0'>Trunifact Early Access　US$5／月</h2>"
             + "<p>每月訂閱。訂閱有效時，Trunifact 才能使用。</p><a class=btn id=plan-early-access href='/checkout?plan=early-access'>選擇 Early Access</a></div>");
     }

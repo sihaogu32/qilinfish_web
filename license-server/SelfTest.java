@@ -434,6 +434,7 @@ public class SelfTest {
         check("假付款模式 GET /billing → 302 /subscribe", bill.statusCode() == 302 && bill.headers().firstValue("Location").orElse("").equals("/subscribe"), bill.statusCode() + " " + bill.headers().firstValue("Location").orElse(""));
 
         englishFake(assetsDir, site);
+        aboutBlock(site);
 
         check("全部回應都沒有 Set-Cookie", cookies == 0, cookies + " 個");
         Files.writeString(memo, String.join("\n", i2, i3, sub, code, sha(pubFile), sha(privFile)));
@@ -527,6 +528,88 @@ public class SelfTest {
         linkReport(T);
     }
 
+    // ---- subscribe-page-description SD1：選方案那一頁的說明區塊（文字逐字照規格行為 2 的表；名稱照規格 F7） ----
+    static final String AB = "[SD1] ";
+    static final String ABOUT_ZH = "Trunifact 是 Windows 的桌面軟體，下載後安裝在你自己的電腦上執行。";
+    static final String ABOUT_EN = "Trunifact is desktop software for Windows. You download it and run it on your own computer.";
+    /** 第 1 句以外的每一列，由上到下：{標籤, 文字}；沒有標籤的列，標籤是空字串。 */
+    static final String[][] ABOUT_ROWS_ZH = {
+        {"", "寫下你想弄懂的事。Trunifact 為你網羅、整理資料，附上原文；想法由你自己寫。"},
+        {"平台", "Windows 電腦上的桌面程式"},
+        {"電腦台數", "1 台；在新的電腦啟用後，舊的那台停止使用"},
+        {"用途", "學習區、腦力激盪區"},
+        {"AI", "不包含。用你自己的 API key 或本機模型；AI 的費用直接付給 AI 服務"},
+        {"", "付款之後"},
+        {"", "授權碼會寄到你付款時填的 email。"},
+        {"", "用信裡的連結下載 Trunifact 安裝檔。"},
+        {"", "執行安裝檔。打開 Trunifact，貼上授權碼啟用。"},
+        {"價格", "每月 US$5；含稅的實際金額以 Paddle 結帳畫面為準"},
+        {"取消", "你可以隨時取消：到 Paddle 的客戶頁面取消。取消後不會再扣款，你可以用到這一期結束。"},
+        {"退款", "每一次扣款後的 14 天內，你都可以申請退回那一次的全部金額，不需要說明原因。"},
+        {"", "看 Trunifact 做什麼 →"}};
+    static final String[][] ABOUT_ROWS_EN = {
+        {"", "Write down what you want to understand. Trunifact gathers and organizes the material for you, with the source text attached; you write your own ideas."},
+        {"Platform", "A desktop program for Windows computers"},
+        {"Computers", "One computer; activating on a new computer stops the old one"},
+        {"Use", "Learning zone, Brainstorming zone"},
+        {"AI", "Not included. Use your own API key or a local model; you pay the AI service directly"},
+        {"", "After you pay"},
+        {"", "We send the license code to the email you used to pay."},
+        {"", "Download the Trunifact installer from the link in the email."},
+        {"", "Run the installer. Open Trunifact and paste your license code to activate it."},
+        {"Price", "US$5 per month; the amount you actually pay, including tax, is the amount shown at Paddle's checkout"},
+        {"Cancel", "You can cancel at any time on Paddle's customer page. After you cancel there are no more charges, and you can keep using Trunifact until the end of the current billing period."},
+        {"Refunds", "Within 14 days after any charge, you can ask for the full amount of that charge back, without giving a reason."},
+        {"", "See what Trunifact does →"}};
+    /** 說明區塊的 HTML：從 id=about 到方案框的 id=plan-early-access；沒有區塊或順序不對時是空字串。 */
+    static String aboutOf(String page) {
+        int a = page.indexOf("<div id=about>"), b = page.indexOf("id=plan-early-access");
+        return a >= 0 && b > a ? page.substring(a, b) : "";
+    }
+    /** 區塊的文字：每一段標籤換成一個 |，跳脫的字元還原（' 寫成 &#39; 或原樣都可以）。 */
+    static String aboutText(String block) {
+        return block.replaceAll("\\s*(<[^>]*>\\s*)+", "|").replace("&#39;", "'").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
+    }
+    /** 這一列在 from 之後的位置（整段相同才算）；沒有就是 -1。標籤和文字可以是兩個元素，也可以寫成「標籤：文字」。 */
+    static int aboutRow(String text, String[] row, int from) {
+        if (row[0].isEmpty()) return text.indexOf("|" + row[1] + "|", from);
+        for (String sep : List.of("|", "：", ": ", "：|", ":|")) { int i = text.indexOf("|" + row[0] + sep + row[1] + "|", from); if (i >= 0) return i; }
+        return -1;
+    }
+    static void aboutBlock(String site) throws Exception {
+        for (boolean en : new boolean[] {false, true}) {
+            String pre = en ? "/en" : "", path = pre + "/subscribe", first = en ? ABOUT_EN : ABOUT_ZH;
+            String page = get(path).body(), block = aboutOf(page), text = aboutText(block);
+            int h = page.indexOf("<h1>"), a = page.indexOf("<div id=about>"), b = page.indexOf("id=plan-early-access");
+            check(AB + path + "：說明區塊在標題和方案框之間", h >= 0 && a > h && b > a, "h1=" + h + " about=" + a + " plan=" + b);
+            HttpResponse<String> root = get(pre + "/");
+            String landed = get(root.headers().firstValue("Location").orElse("/nope")).body();
+            check(AB + "GET " + pre + "/ 轉到的那一頁有同一個說明區塊", !block.isEmpty() && aboutOf(landed).equals(block), root.statusCode() + " " + root.headers().firstValue("Location").orElse(""));
+            check(AB + path + "：第 1 句逐字相同", block.contains("<p class=what id=about-software>" + first + "</p>"), first);
+            int at = text.indexOf("|" + first + "|");
+            boolean ordered = at >= 0;
+            for (String[] row : en ? ABOUT_ROWS_EN : ABOUT_ROWS_ZH) {
+                String shown = row[0].isEmpty() ? row[1] : row[0] + (en ? ": " : "：") + row[1];
+                check(AB + path + "：有這一列，逐字相同", aboutRow(text, row, 0) >= 0, shown);
+                int next = ordered ? aboutRow(text, row, at + 1) : -1;
+                ordered = next > at;
+                at = next;
+            }
+            check(AB + path + "：每一列由上到下的順序和規格的表相同", ordered, "");
+            check(AB + pre + "/checkout?plan=early-access 沒有說明區塊（只有選方案那一頁有）", !block.isEmpty() && !get(pre + "/checkout?plan=early-access").body().contains("id=about"), block.isEmpty() ? "選方案那一頁也沒有區塊" : "");
+            if (!en) check(AB + path + "：說明區塊用「你」，沒有「您」", !block.isEmpty() && !block.contains("您"), block.isEmpty() ? "沒有區塊" : "");
+        }
+        aboutLinks(site);
+    }
+    /** 產品頁連結的網域是 --site-url（F4）：預設值和重啟時給的值各查一次，寫死網域就不會過。 */
+    static void aboutLinks(String site) throws Exception {
+        for (String pre : List.of("", "/en")) {
+            Matcher m = Pattern.compile("<a id=about-product href='([^']*)'").matcher(aboutOf(get(pre + "/subscribe").body()));
+            String href = m.find() ? m.group(1) : "沒有連結", want = site + pre + "/products/content";
+            check(AB + pre + "/subscribe：產品頁連結連到 " + want, href.equals(want), href);
+        }
+    }
+
     /** 驗證碼限速（PL2、D17）：伺服器用 --otp-min-gap-seconds <gap> --otp-max-per-hour 5 啟動。客戶和非客戶的 email 同時走一遍。 */
     static void throttle(Path memo, int gap) throws Exception {
         String[] m = Files.readString(memo).split("\n");
@@ -600,6 +683,7 @@ public class SelfTest {
         expectErr("重啟後被取代的安裝還是 install-replaced", key(i3), 403, "install-replaced");
         check("重啟後訂閱和授權碼還在", get("/admin/state").body().contains("\"code\":\"" + code + "\""), "");
         check("[PL1] 重啟時給 --site-url https://site.example.test → 頁尾連到那個網址", footerOk(get("/subscribe").body(), "https://site.example.test"), "");
+        aboutLinks("https://site.example.test");
         String email = get("/admin/state").body().replaceAll("(?s).*\"id\":\"" + sub + "\",\"email\":\"([^\"]+)\".*", "$1");
         start(email); String otp = otpFromMail();
         Thread.sleep(3000);
