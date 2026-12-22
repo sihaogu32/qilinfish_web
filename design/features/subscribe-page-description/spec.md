@@ -1,6 +1,6 @@
 # 訂閱頁的產品說明（subscribe-page-description）規格
 
-- 狀態：待驗收。2026-12-22 使用者核准規格和路徑，同日指示啟動隊友完成
+- 狀態：SD1、SD2 已完成（2026-12-22 驗收，提交 957b4e7、7e0f15d）；SD3（上線和重新提交 Paddle）沒有開始，還沒有做的事在 `docs/tracking.md` TR187。2026-12-22 使用者核准規格和路徑，同日指示啟動隊友完成
 - 票單：`design/features/subscribe-page-description/tickets.md`
 - 來源：Paddle 2026-12-22 的退件信（網域 `trunifact.qilinfish.com`）；`docs/tracking.md` TR187
 - 原型：2026-12-22，線上訂閱頁原樣加上區塊，中英各一頁，已截圖
