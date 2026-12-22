@@ -4,6 +4,7 @@
 - 票單：`design/features/subscribe-page-description/tickets.md`
 - 來源：Paddle 2026-12-22 的退件信（網域 `trunifact.qilinfish.com`）；`docs/tracking.md` TR187
 - 原型：2026-12-22，線上訂閱頁原樣加上區塊，中英各一頁，已截圖
+- 被取代：2026-12-22 起，行為 2 的區塊內容和 F2（區塊放在方案框上面）由 `design/features/subscribe-page-demo/` 取代（那份規格的行為 1–3）。這份文件的內文不改寫。
 
 ## 目標
 
