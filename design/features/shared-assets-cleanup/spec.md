@@ -1,6 +1,6 @@
 # 共用樣式和程式的清理・官網側（shared-assets-cleanup）規格
 
-- 狀態：待驗收。2026-12-21 使用者核准規格和路徑，同日指示啟動隊友完成
+- 狀態：已完成（2026-12-22 驗收，提交 a147aca、7ee0526、fc5e13e）。2026-12-21 使用者核准規格和路徑，同日指示啟動隊友完成
 - 票單：`design/features/shared-assets-cleanup/tickets.md`
 - 同一輪的另一份在 `CompanyofOne`：`design/features/shared-assets-cleanup/`（產品側；完整的決策清單 D1–D2、F1–F4 在那裡）
 - 來源：`docs/tracking.md` TR180；兩個原型（2026-12-21，對現況重新盤點）
