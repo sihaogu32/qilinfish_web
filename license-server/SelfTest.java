@@ -529,7 +529,7 @@ public class SelfTest {
     }
 
     // ---- subscribe-page-description SD1：選方案那一頁的說明區塊（文字逐字照規格行為 2 的表；名稱照規格 F7） ----
-    static final String AB = "[SD1] ";
+    static final String AB = "[SD1] ", SP1 = "[SP1] ";
     static final String ABOUT_ZH = "Trunifact 是 Windows 的桌面軟體，下載後安裝在你自己的電腦上執行。";
     static final String ABOUT_EN = "Trunifact is desktop software for Windows. You download it and run it on your own computer.";
     /** 第 1 句以外的每一列，由上到下：{標籤, 文字}；沒有標籤的列，標籤是空字串。 */
@@ -537,7 +537,7 @@ public class SelfTest {
         {"", "寫下你想弄懂的事。Trunifact 為你網羅、整理資料，附上原文；想法由你自己寫。"},
         {"平台", "Windows 電腦上的桌面程式"},
         {"電腦台數", "1 台；在新的電腦啟用後，舊的那台停止使用"},
-        {"用途", "學習區、腦力激盪區"},
+        {"用途", "學習區、腦力激盪區、資料區"},
         {"AI", "不包含。用你自己的 API key 或本機模型；AI 的費用直接付給 AI 服務"},
         {"", "付款之後"},
         {"", "授權碼會寄到你付款時填的 email。"},
@@ -551,7 +551,7 @@ public class SelfTest {
         {"", "Write down what you want to understand. Trunifact gathers and organizes the material for you, with the source text attached; you write your own ideas."},
         {"Platform", "A desktop program for Windows computers"},
         {"Computers", "One computer; activating on a new computer stops the old one"},
-        {"Use", "Learning zone, Brainstorming zone"},
+        {"Use", "Learning zone, Brainstorming zone, Data zone"},
         {"AI", "Not included. Use your own API key or a local model; you pay the AI service directly"},
         {"", "After you pay"},
         {"", "We send the license code to the email you used to pay."},
@@ -561,10 +561,15 @@ public class SelfTest {
         {"Cancel", "You can cancel at any time on Paddle's customer page. After you cancel there are no more charges, and you can keep using Trunifact until the end of the current billing period."},
         {"Refunds", "Within 14 days after any charge, you can ask for the full amount of that charge back, without giving a reason."},
         {"", "See what Trunifact does →"}};
-    /** 說明區塊的 HTML：從 id=about 到方案框的 id=plan-early-access；沒有區塊或順序不對時是空字串。 */
+    /** 說明區塊的 HTML（subscribe-page-demo）：從 id=about 到頁卡結束（頁尾之前）；區塊在方案框上面或沒有區塊時是空字串。 */
     static String aboutOf(String page) {
-        int a = page.indexOf("<div id=about>"), b = page.indexOf("id=plan-early-access");
-        return a >= 0 && b > a ? page.substring(a, b) : "";
+        int a = page.indexOf("<div id=about>"), p = page.indexOf("id=plan-early-access"), b = a < 0 ? -1 : page.indexOf("</div><div class=foot", a);
+        return p >= 0 && a > p && b > a ? page.substring(a, b) : "";
+    }
+    /** 英文頁的中日韓文字（漢字、假名、注音）；標點不算。 */
+    static final Pattern CJK_TEXT = Pattern.compile("[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}\\p{IsBopomofo}]");
+    static HttpResponse<byte[]> bytes(String method, String p) throws Exception {
+        return http.send(HttpRequest.newBuilder(URI.create(base + p)).method(method, HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofByteArray());
     }
     /** 區塊的文字：每一段標籤換成一個 |，跳脫的字元還原（' 寫成 &#39; 或原樣都可以）。 */
     static String aboutText(String block) {
@@ -581,7 +586,29 @@ public class SelfTest {
             String pre = en ? "/en" : "", path = pre + "/subscribe", first = en ? ABOUT_EN : ABOUT_ZH;
             String page = get(path).body(), block = aboutOf(page), text = aboutText(block);
             int h = page.indexOf("<h1>"), a = page.indexOf("<div id=about>"), b = page.indexOf("id=plan-early-access");
-            check(AB + path + "：說明區塊在標題和方案框之間", h >= 0 && a > h && b > a, "h1=" + h + " about=" + a + " plan=" + b);
+            check(SP1 + path + "：順序是標題 → 方案框 → 說明區塊", h >= 0 && b > h && a > b, "h1=" + h + " plan=" + b + " about=" + a);
+            long steps = Pattern.compile("<li class=td-step id=").matcher(block).results().count();
+            check(SP1 + path + "：三段示範共 20 步都在 HTML 裡（學習區 7、資料區 5、腦力激盪區 8）", steps == 20
+                && Pattern.compile("id=td-learn-[0-9]+>").matcher(block).results().count() == 7 && Pattern.compile("id=td-data-[0-9]+>").matcher(block).results().count() == 5
+                && Pattern.compile("id=td-brain-[0-9]+>").matcher(block).results().count() == 8, steps + " 步");
+            check(SP1 + path + "：示範的 JS 在區塊裡，HTML 沒有預先加 is-live（關掉 JS 時每一步都看得到）", block.contains("<script>") && !block.replaceAll("(?s)<script>.*?</script>", "").contains("is-live"), "");
+            String img = pre + "/about/home-" + (en ? "en" : "zh") + ".jpg";
+            check(SP1 + path + "：首頁截圖用 " + img + "，不是內嵌的 data:", block.contains("src='" + img + "'") && !block.contains("data:image"), "");
+            Path assetsDir = Paths.get(System.getProperty("jdk.launcher.sourcefile", "SelfTest.java")).toAbsolutePath().getParent().resolve("assets");
+            HttpResponse<byte[]> ig = bytes("GET", img);
+            check(SP1 + "GET " + img + " → 200 image/jpeg，內容和 assets/ 的檔一樣", ig.statusCode() == 200 && ig.headers().firstValue("Content-Type").orElse("").equals("image/jpeg")
+                && Arrays.equals(ig.body(), Files.readAllBytes(assetsDir.resolve("home-" + (en ? "en" : "zh") + ".jpg"))), ig.statusCode() + " " + ig.headers().firstValue("Content-Type").orElse(""));
+            String vis = textOf(page.replaceAll("(?s)<style>.*?</style>", "").replaceAll("<a id=lang-switch [^>]*>[^<]*</a>", ""));
+            if (en) {
+                Matcher cj = CJK_TEXT.matcher(vis);
+                boolean found = cj.find();
+                check(SP1 + path + "：切換語言的連結以外沒有中日韓文字（漢字、假名、注音）", !found, found ? vis.substring(Math.max(0, cj.start() - 10), Math.min(vis.length(), cj.end() + 10)) : "");
+                Matcher ar = Pattern.compile("(?i)article").matcher(page);
+                boolean art = ar.find();
+                check(SP1 + path + "：整頁沒有 article（D11）", !art, art ? page.substring(Math.max(0, ar.start() - 30), Math.min(page.length(), ar.end() + 30)) : "");
+            } else {
+                check(SP1 + path + "：整頁沒有「文章」「成品」（D11、D13）", !page.contains("文章") && !page.contains("成品"), "");
+            }
             HttpResponse<String> root = get(pre + "/");
             String landed = get(root.headers().firstValue("Location").orElse("/nope")).body();
             check(AB + "GET " + pre + "/ 轉到的那一頁有同一個說明區塊", !block.isEmpty() && aboutOf(landed).equals(block), root.statusCode() + " " + root.headers().firstValue("Location").orElse(""));
