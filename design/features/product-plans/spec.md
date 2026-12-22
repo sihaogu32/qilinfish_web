@@ -49,7 +49,7 @@
 - **B10**　`docker-compose.yml` 把訂閱伺服器的網址傳進官網容器；`DEPLOY.md` 的環境變數清單多一行。
 - **B11**　兩份 `qilinfish.css`（`qilinfish_web` 和 CompanyofOne）逐字相同。
 - **B12**　CompanyofOne `CONTEXT.md`：「學習區」條目加英文名稱 Learning zone，「腦力激盪區」條目加英文名稱 Brainstorming zone。
-- **B13**　`qilinfish_web` `CONTEXT.md`：「文章 app」條目的「（名稱暫定）」改成「對外名稱是 Trunifact」。「訂閱」條目不動。
+- **B13**　`qilinfish_web` `CONTEXT.md`：Trunifact 條目（當時用改名前的舊名）的「（名稱暫定）」改成「對外名稱是 Trunifact」。「訂閱」條目不動。
 - **B14**　content-product 的 `spec.md` 和 `tickets.md` 標頭各加一行，寫明哪些條目由這份規格取代。內文不改寫。
 - **B15**　CompanyofOne `docs/tracking.md`：TR169 改寫成剩下還沒處理的部分；TR171、TR172 的「還沒有實作」改成實作後的現況。
 
@@ -70,7 +70,7 @@
 | D11 | 按鈕連到訂閱伺服器的入口，不直接進填 email 的頁；訂閱伺服器頁首不加回官網的連結 | 助理由 D7 推出，使用者核准 | 2026-12-14 |
 | D12 | 價格、電腦台數、平台、AI 四列的文字（取自服務條款和產品頁原有文案）；標題「方案」；按鈕文字如 B4 | 助理起草，使用者核准 | 2026-12-14 |
 | D13 | 取代 content-product 的 B13、B14（只限產品頁）、B15、D6 後半（頁面不寫產品名）、D10、D19、D72；那份規格加註記指到這裡，內文不改寫 | 助理提，使用者核准 | 2026-12-14 |
-| D14 | 術語表：CompanyofOne「學習區」「腦力激盪區」各補英文名稱；官網「文章 app」的「（名稱暫定）」改成「對外名稱是 Trunifact」。官網「訂閱」的「方案依功能分級」這一輪不動，留在 TR169 | 助理提，使用者核准 | 2026-12-14 |
+| D14 | 術語表：CompanyofOne「學習區」「腦力激盪區」各補英文名稱；官網 Trunifact 條目（當時用改名前的舊名）的「（名稱暫定）」改成「對外名稱是 Trunifact」。官網「訂閱」的「方案依功能分級」這一輪不動，留在 TR169 | 助理提，使用者核准 | 2026-12-14 |
 | D15 | 實作由 agent team 做；有疑慮先由 Fable 決斷，Fable 不能決斷的才問使用者；過程中要確實確認現狀 | 使用者 | 2026-12-14 |
 
 ## Fable 決斷（使用者授權，D15）
@@ -80,16 +80,16 @@
 | F1 | 跨票單共用的名稱：設定鍵 `qilinfish.subscription-server.url`，環境變數 `SUBSCRIPTION_SERVER_URL`，預設值 `https://trunifact.qilinfish.com`；方案清單 `qilinfish.plans`（現在是 `early-access`）；文案鍵 `pc.plans.*`；段落 `section#plans`；表格 class `pc-plans`；按鈕 id `plan-cta-<方案代號>`。 | 2026-12-14 |
 | F2 | 設定值的預設是正式網址，不是本機網址：環境變數沒有傳進容器時，按鈕仍然連到正式的訂閱伺服器（TR170 的情況不會重演）。本機測試用環境變數或測試設定覆寫。 | 2026-12-14 |
 | F3 | 段落眉標照其他三段的寫法（中英相同的英文）：`PLANS // what the subscription includes`。 | 2026-12-14 |
-| F4 | `qilinfish.css` 的 `.pc-pay`、`.pc-pay__main`、`.pc-pay__notes` 只有「怎麼付費」那一段在用，同一輪刪掉。`.pd-stage` 還有入口頁和文章的提問框在用，不動。 | 2026-12-14 |
+| F4 | `qilinfish.css` 的 `.pc-pay`、`.pc-pay__main`、`.pc-pay__notes` 只有「怎麼付費」那一段在用，同一輪刪掉。`.pd-stage` 還有入口頁和彙整資訊的提問框在用，不動。 | 2026-12-14 |
 | F5 | 文案鍵 `pc.pay.*`、`pc.stage`、`pc.cta` 只有產品頁在用，同一輪刪掉。 | 2026-12-14 |
 | F6 | 「不顯示金額」的舊斷言改成：產品頁的金額只出現在方案表的價格列；入口頁照舊搜不到金額（B9）。 | 2026-12-14 |
-| F7 | **偏離 B11、V6，驗收時請使用者確認。** 動工前量到兩份 `qilinfish.css` 本來就不相同：CompanyofOne 那一份（`content/assets/css/qilinfish.css`）多 191 行「Article reading layout P3」（ui-redesign UR10、UR11，提交 015adcc、2c18bea），`qilinfish_web` 沒有任何一行是對方沒有的。要兩份逐字相同，就得把這 191 行套到官網，官網 `/blog/{slug}` 的文章版面會跟著變，超出這一輪的範圍。決斷：兩份各做同樣的改動（加表格的兩條規則、刪 `.pc-pay*`），原有的 191 行差異維持原狀。V6 改量：換行統一後兩份的差異，動工前和動工後都只有同一段 191 行。這個既有差異要不要同步，由使用者另外決定。 | 2026-12-14 |
-| F8 | PP3 搜出的漏改：(1) `ProductsContentViewBinder.java` 和 `products_content.properties` 檔頭的註解還在描述舊的五段、「不寫產品名稱、不寫金額」，改註解，不改行為（PP1）。(2) `README.md` 的「後續」寫「文章 app 的對外產品名稱未定」，和 D6、D14 相反，改成已定為 Trunifact（PP3）。(3) `preview.html` 是 `tools/build_preview.py` 產生的整站快照，從 b0eddcc（2026-11-21）之後就沒有重新產生過，這一輪不重跑，記在 TR169。(4) `README.md` 第 19 行（情境卡連到問卷）在這一輪之前就和頁面不符，不動，驗收報告列出。 | 2026-12-14 |
+| F7 | **偏離 B11、V6，驗收時請使用者確認。** 動工前量到兩份 `qilinfish.css` 本來就不相同：CompanyofOne 那一份（`content/assets/css/qilinfish.css`）多 191 行「Article reading layout P3」（ui-redesign UR10、UR11，提交 015adcc、2c18bea），`qilinfish_web` 沒有任何一行是對方沒有的。要兩份逐字相同，就得把這 191 行套到官網，官網 `/blog/{slug}` 的彙整資訊版面會跟著變，超出這一輪的範圍。決斷：兩份各做同樣的改動（加表格的兩條規則、刪 `.pc-pay*`），原有的 191 行差異維持原狀。V6 改量：換行統一後兩份的差異，動工前和動工後都只有同一段 191 行。這個既有差異要不要同步，由使用者另外決定。 | 2026-12-14 |
+| F8 | PP3 搜出的漏改：(1) `ProductsContentViewBinder.java` 和 `products_content.properties` 檔頭的註解還在描述舊的五段、「不寫產品名稱、不寫金額」，改註解，不改行為（PP1）。(2) `README.md` 的「後續」寫著 Trunifact（當時用改名前的舊名）的對外產品名稱未定，和 D6、D14 相反，改成已定為 Trunifact（PP3）。(3) `preview.html` 是 `tools/build_preview.py` 產生的整站快照，從 b0eddcc（2026-11-21）之後就沒有重新產生過，這一輪不重跑，記在 TR169。(4) `README.md` 第 19 行（情境卡連到問卷）在這一輪之前就和頁面不符，不動，驗收報告列出。 | 2026-12-14 |
 | F9 | `.env.example` 本來就列了官網容器的變數（`LEGAL_NAME=`）。照同樣的格式加一節 `SUBSCRIPTION_SERVER_URL=`（值留空，註解寫明留空時是 `https://trunifact.qilinfish.com`），算在 PP2。 | 2026-12-14 |
 
 ## 採用的預設（不改變已決定的行為，驗收時列出）
 
-- 表格沿用文章表格的樣式 `.bl-table`，加兩條規則讓它在手機寬不受 560px 最小寬度限制。
+- 表格沿用彙整資訊表格的樣式 `.bl-table`，加兩條規則讓它在手機寬不受 560px 最小寬度限制。
 - 規格和票單放這個 repo；追蹤留在 CompanyofOne。快照存到 CompanyofOne 的 `.scratch/tickets/<票單>/`。
 - 直接在 `qilinfish_web` 的工作目錄改，不開 worktree；不碰 `content/articles/09df222c/evidence.json`（使用者正在改）。
 - 不寫 ADR；決定記在這份清單。
@@ -102,7 +102,7 @@
 
 ## 不做的事
 
-- 訂閱伺服器的英文版（TR172）、問卷頁的去留（TR171）、問卷揭曉題和官網文件裡的「依功能分級」「文章 app」（TR169）。
+- 訂閱伺服器的英文版（TR172）、問卷頁的去留（TR171）、問卷揭曉題和官網文件裡的「依功能分級」、Trunifact 改名前的舊名（TR169）。
 - 買之前的下載入口、產品頁其他段落的改寫、入口頁。
 - VPS 部署、Paddle 正式環境（paddle-live PL8，TR166）。
 

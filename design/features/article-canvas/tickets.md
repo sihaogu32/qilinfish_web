@@ -17,7 +17,7 @@
 
 ## AC1　伺服器結構與無 JS 大綱頁
 
-- 範圍：`BlogController` 加 `/blog/{slug}/map`（英文走 `/en` 前綴）；新檔 `ArticleMapBuilder`、`ArticleMapModel`；模板 `templates/blog/map.html`，沒有 `<script>` 也可讀：主題 → 子主題 → 段落 → 事實點，事實點後接 E 編號連結，證據卡集中頁尾各一次並連回事實點（B17）；canonical（B2）、hreflang（P8）；解析結果隨文章包載入快取（P9）；證據卡有 E 編號（P10）。`h2#refs` 不當主題圈（P2）。slug 不存在或語言不符 404（B1）。
+- 範圍：`BlogController` 加 `/blog/{slug}/map`（英文走 `/en` 前綴）；新檔 `ArticleMapBuilder`、`ArticleMapModel`；模板 `templates/blog/map.html`，沒有 `<script>` 也可讀：主題 → 子主題 → 段落 → 事實點，事實點後接 E 編號連結，證據卡集中頁尾各一次並連回事實點（B17）；canonical（B2）、hreflang（P8）；解析結果隨彙整資訊包載入快取（P9）；證據卡有 E 編號（P10）。`h2#refs` 不當主題圈（P2）。slug 不存在或語言不符 404（B1）。
 - 測試：`ArticleMapRealContentTest` 對四篇斷言 B19 四條；`BlogControllerTest` 加路由、404、canonical、hreflang。
 - 不在範圍：畫布 JS、切換鈕、樣式檔。
 - 驗收步驟：`mvn test`；啟動 app，對四篇打 `/map`，看狀態碼、head、頁面；關 JS 開 solo-trust `/map`。
@@ -34,10 +34,10 @@
 
 ## AC3　切換鈕與帶位置
 
-- 範圍：`article.html` 與 `map.html` 頂端同一個切換鈕（中文「逐段閱讀」「全貌閱讀」，英文 "Read in order" "See the whole"，B3）；線性版帶目前 H2 的 id 到 `/map#<id>`，畫布版帶目前主題圈到 `/blog/{slug}#<id>`（B4）；事實點為 0 的文章線性版不顯示鈕（B20）；不記住選擇（B5）。
+- 範圍：`article.html` 與 `map.html` 頂端同一個切換鈕（中文「逐段閱讀」「全貌閱讀」，英文 "Read in order" "See the whole"，B3）；線性版帶目前 H2 的 id 到 `/map#<id>`，畫布版帶目前主題圈到 `/blog/{slug}#<id>`（B4）；事實點為 0 的彙整資訊線性版不顯示鈕（B20）；不記住選擇（B5）。
 - 不在範圍：畫布本身。
-- 驗收步驟：線性版捲到第三個 H2 按切換；畫布層 1 按切換；開零事實點文章的線性版（驗收時是 shadow-ai；2026-11-06 shadow-ai 補標記後改為測試文章包 `test-zh-video`）。
-- 預期證據：兩個方向切換的前後截圖；零事實點文章線性版沒有鈕、`/map` 仍 200（`BlogControllerTest` 的 `test-zh-video` 案例）。
+- 驗收步驟：線性版捲到第三個 H2 按切換；畫布層 1 按切換；開零事實點彙整資訊的線性版（驗收時是 shadow-ai；2026-11-06 shadow-ai 補標記後改為測試彙整資訊包 `test-zh-video`）。
+- 預期證據：兩個方向切換的前後截圖；零事實點彙整資訊線性版沒有鈕、`/map` 仍 200（`BlogControllerTest` 的 `test-zh-video` 案例）。
 - 停止條件：某篇 H2 沒有 id。
 
 ## AC4　導覽路徑與看過記號

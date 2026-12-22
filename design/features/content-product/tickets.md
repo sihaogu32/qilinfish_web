@@ -1,4 +1,4 @@
-# 文章 app 產品頁與問卷（content-product）票單
+# Trunifact 產品頁與問卷（content-product）票單
 
 狀態：CP1–CP11 已驗收（2026-11-04，a44f52b）。CP12、CP13 已驗收（2026-11-21，b0eddcc）。規格：`spec.md`（同目錄）。決策編號：規格未決第 N 項定案為 D(30+N)；拆票時的缺口定案為 D55–D61（見檔尾「已定案」）。
 
@@ -8,12 +8,12 @@
 |---|---|---|---|---|
 | CP1 | 查核頁與查核問卷搬家，`/survey` 301 | B7、B26、B27、B29 | — | 已驗收 2026-11-04 a44f52b |
 | CP2 | 導覽列拿掉「填寫問卷」 | B28 | CP1 | 已驗收 2026-11-04 a44f52b |
-| CP3 | 文章 app 問卷：填完送出，新表多一列 | B16–B18、B22–B25 | CP1 | 已驗收 2026-11-04 a44f52b |
+| CP3 | Trunifact 問卷：填完送出，新表多一列 | B16–B18、B22–B25 | CP1 | 已驗收 2026-11-04 a44f52b |
 | CP4 | 問卷盲問：先問，按「下一步」才揭曉，然後鎖住 | B19–B21 | CP3 | 已驗收 2026-11-04 a44f52b |
-| CP5 | 文章 app 產品頁五段（示範先不能點） | B8、B11、B13–B15 | CP3 | 已驗收 2026-11-04 a44f52b |
+| CP5 | Trunifact 產品頁五段（示範先不能點） | B8、B11、B13–B15 | CP3 | 已驗收 2026-11-04 a44f52b |
 | CP6 | 產品頁示範：點一句展開證據 | B9、B10 | CP5 | 已驗收 2026-11-04 a44f52b |
-| CP7 | 有證據標記的文章，最後多一行連到產品頁 | B30 | CP1、CP5 | 已驗收 2026-11-04 a44f52b |
-| CP8 | 產品頁「實際案例」自動列出有證據標記的文章 | B12 | CP5、CP7 | 已驗收 2026-11-04 a44f52b |
+| CP7 | 有證據標記的彙整資訊，最後多一行連到產品頁 | B30 | CP1、CP5 | 已驗收 2026-11-04 a44f52b |
+| CP8 | 產品頁「實際案例」自動列出有證據標記的彙整資訊 | B12 | CP5、CP7 | 已驗收 2026-11-04 a44f52b |
 | CP9 | `/products` 改成入口頁（內容卡先用占位圖） | B1–B6 | CP1、CP5 | 已驗收 2026-11-04 a44f52b |
 | CP10 | 內容卡示意圖換上（完成才能上線，D56） | B4（圖） | CP9 | 已驗收 2026-11-04 a44f52b |
 | CP11 | `preview.html` 涵蓋新頁 | B32 | CP1–CP9 | 已驗收 2026-11-04 a44f52b |
@@ -47,7 +47,7 @@ B31（英文頁）不單獨開票。每一張票都交付中文頁與英文頁�
   - B7：`/products/verify` 顯示現有查核產品頁，文字與圖片和現在的 `/products` 相同。這張票不改 `/products`，`/products` 照舊顯示查核頁（CP9 才換成入口頁）。
   - B26：`/survey/verify` 顯示現有查核問卷，`?pick=` 預選照舊，送出存進 `survey` 表。
   - B27：GET `/survey`、`/en/survey` 回 301 到 `/survey/verify`、`/en/survey/verify`，帶過整個 query string（含 `?pick=<值>`，D60）。
-  - B29：部落格文章 `.bl-invite` 的問卷按鈕連到 `/survey/verify`、`/en/survey/verify`。
+  - B29：部落格彙整資訊 `.bl-invite` 的問卷按鈕連到 `/survey/verify`、`/en/survey/verify`。
   - POST `/survey`、`/en/survey` 照舊收下，存進 `survey` 表，顯示和 `/survey/verify` 送出後相同的結果頁。只有 GET 做 301，不用 308（D55）。
 - 範圍（卡點 b：以下全部在同一張票）：
   - `ProductsController.java:25-41`：`/products/verify` 用同一份 ViewBinder 與模板。`/products` 暫時也顯示同一頁。
@@ -74,7 +74,7 @@ B31（英文頁）不單獨開票。每一張票都交付中文頁與英文頁�
   3. `curl -I` 打 B27 的四個網址，加上 `/survey?pick=verify&utm_source=x`。
   4. 打開 `/survey/verify?pick=verify`，看預選；送一份。用 `curl -X POST` 對 `/survey`、`/en/survey` 各送一份（模擬舊快取頁）。
   5. 每次送出前後，查 `survey` 表的列數與最後一筆舊列。
-  6. 打開四篇文章（`solo-trust`、`ai-handover`、`shadow-ai`、`shadow-ai-en`），看 `.bl-invite` 按鈕的 `href`。
+  6. 打開四份彙整資訊（`solo-trust`、`ai-handover`、`shadow-ai`、`shadow-ai-en`），看 `.bl-invite` 按鈕的 `href`。
   7. 在 `backend/src/main/resources/templates/` 搜尋 `'/survey'`（後面不是 `/verify`），結果是 0。
   8. 跑 `python tools/build_preview.py`。
 - 預期證據：
@@ -82,7 +82,7 @@ B31（英文頁）不單獨開票。每一張票都交付中文頁與英文頁�
   - 兩組截圖並排，相同。
   - 五個 `curl -I`：`HTTP/1.1 301`，`Location` 分別是 `/survey/verify`、`/survey/verify?pick=verify`、`/en/survey/verify`、`/en/survey/verify?pick=verify`、`/survey/verify?pick=verify&utm_source=x`。
   - `sqlite3`（或 `python -c "import sqlite3..."`）查 `SELECT COUNT(*) FROM survey` 與最後一筆舊列：三次送出後多三列，舊列不變。
-  - 四篇文章 `.bl-invite` 按鈕的 HTML。
+  - 四份彙整資訊 `.bl-invite` 按鈕的 HTML。
   - `build_preview.py` 結束碼 0。
 - 停止條件：
   - 截圖比對有差異，且差異不是網址。
@@ -100,12 +100,12 @@ B31（英文頁）不單獨開票。每一張票都交付中文頁與英文頁�
 - 相依：CP1。
 - 依據的決策：D44（產品頁與問卷頁都標「產品方案」）。
 - 驗收步驟：
-  1. 逐頁打開中英各頁（about、products、products/verify、cases、contact、resources、blog、一篇文章、survey/verify），看導覽列。
+  1. 逐頁打開中英各頁（about、products、products/verify、cases、contact、resources、blog、一份彙整資訊、survey/verify），看導覽列。
   2. 在 `/survey/verify` 看「產品方案」有沒有標成目前頁。
 - 預期證據：`mvn test` 全綠；`curl` 每頁輸出 `grep -c 'nav.survey\|填寫問卷'` 在導覽列區段是 0；`/survey/verify` 導覽列截圖。
 - 停止條件：拿掉之後有頁面出現 `nav.survey` 原字（key 沒刪乾淨）。
 
-## CP3 文章 app 問卷：填完送出，新表多一列
+## CP3 Trunifact 問卷：填完送出，新表多一列
 
 - 交付的行為：
   - B16：開場一句標題、一句為什麼問、三項承諾。
@@ -205,7 +205,7 @@ B31（英文頁）不單獨開票。每一張票都交付中文頁與英文頁�
 
 （實作時填。）
 
-## CP5 文章 app 產品頁五段（示範先不能點）
+## CP5 Trunifact 產品頁五段（示範先不能點）
 
 - 交付的行為：
   - B8：H1「每一句都查得到出處」；下面是摘錄（中文附錄 B、英文附錄 C）。這張票只顯示摘錄文字，點了沒有反應（CP6 做）。
@@ -242,7 +242,7 @@ B31（英文頁）不單獨開票。每一張票都交付中文頁與英文頁�
 
 - 交付的行為：
   - B9：在摘錄裡點任何一句（手機輕觸），那一句旁邊展開原文引句、限定條件、原始網址。限定條件一定和引句一起顯示。
-  - B10：引句與限定條件寫在網站自己的文案（i18n `pc.` 前綴）。文章包不變。
+  - B10：引句與限定條件寫在網站自己的文案（i18n `pc.` 前綴）。彙整資訊包不變。
 - 範圍：
   - 模板 `products_content.html`：每一句標成可操作的元素（可用 Tab 移到、Enter 展開），旁邊放證據面板。
   - i18n：中文 E10、E12（附錄 B）；英文 E12（附錄 C）。逐字照附錄。
@@ -270,44 +270,44 @@ B31（英文頁）不單獨開票。每一張票都交付中文頁與英文頁�
 
 （實作時填。）
 
-## CP7 有證據標記的文章，最後多一行連到產品頁
+## CP7 有證據標記的彙整資訊，最後多一行連到產品頁
 
-- 交付的行為：B30。`body.html` 有至少一個 `<sup class="cite" data-e="…">` 的文章，最後多一行「這篇文章由麒麟魚的內容工具製作，每一句都查得到出處 →」，連到 `/products/content`；英文文章用英文文案，連到 `/en/products/content`。沒有標記的文章沒有這一行。文章包與 CompanyofOne 不改。
+- 交付的行為：B30。`body.html` 有至少一個 `<sup class="cite" data-e="…">` 的彙整資訊，最後多一行「這份彙整資訊由麒麟魚的內容工具製作，每一句都查得到出處 →」，連到 `/products/content`；英文彙整資訊用英文文案，連到 `/en/products/content`。沒有標記的彙整資訊沒有這一行。彙整資訊包與 CompanyofOne 不改。
 - 範圍：
   - `ArticlePackageRepository.java`：在 `loadOne` 用 `findCtaPosition`（`:168-187`）已經解析的 jsoup `Document`（`:169`），`select("sup.cite[data-e]")` 算一個布林。啟動時算一次（卡點 f）。**一定要篩 `data-e`**：測試 fixture `test-en-image`、`test-zh-video` 有沒有 `data-e` 的 `sup.cite`。
   - `ArticlePackageModel.java`：加布林欄位，比照 `bodyBeforeCta`（`:23`、`:64-65`）。mapper 開 `FAIL_ON_UNKNOWN_PROPERTIES`（`ArticlePackageRepository.java:52`），這個欄位只由程式設定，不從 `article.json` 讀。
   - `blog/article.html`：`:58` 之後、`</article>` 之前加一行，`th:if` 用這個布林。位置在參考資料清單之後、頁尾之前。
   - i18n：`blog(_en).properties` 加兩個 key，用獨立前綴（例如 `blog.sourced.`）。
-  - 測試：在 `src/test/resources/articles/` 新增有 `data-e` 的 fixture（或在現有 fixture 加一個），`ArticlePackageRepositoryTest` 測布林；`BlogControllerTest` 測有標記的文章有這一行、連結正確，沒有標記的文章沒有。
+  - 測試：在 `src/test/resources/articles/` 新增有 `data-e` 的 fixture（或在現有 fixture 加一個），`ArticlePackageRepositoryTest` 測布林；`BlogControllerTest` 測有標記的彙整資訊有這一行、連結正確，沒有標記的彙整資訊沒有。
 - 相依：CP1（同改 `article.html` 與 `BlogControllerTest`）、CP5（連結目標要先存在）。
 - 依據的決策：D45（位置在參考資料清單之後、頁尾之前）、D31、D58（文案）。
 - 英文文案隨票附對照表，使用者驗收時審。
 - 驗收步驟：
-  1. 打開 `solo-trust`、`ai-handover`、`shadow-ai`、`shadow-ai-en`，看文章最後。
+  1. 打開 `solo-trust`、`ai-handover`、`shadow-ai`、`shadow-ai-en`，看彙整資訊最後。
   2. 點那一行，到正確語言的產品頁。
   3. `git diff content/` 沒有改動。
-- 預期證據：`mvn test` 全綠（含新測試）；四篇文章最後的 HTML 片段：前兩篇有、後兩篇沒有；兩張截圖；`git diff content/` 沒有輸出。
+- 預期證據：`mvn test` 全綠（含新測試）；四份彙整資訊最後的 HTML 片段：前兩篇有、後兩篇沒有；兩張截圖；`git diff content/` 沒有輸出。
 - 停止條件：判斷結果和規格「今天的結果」不同（例如 `shadow-ai` 被判成有標記），停下來查 fixture 與篩選條件。
 
 ### 英文對照
 
 （實作時填。）
 
-## CP8 產品頁「實際案例」自動列出有證據標記的文章
+## CP8 產品頁「實際案例」自動列出有證據標記的彙整資訊
 
-- 交付的行為：B12。第 3 段列出有證據標記的文章，每一篇連到文章頁。判斷規則和 CP7 相同。該語言沒有任何有證據標記的文章時，第 3 段整段隱藏（D59）。
+- 交付的行為：B12。第 3 段列出有證據標記的彙整資訊，每一份連到彙整資訊頁。判斷規則和 CP7 相同。該語言沒有任何有證據標記的彙整資訊時，第 3 段整段隱藏（D59）。
 - 範圍：
-  - 產品頁 ViewBinder：用 `ArticlePackageRepository` 的 `findByLang` 加 CP7 的布林篩選，只列同語言文章。
+  - 產品頁 ViewBinder：用 `ArticlePackageRepository` 的 `findByLang` 加 CP7 的布林篩選，只列同語言彙整資訊。
   - 模板 `products_content.html` 第 3 段：用部落格清單的卡片樣式（`templates/fragments/blog.html`），顯示封面、標題、日期。
   - 模板用 `th:if` 判斷清單是否為空；空的就不輸出第 3 段（含段落標題）。
-  - 測試：用測試文章包（有標記一篇、沒標記一篇）跑一次，產品頁只列有標記的那篇；中英頁各只列同語言文章。另用一組該語言全部沒有標記的測試文章包，第 3 段（含標題）不出現在輸出裡。
+  - 測試：用測試彙整資訊包（有標記一份、沒標記一份）跑一次，產品頁只列有標記的那一份；中英頁各只列同語言彙整資訊。另用一組該語言全部沒有標記的測試彙整資訊包，第 3 段（含標題）不出現在輸出裡。
 - 相依：CP5、CP7。
-- 依據的決策：D46（只列同語言；用部落格清單卡片）、D59（沒有文章就整段隱藏）。
+- 依據的決策：D46（只列同語言；用部落格清單卡片）、D59（沒有彙整資訊就整段隱藏）。
 - 英文文案：段落標題隨票附對照表，使用者驗收時審（D58）。
 - 驗收步驟：
   1. 打開 `/products/content`：列出 `solo-trust`，沒有 `shadow-ai`。
   2. 打開 `/en/products/content`：列出 `ai-handover`，沒有 `shadow-ai-en`。
-  3. 點每一張卡，文章頁打得開。
+  3. 點每一張卡，彙整資訊頁打得開。
   4. 空清單：跑「全部沒有標記」那組測試，確認第 3 段整段不在輸出裡，第 2 段之後直接接第 4 段。
 - 預期證據：`mvn test` 全綠（含空清單測試）；中英第 3 段截圖；空清單測試的輸出（第 3 段標題的 key 與文字都不在頁面裡）。
 - 停止條件：清單結果和規格「今天的結果」不同，停下來查 CP7 的判斷。
@@ -451,7 +451,7 @@ CP1 ─┬─ CP2
   2. 每張票的「英文對照」，請使用者審中英文文案（P3、D31、D58）。
   3. 兩份 `qilinfish.css` 的 `cmp` 結果（沒有輸出）。
   4. `mvn test` 全綠與 `build_preview.py` 結束碼 0。
-- **產品頁驗收時，提醒使用者 README「後續」裡「每篇部落格文章都能點一句看出處」那一項**（D21）。`/products/content` 的示範目前是手寫在網站裡的兩筆證據，做完那一項後要改讀文章包。
+- **產品頁驗收時，提醒使用者 README「後續」裡「每份部落格彙整資訊都能點一句看出處」那一項**（D21）。`/products/content` 的示範目前是手寫在網站裡的兩筆證據，做完那一項後要改讀彙整資訊包。
 - CP10 若還沒完成，入口頁是占位圖。使用者可以先驗收其他票，但**CP10 完成才能上線**（D56）。驗收 B4 時，檢查內容卡不是占位圖。
 - 驗收通過後：本檔與 `spec.md` 的狀態欄蓋驗收戳記（日期、提交 hash）；`CONTEXT.md`、README 跟著更新的部分一起提交。
 
@@ -465,7 +465,7 @@ CP1 ─┬─ CP2
 | B4 的驗收在 CP10 完成前過不了 | D56：CP10 完成才能上線 | CP9、CP10、整份驗收 |
 | B13–B14 搜「30」「150」會誤判 | D57：搜 `US$`、`$150`、`$30`、`150 美元`、`30 美元` | CP5 |
 | 中文文案不完整（問卷開場、B11 說明句、B15 後文、B3/B4「……」） | D58：中英文文案都由助理起草，各票附對照表；「……」由起草完整列舉 | 全部有文案的票 |
-| 「實際案例」沒有文章時顯示什麼 | D59：整段隱藏 | CP8 |
+| 「實際案例」沒有彙整資訊時顯示什麼 | D59：整段隱藏 | CP8 |
 | B27 只講 `?pick=` | D60：301 帶整個 query string | CP1 |
 | POST `/survey` 和 B27 的範圍 | D55：POST 照收、GET 301，不用 308 | CP1 |
 | 沒有 JavaScript 時盲問小字 | D61：不顯示 | CP4 |

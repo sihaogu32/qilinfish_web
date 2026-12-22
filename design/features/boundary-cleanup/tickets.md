@@ -24,7 +24,7 @@
 
 ## WC2　操作文件和程式相符、狀態照現況
 
-- 範圍：`license-server/OPERATIONS.md`（開頭的說明、第 2 節第 8 步、第 6 節改成在這個專案發版；第 1、9、10 步和第 12 節的「上線時驗證」逐項對紀錄；第 11 節引用的不存在的檔；還原說明信）、`DEPLOY.md`（`ADMIN-REQ` 寫進哪個檔、`ls-logs` 印哪些行、「上線一篇文章」）、`license-server/README.md`（「測試用」的標題、管理請求的標示、SSH 轉埠、`--paddle-api` 的預設、`start.ps1` 的參數表）、`README.md` 和 `CONTEXT.md` 的文章包說明、`deploy/tunnel-ingress.example.yml` 的步驟編號。
+- 範圍：`license-server/OPERATIONS.md`（開頭的說明、第 2 節第 8 步、第 6 節改成在這個專案發版；第 1、9、10 步和第 12 節的「上線時驗證」逐項對紀錄；第 11 節引用的不存在的檔；還原說明信）、`DEPLOY.md`（`ADMIN-REQ` 寫進哪個檔、`ls-logs` 印哪些行、「上線一篇彙整資訊」）、`license-server/README.md`（「測試用」的標題、管理請求的標示、SSH 轉埠、`--paddle-api` 的預設、`start.ps1` 的參數表）、`README.md` 和 `CONTEXT.md` 的彙整資訊包說明、`deploy/tunnel-ingress.example.yml` 的步驟編號。
 - 驗收步驟：每一處對照程式（`LicenseServer.java`、`deploy/` 的檔、`start*.ps1`）和提交紀錄。
 - 預期證據：每一處改前、改後；對照的程式行號或提交。狀態從「上線時驗證」改成「已做」的每一項，附寫著它做過的紀錄（檔案行號或提交）；找不到紀錄的不改。
 

@@ -69,7 +69,7 @@
 | D5 | 已驗收的三輪規格和票單留在 CompanyofOne，舊路徑不改寫，標頭加「程式位置」；未結的追蹤項目改新路徑；`OPERATIONS.md` 和 README 跟著程式改 | 使用者 | 2026-12-10 |
 | D6 | 規格和票單放 `qilinfish_web/design/features/license-server-move/`；追蹤留在 CompanyofOne | 使用者 | 2026-12-10 |
 | D7 | 術語定義留在 CompanyofOne，補「訂閱伺服器」；`qilinfish_web` 加一行指路 | 使用者 | 2026-12-10 |
-| D8 | 不改網站的「訂閱」和「文章 app」；指路寫明以 CompanyofOne 為準；衝突登記為 TR169 | 使用者 | 2026-12-10 |
+| D8 | 不改網站的「訂閱」和 Trunifact 改名前的舊名條目；指路寫明以 CompanyofOne 為準；衝突登記為 TR169 | 使用者 | 2026-12-10 |
 | D9 | sandbox 憑證檔放 `qilinfish_web\.scratch\`；`.gitignore` 加 `.scratch/`；`stop-paddle.ps1` 的問題登記為 TR168 | 使用者 | 2026-12-10 |
 | D10 | 本機的 `data\` 整個搬到新位置，原位置不留 | 使用者 | 2026-12-10 |
 | D11 | 驗收量 V1–V7；不量安裝 exe、`app/` 的 Maven 測試、真的 sandbox 交易；VPS 步驟進 TR166；`README.md`、`DEPLOY.md` 各加一行 | 使用者 | 2026-12-10 |

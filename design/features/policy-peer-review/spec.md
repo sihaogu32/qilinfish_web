@@ -25,19 +25,19 @@
    - 中文：`Early Access 表示 Trunifact 還在持續開發，功能可能增加、調整或移除。這不影響你取消訂閱和申請退款的權利。`
    - 英文：`Early Access means that Trunifact is still being developed, and features may be added, changed or removed. This does not affect your right to cancel your subscription or ask for a refund.`
 2. 第 4 段最後新增一項：
-   - 中文：`訂閱結束後，Trunifact 最晚在一天後停止運作，之後就不能再使用，包括查看和匯出文章。你的文章和檔案仍然留在你的電腦上，我們不會刪除。請在訂閱結束之前，匯出你需要的文章。重新訂閱後，你可以繼續使用原來的內容。`
-   - 英文：`After your subscription ends, Trunifact stops working within one day. You can then no longer use it, and this includes viewing and exporting articles. Your articles and files stay on your computer, and we do not delete them. Please export the articles you need before your subscription ends. If you subscribe again, you can continue with the same content.`
+   - 中文：`訂閱結束後，Trunifact 最晚在一天後停止運作，之後就不能再使用，包括查看和匯出彙整資訊。你的彙整資訊和檔案仍然留在你的電腦上，我們不會刪除。請在訂閱結束之前，匯出你需要的彙整資訊。重新訂閱後，你可以繼續使用原來的內容。`
+   - 英文：`After your subscription ends, Trunifact stops working within one day. You can then no longer use it, and this includes viewing and exporting compiled information. Your compiled information and files stay on your computer, and we do not delete them. Please export the compiled information you need before your subscription ends. If you subscribe again, you can continue with the same content.`
 3. 第 7 段的清單變成下面 7 項，順序如下。
 
    中文：
 
-   1. 你用 Trunifact 產出的文章和其他內容，在你和我們之間歸你所有。我們不主張這些內容的權利。（不改）
+   1. 你用 Trunifact 產出的彙整資訊和其他內容，在你和我們之間歸你所有。我們不主張這些內容的權利。（不改）
    2. 我們只提供框架，不提供任何形式的答案。你必須對產出負責任。
    3. AI 產出的內容可能有錯誤、遺漏或過時的資訊。Trunifact 的查核能幫你找出一部分問題，但不能保證找出全部。（不改）
    4. AI 產出的內容不是法律、醫療、財務或其他專業建議。需要專業判斷時，請找合格的專業人員。AI 也可能為別人產出相似的內容，所以我們不保證你的內容獨一無二。
    5. 發表或使用之前，請自己檢查內容。（刪掉後面的「你要為你發表和使用的內容負責。」，由第 2 項取代）
    6. 你放進 Trunifact 的資料（例如上傳的檔案），你要有權利使用。（不改）
-   7. 你的文章和檔案存在你的電腦上。我們沒有副本，也不能幫你救回。請自己備份重要的內容。
+   7. 你的彙整資訊和檔案存在你的電腦上。我們沒有副本，也不能幫你救回。請自己備份重要的內容。
 
    英文：
 
@@ -47,7 +47,7 @@
    4. AI output is not legal, medical, financial or other professional advice. When you need professional judgment, ask a qualified professional. AI can also produce similar content for other people, so we do not promise that your content is unique.
    5. Check the content yourself before you publish or use it.
    6. （不改）
-   7. Your articles and files are stored on your computer. We have no copy and cannot recover them for you. Please back up important content yourself.
+   7. Your compiled information and files are stored on your computer. We have no copy and cannot recover them for you. Please back up important content yourself.
 
 4. 第 8 段的清單，在「轉售或分享你的訂閱」之前新增四項：
 
@@ -88,8 +88,8 @@
 ### 隱私權政策（`/privacy`、`/en/privacy`）
 
 11. 第 6 段第 1 項，「Trunifact 用你自己的 API key…」那一句換掉，後面新增一句：
-    - 中文：`Trunifact 用你自己的 API key，把你的 brief、提示、文章內容、你上傳的檔案的文字、AI 產生的圖片，以及研究和查核時讀到的網頁內容送給它們。請不要上傳你不想交給這些服務的資料。`
-    - 英文：`Trunifact uses your own API key and sends them your briefs, prompts, article content, the text of the files you upload, the images the AI generates, and the web page content read during research and checking. Please do not upload material that you do not want to give to these services.`
+    - 中文：`Trunifact 用你自己的 API key，把你的 brief、提示、彙整資訊、你上傳的檔案的文字、AI 產生的圖片，以及研究和查核時讀到的網頁內容送給它們。請不要上傳你不想交給這些服務的資料。`
+    - 英文：`Trunifact uses your own API key and sends them your briefs, prompts, compiled information, the text of the files you upload, the images the AI generates, and the web page content read during research and checking. Please do not upload material that you do not want to give to these services.`
 12. 第 8 段的前三項換成下面五項。其餘三項（訂閱還有效時刪除、加密的備份、Paddle 的交易資料）不改。
 
     中文：
@@ -165,4 +165,4 @@
 2. P10 承諾「不再需要時刪除」，程式沒有自動刪除（TR164），要由使用者手動清理。
 3. P1、P3 的通知和部分退款沒有自動化，發生時要由使用者寄信和在 Paddle 處理。終止通知和部分退款的步驟在 `license-server/OPERATIONS.md` 第 13 節（2026-12-17）；漲價通知（P3）還沒有步驟。
 4. 每日備份要到部署時才啟用（CompanyofOne TR166）。隱私權政策寫了備份是加密的，開賣前要確認備份在跑、網站和訂閱伺服器都只走 https。
-5. 匯出按鈕只有已驗收的文章有；其他文章的檔案仍然在買家的電腦上。
+5. 匯出按鈕只有已驗收的主題有；其他主題的檔案仍然在買家的電腦上。

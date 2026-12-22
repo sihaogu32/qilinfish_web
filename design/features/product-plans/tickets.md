@@ -57,7 +57,7 @@
 **範圍**
 
 - CompanyofOne `CONTEXT.md`：「學習區」「腦力激盪區」各補英文名稱（B12）。
-- `qilinfish_web` `CONTEXT.md`：「文章 app」條目的「（名稱暫定）」改成「對外名稱是 Trunifact」（B13）。
+- `qilinfish_web` `CONTEXT.md`：Trunifact 條目（當時用改名前的舊名）的「（名稱暫定）」改成「對外名稱是 Trunifact」（B13）。
 - `design/features/content-product/spec.md`、`tickets.md`：標頭各加一行註記（B14、D13）。
 - CompanyofOne `docs/tracking.md`：TR169、TR171、TR172（B15）。
 - 搜尋兩個 repo 裡還在描述舊產品頁結構的文件（`README.md`、`DEPLOY.md`、其他規格），列出來；已驗收的規格內文不改寫，其他由 Fable 決斷。

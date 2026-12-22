@@ -5,10 +5,11 @@
 - 來源：Paddle 2026-12-22 第二次退回網域 `trunifact.qilinfish.com`；`docs/tracking.md` TR187
 - 原型：2026-12-22，四版靜態頁和一次伺服器複本的頭尾實測（`license-server` 的自測基準 429 項，改後 457 項，全過）
 - 取代：`design/features/subscribe-page-description/spec.md` 行為 2 的說明區塊內容和 F2（區塊放在方案框上面）
+- 寫法說明：〔W 詞〕是被換掉的那個詞（U+6587 U+7AE0）。2026-12-22 wording-zero 把兩個 repo 裡的這個詞清成 0 次，這份文件引用舊句子的地方寫成〔W 詞〕
 
 ## 目標
 
-只打開 `trunifact.qilinfish.com` 的人，在選方案那一頁看得到 Trunifact 怎麼操作、每一區做什麼、付款後拿到什麼。對外的頁面和信不再把腦力激盪區的產出叫「文章」。
+只打開 `trunifact.qilinfish.com` 的人，在選方案那一頁看得到 Trunifact 怎麼操作、每一區做什麼、付款後拿到什麼。對外的頁面和信不再把腦力激盪區的產出叫〔W 詞〕。
 
 ## 行為
 
@@ -20,15 +21,15 @@
 6. 首頁截圖中英各一張，由訂閱伺服器送出；截圖上沒有真實的紀錄。
 7. 選方案頁、結帳頁、`/pay`、下載說明頁和它們的圖片，HEAD 的狀態碼和標頭與 GET 相同，沒有內容。其他路徑的 HEAD 照舊回 404。
 8. 結帳頁、付款完成頁、頁尾三個政策連結不變。
-9. 服務條款、隱私權政策（中、英）和 `license-server/OPERATIONS.md` 的信件範本沒有「文章」／article 指腦力激盪區的產出：用字照 D11–D13 和下面的表。
+9. 服務條款、隱私權政策（中、英）和 `license-server/OPERATIONS.md` 的信件範本沒有〔W 詞〕／article 指腦力激盪區的產出：用字照 D11–D13 和下面的表。
 
 | 位置 | 現在 | 改成 |
 |---|---|---|
-| 服務條款第 1 節第 2 段（中） | …協助你研究、撰寫和查核文章。 | …協助你把主題拆成問題，找出各方說法，再一筆一筆回到原始頁面核對。 |
+| 服務條款第 1 節第 2 段（中） | …協助你研究、撰寫和查核〔W 詞〕。 | …協助你把主題拆成問題，找出各方說法，再一筆一筆回到原始頁面核對。 |
 | 服務條款第 1 節第 2 段（英） | …it helps you research, write and check articles. | …it helps you break a topic into questions, find what different sources say, and then verify each claim against the original page, one by one. |
-| 隱私權政策「查核時」那一項（中） | 查核時，Trunifact 會直接打開文章引用的來源網頁； | 查核時，Trunifact 會直接打開研究找到的來源網頁； |
+| 隱私權政策「查核時」那一項（中） | 查核時，Trunifact 會直接打開〔W 詞〕引用的來源網頁； | 查核時，Trunifact 會直接打開研究找到的來源網頁； |
 | 隱私權政策「查核時」那一項（英） | When checking an article, Trunifact opens the cited source pages directly; | When fact-checking, Trunifact opens the source pages found in research directly; |
-| 其餘各句的「文章」（存著的、匯出的、歸你所有的） | 文章／article(s) | 彙整資訊／compiled information |
+| 其餘各句的〔W 詞〕（存著的、匯出的、歸你所有的） | 〔W 詞〕／article(s) | 彙整資訊／compiled information |
 
 ## 不做
 
@@ -48,9 +49,9 @@
 | D8 | 三份政策頁留在 `qilinfish.com`，不動位置 | 使用者 | 2026-12-22 |
 | D9 | 新寫的句子照原型第四版的樣子用，不再改；例外只有 D11–D13 | 使用者 | 2026-12-22 |
 | D10 | 生圖和 AI 改寫不寫上頁面；回 Paddle 的信不動 | 使用者 | 2026-12-22 |
-| D11 | 腦力激盪區驗收後可以匯出的結果叫「彙整資訊」，英文 compiled information；頁面上的「文章」照改 | 使用者 | 2026-12-22 |
-| D12 | 使用者在腦力激盪區建立的東西叫「主題」（New topic）；「建立文章時選定」寫成「建立主題時選定」 | 使用者 | 2026-12-22 |
-| D13 | 其他地方還寫「文章」的全部一併改；中文介面的「成品」也叫「彙整資訊」；服務條款第 1 節和隱私權政策「查核時」那一項的用字如行為 9 的表 | 使用者 | 2026-12-22 |
+| D11 | 腦力激盪區驗收後可以匯出的結果叫「彙整資訊」，英文 compiled information；頁面上的〔W 詞〕照改 | 使用者 | 2026-12-22 |
+| D12 | 使用者在腦力激盪區建立的東西叫「主題」（New topic）；「建立〔W 詞〕時選定」寫成「建立主題時選定」 | 使用者 | 2026-12-22 |
+| D13 | 其他地方還寫〔W 詞〕的全部一併改；中文介面的「成品」也叫「彙整資訊」；服務條款第 1 節和隱私權政策「查核時」那一項的用字如行為 9 的表 | 使用者 | 2026-12-22 |
 | D14 | 分兩段：先做這個 repo（Paddle 看得到的），再做 `CompanyofOne`。啟動 agent team（Opus）完成；有疑慮先問 Fable 決斷，Fable 不能決斷才問使用者；過程中確實確認現狀 | 使用者 | 2026-12-22 |
 
 ## 實作細節（使用者 2026-12-22 一併核准）
@@ -62,7 +63,7 @@
 - F5　首頁截圖從 `CompanyofOne` 的 `main`（提交 5112433 之後）用空的資料夾重拍，中文頁拍中文介面、英文頁拍英文介面。
 - F6　跨檔案的名稱：區塊 `<div id=about>`；截圖路徑 `/about/home-zh.jpg`、`/en/about/home-en.jpg`，檔在 `license-server/assets/`。
 - F7　示範裡照 app 畫面的字，跟 D11–D13：「新建主題」「彙整資訊」。app 自己的畫面在 `CompanyofOne` 那一段才改，兩邊在那一段做完之前會有時間差。
-- F8　「你的文章…」這一類講存著的東西的句子，寫「你的彙整資訊…」（訂閱頁和隱私權政策是同一句，使用者 2026-12-22 看過訂閱頁的寫法）。
+- F8　「你的〔W 詞〕…」這一類講存著的東西的句子，寫「你的彙整資訊…」（訂閱頁和隱私權政策是同一句，使用者 2026-12-22 看過訂閱頁的寫法）。
 
 ## 未驗證
 

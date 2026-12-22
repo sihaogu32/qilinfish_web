@@ -7,11 +7,11 @@
 
 ## 目標
 
-`qilinfish.css`、`qilinfish.js` 只留有頁面在用的東西。官網的頁面、文章和文章地圖的畫面和行為都不變。
+`qilinfish.css`、`qilinfish.js` 只留有頁面在用的東西。官網的頁面、彙整資訊和部落格的地圖頁的畫面和行為都不變。
 
 ## 行為
 
-1. 官網的每一種頁（中、英）、4 篇文章和文章地圖，清理前後逐元素的計算樣式相同，捲完之後的 DOM 相同，沒有新的 console 錯誤。
+1. 官網的每一種頁（中、英）、4 份彙整資訊和部落格的地圖頁，清理前後逐元素的計算樣式相同，捲完之後的 DOM 相同，沒有新的 console 錯誤。
 2. 這個 repo 的 `qilinfish.css`、`qilinfish.js` 和 `CompanyofOne` 的 `content/assets/` 兩份逐字相同（`cmp` 通過）。
 3. `backend/src/main/resources/static/media/` 沒有 `bp_*` 檔。
 4. `docs/tracking.md` 沒有 TR180。

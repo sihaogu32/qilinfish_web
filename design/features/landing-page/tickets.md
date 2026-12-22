@@ -7,7 +7,7 @@
 | 票單 | 一個可觀察的行為 | 行為 | 驗收 | 相依 | 狀態 |
 |---|---|---|---|---|---|
 | LP1 | 產品頁是六段的 landing page，三個示範可以點 | B1–B11、B14–B16 | V1–V6、V8–V10、V13 | 無 | 已完成（2026-12-16 驗收，提交 f1ab30c；CompanyofOne 1c3c422） |
-| LP2 | `/products` 和文章結尾用新的定位 | B12、B13 | V1、V7 | 無 | 已完成（2026-12-16 驗收，提交 2f2f550） |
+| LP2 | `/products` 和彙整資訊結尾用新的定位 | B12、B13 | V1、V7 | 無 | 已完成（2026-12-16 驗收，提交 2f2f550） |
 | LP3 | 文件、術語和追蹤與新的頁面一致 | D9、F9 | 逐項核對 | LP1、LP2、LP4 | 已完成（2026-12-16 驗收，提交 990daa5；CompanyofOne 5a9b271） |
 | LP4 | 頁面示範的就是產品真實的輸出 | B6、B7 | V2、V11、V12 | LP1 | 已完成（2026-12-16 驗收，提交 61cae60；CompanyofOne 449c03c） |
 
@@ -31,14 +31,14 @@
 
 **停止條件**：規格的停止條件；`findPassage`、`findEvidenceMarkedByLang` 或要刪的樣式還有別人在用（留著並回報）。
 
-## LP2 `/products` 和文章結尾用新的定位
+## LP2 `/products` 和彙整資訊結尾用新的定位
 
 狀態：已完成（2026-12-16 驗收，提交 2f2f550）
 
 **範圍**
 
 - `i18n/products_index.properties`、`products_index_en.properties`：卡片標題、搜尋說明（B12）。
-- `i18n/blog.properties`、`blog_en.properties`：文章結尾那一行（B13）。
+- `i18n/blog.properties`、`blog_en.properties`：彙整資訊結尾那一行（B13）。
 - `ProductsIndexControllerTest`、`BlogControllerTest` 對應的斷言。
 
 **驗收步驟與預期證據**：V1、V7。
