@@ -96,7 +96,7 @@ class LegalPagesTest {
         assertThat(ok("/en/terms")).contains(RESELLER);
         // subscribe-page-demo behaviour 9: section 1 paragraph 2 says what the brainstorming zone does, not "articles"
         assertThat(ok("/terms")).contains("<p>Trunifact 是在 Windows 電腦上執行的桌面程式，搭配你自己選的 AI 服務，"
-            + "協助你把主題拆成問題，找出各方說法，再一筆一筆回到原始頁面核對。</p>").doesNotContain("研究、撰寫和查核文章");
+            + "協助你把主題拆成問題，找出各方說法，再一筆一筆回到原始頁面核對。</p>").doesNotContain("研究、撰寫和查核\u6587\u7AE0");
         assertThat(ok("/en/terms")).contains("<p>Trunifact is a desktop program for Windows computers. Together with an AI service "
             + "that you choose, it helps you break a topic into questions, find what different sources say, and then verify each "
             + "claim against the original page, one by one.</p>").doesNotContain("research, write and check articles");
@@ -207,7 +207,7 @@ class LegalPagesTest {
             "<li>如果發生個人資料外洩，我們會在查明後盡快用 email 通知受影響的人，並依法通報主管機關。</li>",
             "<h2 id=\"privacy-rights\">10. 你的權利和怎麼行使</h2>",
             "<h2 id=\"privacy-cookies-changes\">11. cookie、政策的變更和生效日期</h2>")
-            .doesNotContain("寫在第 10 段", "把你的 brief、提示和文章內容送給它們。", "文章引用的來源網頁", "你的文章、brief", "<li>訂閱紀錄的每日備份是加密的。</li>");
+            .doesNotContain("寫在第 10 段", "把你的 brief、提示和\u6587\u7AE0內容送給它們。", "\u6587\u7AE0引用的來源網頁", "你的\u6587\u7AE0、brief", "<li>訂閱紀錄的每日備份是加密的。</li>");
         assertThat(securityItems(zh)).isEqualTo(4);
         String en = ok("/en/privacy");
         assertThat(en).contains(

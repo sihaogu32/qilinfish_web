@@ -9,7 +9,7 @@
 <head th:with="a=${vb.article}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${a.title} + ' — ' + #{blog.map.name} + ' — ' + #{site.name}">文章標題 — 全貌閱讀 — 麒麟魚 Qilinfish Studio</title>
+    <title th:text="${a.title} + ' — ' + #{blog.map.name} + ' — ' + #{site.name}">標題 — 全貌閱讀 — 麒麟魚 Qilinfish Studio</title>
     <meta name="description" th:content="${a.summary}">
     <link rel="canonical" th:href="${vb.pageUrl}">
     <link th:if="${vb.hasCounterpart()}" rel="alternate" hreflang="zh-Hant-TW" th:href="${vb.zhAlternateUrl}">
@@ -62,7 +62,7 @@
 </div>
 <div class="bl-post cv-outline">
     <header class="cv-head bl-prose">
-        <h1 th:text="${a.title}">文章標題</h1>
+        <h1 th:text="${a.title}">標題</h1>
         <p class="st-lede" th:text="${a.lede}">導言</p>
         <nav class="cv-toc" th:attr="aria-label=#{blog.map.toc}">
             <ol>

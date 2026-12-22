@@ -333,7 +333,7 @@
    * ui-redesign D9, D17, B10: on a page whose <html> has data-reader (the article app adds it; the site does not),
    * the H2s of the article become a contents list and a reading-progress bar shows at the top.
    * 1124px and wider: the list is fixed at the left edge once the header has scrolled away (CSS makes wide blocks
-   * narrower so they never run under it). Narrower: the list is a closed "本文章節" box at the start of the article.
+   * narrower so they never run under it). Narrower: the list is a closed "本篇章節" box at the start of the article.
    */
   function initReader() {
     if (!document.documentElement.hasAttribute('data-reader')) return;
@@ -342,7 +342,7 @@
     var hs = Array.prototype.slice.call(prose.querySelectorAll(':scope > h2'));
     if (!hs.length) return;
     var en = (document.documentElement.lang || '').slice(0, 2) === 'en';
-    var label = en ? 'Contents' : '本文章節';
+    var label = en ? 'Contents' : '本篇章節';
     hs.forEach(function (h, i) { if (!h.id) h.id = 'sec-' + (i + 1); });
 
     function list() {

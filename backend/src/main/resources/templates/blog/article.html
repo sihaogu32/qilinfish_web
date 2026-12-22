@@ -5,7 +5,7 @@
 <head th:with="a=${vb.article}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${a.title} + ' — ' + #{site.name}">文章標題 — 麒麟魚 Qilinfish Studio</title>
+    <title th:text="${a.title} + ' — ' + #{site.name}">標題 — 麒麟魚 Qilinfish Studio</title>
     <meta name="description" th:content="${a.summary}">
     <link rel="canonical" th:href="${vb.pageUrl}">
     <!--/* hreflang only when a counterpart exists: an unpaired article has no other-language version */-->
@@ -64,9 +64,9 @@
         <img th:unless="${vb.heroVideoUrl != null}" class="ab-hero__video" th:src="${vb.heroImageUrl}" alt="" aria-hidden="true">
         <span class="ab-ai" th:text="#{blog.aiNote}">示意畫面 · AI 生成</span>
         <div class="ab-hero__inner">
-            <div class="qf-eyebrow"><a class="bl-back" th:href="${lp + '/blog'}" href="/blog" th:text="#{blog.back}">← 所有文章</a>
+            <div class="qf-eyebrow"><a class="bl-back" th:href="${lp + '/blog'}" href="/blog" th:text="#{blog.back}">← 部落格</a>
                 <span aria-hidden="true">·</span> NOTES // <time class="bl-date" th:datetime="${a.date}" th:text="${a.date}">2026-10-28</time></div>
-            <h1 class="ab-hero__title" th:text="${a.title}">文章標題</h1>
+            <h1 class="ab-hero__title" th:text="${a.title}">標題</h1>
             <p class="st-lede" th:text="${a.lede}">導言</p>
         </div>
     </header>

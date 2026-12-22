@@ -135,10 +135,10 @@ class ProductsContentControllerTest {
 
     @Test
     void noWritingToolWordsNoArticleLinksAndNoChineseInTheEnglishContent() {
-        // B9: no article-writing wording and no link to an article (the navbar's "Articles" goes to /blog, the list)
+        // B9: no article-writing wording and no link to an article (the navbar's "Blog" goes to /blog, the list)
         for (String path : new String[] { "/products/content", "/en/products/content" }) {
             String main = main(ok(path));
-            assertThat(main).as(path).doesNotContain("寫文章", "做文章", "做成文章", "article writing", "write articles", "/blog/");
+            assertThat(main).as(path).doesNotContain("寫\u6587\u7AE0", "做\u6587\u7AE0", "做成\u6587\u7AE0", "article writing", "write articles", "/blog/");
         }
         // B10: the English content has no Chinese character (the navbar's brand name is outside <main>)
         assertThat(main(ok("/en/products/content"))).doesNotContainPattern("[\\u3400-\\u9fff\\uf900-\\ufaff\\u3000-\\u303f\\uff00-\\uffef]");

@@ -38,7 +38,7 @@ import java.util.stream.Stream;
 
 /**
  * Reads every article package under qilinfish.articles.dir once, at start-up.
- * A package is a folder <slug>/ holding article.json, body.html and media/ (see README, "文章包"),
+ * A package is a folder <slug>/ holding article.json, body.html and media/ (see README, "彙整資訊包"),
  * and evidence.json when body.html has evidence marks (article-evidence B6–B8).
  *
  * Fail fast: any broken package stops the app; the message names every package and what is wrong with it.

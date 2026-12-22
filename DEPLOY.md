@@ -339,21 +339,21 @@ Contabo 面板（Servers & Hosting → VPS/VDS → More）有三條路，都不�
 
 ---
 
-## 上線一篇文章
+## 上線一篇彙整資訊
 
-文章不在 image 裡：`content/` 以唯讀方式掛進容器（`./content:/content:ro`，`ARTICLES_DIR=/content/articles`），
-所以上線文章不用重建 image。
+彙整資訊不在 image 裡：`content/` 以唯讀方式掛進容器（`./content:/content:ro`，`ARTICLES_DIR=/content/articles`），
+所以上線彙整資訊不用重建 image。
 
-1. **放進文章包**：一篇文章是 `content/articles/<slug>/` 一個資料夾（格式見 `README.md`「文章包」）。
-   現在沒有產生新文章包的做法：CompanyofOne 的 main 已經沒有匯出文章包的功能（CompanyofOne 的 buyer-standalone D13，程式留在分支 `archive/comfyui-media`）。
-   `content/articles/` 裡的四篇是以前從 CompanyofOne 放進來的（提交 a261101 起，之後在這個 repo 改過）。新文章怎麼上官網還沒決定（`docs/tracking.md` W2）。
-   要配成中英對應文章，就在 `content/article-pairs.txt` 加一行，例如 `45eae31e = 51193b5b`（兩邊都是文章代號）。
-2. **本機確認**：`backend/` 下啟動網站，看 `/blog`、`/en/blog` 和文章頁；文章包或配對有錯，網站會拒絕啟動並指出哪一篇、哪裡錯。
+1. **放進彙整資訊包**：一篇彙整資訊是 `content/articles/<slug>/` 一個資料夾（格式見 `README.md`「彙整資訊包」）。
+   現在沒有產生新彙整資訊包的做法：CompanyofOne 的 main 已經沒有匯出彙整資訊包的功能（CompanyofOne 的 buyer-standalone D13，程式留在分支 `archive/comfyui-media`）。
+   `content/articles/` 裡的四篇是以前從 CompanyofOne 放進來的（提交 a261101 起，之後在這個 repo 改過）。新的彙整資訊怎麼上官網還沒決定（`docs/tracking.md` W2）。
+   要配成中英對應的彙整資訊，就在 `content/article-pairs.txt` 加一行，例如 `45eae31e = 51193b5b`（兩邊都是代號）。
+2. **本機確認**：`backend/` 下啟動網站，看 `/blog`、`/en/blog` 和彙整資訊頁；彙整資訊包或配對有錯，網站會拒絕啟動並指出哪一篇、哪裡錯。
 3. **提交**：看過 `git diff` 後提交、push。
 4. **伺服器**：在本機跑部署動作（見「連進伺服器」），不用登入。
 
 ```powershell
-qilinfish-vps.ps1 deploy          # git pull，重啟 web 和 cloudflared；web 啟動時重新讀所有文章包
+qilinfish-vps.ps1 deploy          # git pull，重啟 web 和 cloudflared；web 啟動時重新讀所有彙整資訊包
 qilinfish-vps.ps1 logs -Lines 50
 ```
 
@@ -371,7 +371,7 @@ docker compose logs --tail=50 qilinfish-web
 
 只有程式（`backend/`）有改時才需要重建 image：`qilinfish-vps.ps1 deploy-build`
 （`git pull`、`docker compose up -d --build`，再重啟一次 `cloudflared`）。
-重啟後如果容器一直重開，多半是文章包或 `article-pairs.txt` 有錯，`logs` 會寫哪一篇、哪裡錯。
+重啟後如果容器一直重開，多半是彙整資訊包或 `article-pairs.txt` 有錯，`logs` 會寫哪一篇、哪裡錯。
 
 ---
 
@@ -380,7 +380,7 @@ docker compose logs --tail=50 qilinfish-web
 | 檢查項                                   | 怎麼測 |
 |------------------------------------------|--------|
 | 網站可開                                 | 瀏覽器打開 `https://qilinfish.com` |
-| 文章                                     | `/blog`、`/en/blog` 有新文章；文章頁的圖片與影片能載入 |
+| 部落格                                   | `/blog`、`/en/blog` 有新的彙整資訊；彙整資訊頁的圖片與影片能載入 |
 | TLS 憑證                                 | 由 Cloudflare 自動發放，瀏覽器顯示鎖頭 |
 | 表單寄信                                 | 在 `/contact` 送出 → Gmail 應該幾秒內收到。升級 Spring Boot 之後要再測一次；要做下面的「假的來源 IP 被蓋掉」時，這一項不用另外測 |
 | 收信轉發                                 | 直接寄信到 `qilinfish@qilinfish.com` → Gmail 應該收到 |

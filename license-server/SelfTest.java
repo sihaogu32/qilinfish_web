@@ -610,7 +610,7 @@ public class SelfTest {
                 boolean art = ar.find();
                 check(SP1 + path + "：整頁沒有 article（D11）", !art, art ? page.substring(Math.max(0, ar.start() - 30), Math.min(page.length(), ar.end() + 30)) : "");
             } else {
-                check(SP1 + path + "：整頁沒有「文章」「成品」（D11、D13）", !page.contains("文章") && !page.contains("成品"), "");
+                check(SP1 + path + "：整頁沒有 W 詞和「成品」（D11、D13）", !page.contains("\u6587\u7AE0") && !page.contains("成品"), "");
             }
             HttpResponse<String> root = get(pre + "/");
             String landed = get(root.headers().firstValue("Location").orElse("/nope")).body();

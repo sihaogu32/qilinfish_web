@@ -144,11 +144,11 @@
       "translation" : true
     } ],
     "note" : "NSF 摘要",
-    "qualifiers" : "實驗研究（情境題），量的是評估者的信任，不是實際客戶行為。作者文章寫 \"across 13 experiments involving more than 5,000 participants\"（13 個實驗、超過 5,000 名參與者）。參與者國籍未寫；沒有證據顯示含台灣樣本。期刊原頁 403，未打開。",
+    "qualifiers" : "實驗研究（情境題），量的是評估者的信任，不是實際客戶行為。作者本人的稿子寫 \"across 13 experiments involving more than 5,000 participants\"（13 個實驗、超過 5,000 名參與者）。參與者國籍未寫；沒有證據顯示含台灣樣本。期刊原頁 403，未打開。",
     "url" : "https://par.nsf.gov/biblio/10597787"
   }, {
     "id" : "E18",
-    "publisher" : "University of Arizona News 轉載 The Conversation（作者本人文章）",
+    "publisher" : "University of Arizona News 轉載 The Conversation（作者本人的稿子）",
     "title" : "Being honest about using AI at work makes people trust you less, research finds（依網址路徑）",
     "date" : "2025-05-29",
     "quote" : [ {
@@ -159,11 +159,11 @@
       "translation" : true
     } ],
     "note" : null,
-    "qualifiers" : "實驗研究（情境題），量的是評估者的信任，不是實際客戶行為。作者文章寫 \"across 13 experiments involving more than 5,000 participants\"（13 個實驗、超過 5,000 名參與者）。參與者國籍未寫；沒有證據顯示含台灣樣本。期刊原頁 403，未打開。沒有證據顯示含台灣樣本。",
+    "qualifiers" : "實驗研究（情境題），量的是評估者的信任，不是實際客戶行為。作者本人的稿子寫 \"across 13 experiments involving more than 5,000 participants\"（13 個實驗、超過 5,000 名參與者）。參與者國籍未寫；沒有證據顯示含台灣樣本。期刊原頁 403，未打開。沒有證據顯示含台灣樣本。",
     "url" : "https://news.arizona.edu/employee-news/being-honest-about-using-ai-work-makes-people-trust-you-less-research-finds"
   }, {
     "id" : "E19",
-    "publisher" : "University of Arizona News 轉載 The Conversation（作者本人文章）",
+    "publisher" : "University of Arizona News 轉載 The Conversation（作者本人的稿子）",
     "title" : "Being honest about using AI at work makes people trust you less, research finds（依網址路徑）",
     "date" : "2025-05-29",
     "quote" : [ {
@@ -180,7 +180,7 @@
       "translation" : true
     } ],
     "note" : null,
-    "qualifiers" : "實驗研究（情境題），量的是評估者的信任，不是實際客戶行為。作者文章寫 \"across 13 experiments involving more than 5,000 participants\"（13 個實驗、超過 5,000 名參與者）。參與者國籍未寫；沒有證據顯示含台灣樣本。期刊原頁 403，未打開。沒有證據顯示含台灣樣本。",
+    "qualifiers" : "實驗研究（情境題），量的是評估者的信任，不是實際客戶行為。作者本人的稿子寫 \"across 13 experiments involving more than 5,000 participants\"（13 個實驗、超過 5,000 名參與者）。參與者國籍未寫；沒有證據顯示含台灣樣本。期刊原頁 403，未打開。沒有證據顯示含台灣樣本。",
     "url" : "https://news.arizona.edu/employee-news/being-honest-about-using-ai-work-makes-people-trust-you-less-research-finds"
   }, {
     "id" : "E20",
@@ -266,8 +266,8 @@
   }, {
     "id" : "E23",
     "publisher" : "Thomson Reuters Institute",
-    "title" : "2026 AI in Professional Services Report: AI adoption has hit critical mass, but now comes the tough business questions（文章）",
-    "date" : "2026-02-09（文章日期；報告 PDF 沒寫發布日）",
+    "title" : "2026 AI in Professional Services Report: AI adoption has hit critical mass, but now comes the tough business questions（網頁）",
+    "date" : "2026-02-09（網頁上的日期；報告 PDF 沒寫發布日）",
     "quote" : [ {
       "text" : "\"While most corporate departments want their outside firms to use AI on client matters,\" \"less than one-third are aware whether their firms are doing so.\"",
       "translation" : false
@@ -282,7 +282,7 @@
     "id" : "E24",
     "publisher" : "Thomson Reuters Institute",
     "title" : "2026 AI in Professional Services Report",
-    "date" : "2026-02-09（文章日期）",
+    "date" : "2026-02-09（網頁上的日期）",
     "quote" : [ {
       "text" : "\"Although roughly twothirds of corporate respondents say they believe their outside firms should use AI, less than 20% are mandating its use through guidelines or RFPs.\"",
       "translation" : false
@@ -297,7 +297,7 @@
     "id" : "E26",
     "publisher" : "Thomson Reuters Institute",
     "title" : "2026 AI in Professional Services Report",
-    "date" : "2026-02-09（文章日期）",
+    "date" : "2026-02-09（網頁上的日期）",
     "quote" : [ {
       "text" : "\"Changing business models will force more of these conversations; although about three-quarters of respondents say they believe firms should take the initiative to begin these talks.\"",
       "translation" : false
@@ -312,7 +312,7 @@
     "id" : "E28",
     "publisher" : "Thomson Reuters Institute",
     "title" : "2026 AI in Professional Services Report",
-    "date" : "2026-02-09（文章日期）",
+    "date" : "2026-02-09（網頁上的日期）",
     "quote" : [ {
       "text" : "\"Firms are reluctant -- they claim it would compromise quality and fidelity. I think they are threatened by it,\" … \"The quality still needs to be checked, and the human beings should still be responsible for the quality just as any junior associate work would need to be carefully reviewed by someone more experienced. But they should use it.\"",
       "translation" : false
@@ -645,7 +645,7 @@
       "translation" : true
     } ],
     "note" : null,
-    "qualifiers" : "國家：澳洲。幣別依澳洲政黨稿推定為澳元；是否含 GST 沒寫。這是綠黨的轉述，不是議事錄或財政部聲明；Hansard 沒打開。聽證推定是 2025-10-08。A$440,000 是新聞稿寫的合約金額，AusTender 合約公告沒找到。文章使用時要寫成「據澳洲綠黨新聞稿，財政部在聽證會上表示……」。",
+    "qualifiers" : "國家：澳洲。幣別依澳洲政黨稿推定為澳元；是否含 GST 沒寫。這是綠黨的轉述，不是議事錄或財政部聲明；Hansard 沒打開。聽證推定是 2025-10-08。A$440,000 是新聞稿寫的合約金額，AusTender 合約公告沒找到。引用時要寫成「據澳洲綠黨新聞稿，財政部在聽證會上表示……」。",
     "url" : "https://greens.org.au/news/media-release/greens-slam-deloittes-unethical-behaviour-and-measly-refund-over-ai-report"
   }, {
     "id" : "E53",
@@ -660,7 +660,7 @@
       "translation" : true
     } ],
     "note" : null,
-    "qualifiers" : "國家：澳洲。幣別依澳洲政黨稿推定為澳元；是否含 GST 沒寫。這是綠黨的轉述，不是議事錄或財政部聲明；Hansard 沒打開。聽證推定是 2025-10-08。A$440,000 是新聞稿寫的合約金額，AusTender 合約公告沒找到。文章使用時要寫成「據澳洲綠黨新聞稿，財政部在聽證會上表示……」。",
+    "qualifiers" : "國家：澳洲。幣別依澳洲政黨稿推定為澳元；是否含 GST 沒寫。這是綠黨的轉述，不是議事錄或財政部聲明；Hansard 沒打開。聽證推定是 2025-10-08。A$440,000 是新聞稿寫的合約金額，AusTender 合約公告沒找到。引用時要寫成「據澳洲綠黨新聞稿，財政部在聽證會上表示……」。",
     "url" : "https://greens.org.au/news/media-release/greens-slam-deloittes-unethical-behaviour-and-measly-refund-over-ai-report"
   }, {
     "id" : "E55",
@@ -773,7 +773,7 @@
       "text" : "\"The newsroom fact-checked all 10 stories with named sources\"；\"each of the articles had multiple errors\"",
       "translation" : false
     }, {
-      "text" : "中文：編輯部查核了全部 10 篇有具名來源的文章；每篇都有多處錯誤。",
+      "text" : "中文：編輯部查核了全部 10 篇有具名來源的報導；每篇都有多處錯誤。",
       "translation" : true
     }, {
       "text" : "\"Some included phony sources and quotes.\"",
@@ -1115,7 +1115,7 @@
       "text" : "Dataset：\"Not publicly available to avoid overfitting by any LLM\"；\"Contains over 7700 articles from a variery of sources includeing: news, technology, science, medicine, legal, sports, sports, business and education.\"",
       "translation" : false
     }, {
-      "text" : "中文：資料集不公開，以免模型過度擬合；含 7,700 多篇文章。（拼字照抄。）",
+      "text" : "中文：資料集不公開，以免模型過度擬合；含 7,700 多篇文件。（拼字照抄。）",
       "translation" : true
     }, {
       "text" : "\"Determining hallucinations is impossible to do for any ad hoc question as it's not known precisely what data every LLM is trained on.\"",

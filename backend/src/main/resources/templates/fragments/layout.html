@@ -28,7 +28,7 @@
     <div class="qf-nav__menu">
         <a th:href="${lp + '/about'}"    href="/about"    th:classappend="${active == 'about'}     ? 'is-active' : ''" th:text="#{nav.about}">關於我們</a>
         <a th:href="${lp + '/products'}" href="/products" th:classappend="${active == 'products'}  ? 'is-active' : ''" th:text="#{nav.products}">產品方案</a>
-        <a th:href="${lp + '/blog'}"     href="/blog"     th:classappend="${active == 'blog'}      ? 'is-active' : ''" th:text="#{nav.blog}">文章</a>
+        <a th:href="${lp + '/blog'}"     href="/blog"     th:classappend="${active == 'blog'}      ? 'is-active' : ''" th:text="#{nav.blog}">部落格</a>
         <span class="qf-nav__lang">
             <a data-lang="zh" th:href="${zhUrl}" href="#" th:classappend="${isEn} ? '' : 'is-active'" hreflang="zh-Hant-TW">ZH</a>
             <a data-lang="en" th:href="${enUrl}" href="#" th:classappend="${isEn} ? 'is-active' : ''" hreflang="en">EN</a>

@@ -180,7 +180,7 @@ class ArticlePackageRepositoryTest {
 
     @Test
     void theWholeBoxGoesEvenWithNestedDivsAndCrlf() throws IOException {
-        String before = "<div class=\"bl-prose\">\r\n\r\n    <p>這篇沒有對應的英文文章。<sup class=\"cite\" data-e=\"E1\"><a href=\"#r1\">[1]</a></sup></p>\r\n\r\n    ";
+        String before = "<div class=\"bl-prose\">\r\n\r\n    <p>這份沒有對應的英文彙整資訊。<sup class=\"cite\" data-e=\"E1\"><a href=\"#r1\">[1]</a></sup></p>\r\n\r\n    ";
         String box = "<div class=\"pd-stage bl-invite\" data-note=\"a > b\">\r\n"
             + "        <div class=\"inner\"><div><p>巢狀的提問框。</p></div></div>\r\n"
             + "        <p>第二段寫著 &lt;/div&gt;，框還沒結束。</p>\r\n"
@@ -203,7 +203,7 @@ class ArticlePackageRepositoryTest {
         assertThat(map.prefaceFactCount()).isEqualTo(1);
         assertThat(map.preface()).singleElement().satisfies(b -> {
             assertThat(b.factCount()).isEqualTo(1);
-            assertThat(b.html()).startsWith("<p ").contains("這篇沒有對應的英文文章。", "id=\"fact-1\"", "data-cv-unit")
+            assertThat(b.html()).startsWith("<p ").contains("這份沒有對應的英文彙整資訊。", "id=\"fact-1\"", "data-cv-unit")
                 .endsWith("</p>").doesNotContain("bl-invite");
         });
     }
@@ -255,7 +255,7 @@ class ArticlePackageRepositoryTest {
         json("test-zh-video", "\"lede\":", "\"ledeX\":");
         fails("test-zh-video: article.json has an unknown field 'ledeX'");
         json("test-zh-video", "\"ledeX\":", "\"lede\":");
-        json("test-zh-video", "\"title\": \"測試文章：有頁首影片的中文文章\"", "\"title\": \" \"");
+        json("test-zh-video", "\"title\": \"測試彙整資訊：有頁首影片的中文彙整資訊\"", "\"title\": \" \"");
         fails("test-zh-video: title is missing");
     }
 

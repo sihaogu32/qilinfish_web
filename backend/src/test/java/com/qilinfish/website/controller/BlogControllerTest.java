@@ -55,11 +55,11 @@ class BlogControllerTest {
         String page = ok("/blog/test-zh-video");
         assertThat(page).contains(
             "<video class=\"ab-hero__video\" src=\"/articles/test-zh-video/media/hero.mp4\" poster=\"/articles/test-zh-video/media/hero.jpg\"",
-            "<h1 class=\"ab-hero__title\">測試文章：有頁首影片的中文文章</h1>",
+            "<h1 class=\"ab-hero__title\">測試彙整資訊：有頁首影片的中文彙整資訊</h1>",
             "<img src=\"/articles/test-zh-video/media/fig-1.jpg\"",
             "<meta property=\"og:image\" content=\"http://localhost:" + port + "/articles/test-zh-video/media/hero.jpg\">",
             "<link rel=\"canonical\" href=\"http://localhost:" + port + "/blog/test-zh-video\">",
-            "<meta name=\"description\" content=\"網站測試用的中文文章包");
+            "<meta name=\"description\" content=\"網站測試用的中文彙整資訊包");
         assertThat(page).doesNotContain("<img class=\"ab-hero__video\"");
     }
 
@@ -106,9 +106,9 @@ class BlogControllerTest {
     @Test
     void articleWithEvidenceMarksEndsWithTheLineToTheProductPage() {
         String zh = ok("/blog/test-zh-solo");
-        assertThat(zh).containsPattern("<p class=\"bl-sourced\"><a href=\"/products/content\">這篇文章由麒麟魚的內容工具製作，每個事實都附原文 <span class=\"arr\">→</span></a></p>\\s*</article>");
+        assertThat(zh).containsPattern("<p class=\"bl-sourced\"><a href=\"/products/content\">這份彙整資訊由麒麟魚的內容工具製作，每個事實都附原文 <span class=\"arr\">→</span></a></p>\\s*</article>");
         String en = ok("/en/blog/test-en-image");
-        assertThat(en).containsPattern("<p class=\"bl-sourced\"><a href=\"/en/products/content\">This article was made with Qilinfish&#39;s content tool: every fact comes with its source <span class=\"arr\">→</span></a></p>\\s*</article>");
+        assertThat(en).containsPattern("<p class=\"bl-sourced\"><a href=\"/en/products/content\">This compiled information was made with Qilinfish&#39;s content tool: every fact comes with its source <span class=\"arr\">→</span></a></p>\\s*</article>");
         // after the references list, before the footer (D45)
         assertThat(en).containsSubsequence("<h2 id=\"refs\">", "class=\"bl-sourced\"", "</article>", "<footer");
         // <sup class="cite"> without data-e is not an evidence mark

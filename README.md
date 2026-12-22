@@ -5,9 +5,9 @@
 ---
 
 ## 預覽
-打開 `preview.html` 直接在瀏覽器看完整網站（中英所有頁面與文章），不必啟動伺服器。
+打開 `preview.html` 直接在瀏覽器看完整網站（中英所有頁面與彙整資訊），不必啟動伺服器。
 
-`preview.html` 由 `tools/build_preview.py` 從真的網站產生，**不要手改**。網站或文章有改動時重新產生：
+`preview.html` 由 `tools/build_preview.py` 從真的網站產生，**不要手改**。網站或彙整資訊有改動時重新產生：
 
 ```bash
 # 先在本機啟動網站（backend/ 下 java -jar target/qilinfish-website-*.jar，或 docker compose up）
@@ -23,15 +23,15 @@ python tools/build_preview.py --base http://localhost:18080
 
 ```
 content/
-├── articles/<slug>/                                # 文章包（見下方「文章包」）
-└── article-pairs.txt                               # 對應文章的配對，由網站決定（見下方「對應文章」）
+├── articles/<slug>/                                # 彙整資訊包（見下方「彙整資訊包」）
+└── article-pairs.txt                               # 中英對應的彙整資訊的配對，由網站決定（見下方「對應的彙整資訊」）
 license-server/                                     # 訂閱伺服器（Trunifact 的訂閱、授權碼、使用憑證）；容器和操作步驟見 `license-server/OPERATIONS.md`
 backend/
 ├── pom.xml
 ├── src/main/java/com/qilinfish/website/
 │   ├── QilinfishWebsiteApplication.java
 │   ├── config/                                     # 中英文：/en/... 是英文，其餘是中文
-│   │   ├── WebConfig.java                          # 每頁一組語系檔、語言由網址決定；文章包只公開 media/
+│   │   ├── WebConfig.java                          # 每頁一組語系檔、語言由網址決定；彙整資訊包只公開 media/
 │   │   ├── LangPathFilter.java                     # 拿掉 /en 再轉給同一個 Controller
 │   │   ├── LangLocaleResolver.java
 │   │   └── LangModelAdvice.java                    # 每頁都有的 lp（連結前綴）、htmlLang、zhUrl / enUrl
@@ -43,15 +43,15 @@ backend/
 │   │   ├── CasesController.java
 │   │   ├── ContactController.java
 │   │   ├── ResourcesController.java
-│   │   └── BlogController.java                     # /blog、/blog/{slug}；清單從文章包產生；{slug} 是 8 碼文章代號
+│   │   └── BlogController.java                     # /blog、/blog/{slug}；清單從彙整資訊包產生；{slug} 是 8 碼代號
 │   ├── model/                                      # 純資料 Model
 │   │   ├── CaseModel.java
 │   │   ├── ContactFormModel.java
 │   │   ├── ResourceLinkModel.java
-│   │   ├── ArticlePackageModel.java                # 文章包的 article.json；body 是拿掉提問框的 body.html
+│   │   ├── ArticlePackageModel.java                # 彙整資訊包的 article.json；body 是拿掉提問框的 body.html
 │   │   └── LandingDemoModel.java                   # 產品頁的一個可以點的示範（`landing/` 裡的一個檔）
 │   ├── repository/
-│   │   ├── ArticlePackageRepository.java           # 啟動時讀所有文章包並檢查，有錯就拒絕啟動
+│   │   ├── ArticlePackageRepository.java           # 啟動時讀所有彙整資訊包並檢查，有錯就拒絕啟動
 │   │   ├── ArticlePairRepository.java              # 讀 article-pairs.txt 並檢查
 │   │   └── LandingDemoRepository.java              # 啟動時讀產品頁的 6 個示範檔；少了、不是 JSON、有不認得的欄位或沒有列，就拒絕啟動並寫出檔名
 │   ├── service/MailService.java                    # 聯絡表單寄信
@@ -72,10 +72,10 @@ backend/
     └── templates/
         ├── fragments/layout.html                   # navbar / footer / background fragment
         ├── fragments/head.html                     # 新頁的 <head>：title、description、og（D52）
-        ├── fragments/blog.html                     # 文章清單卡片的封面
+        ├── fragments/blog.html                     # 部落格清單卡片的封面
         ├── fragments/landing.html                  # 產品頁三個示範共用的版面（點一列，右邊換成那一筆的原文）
-        ├── blog.html                               # 文章列表
-        ├── blog/article.html                       # 所有文章共用的模板：網站外框 + 頁首 + body.html（不顯示提問框）
+        ├── blog.html                               # 部落格列表
+        ├── blog/article.html                       # 所有彙整資訊共用的模板：網站外框 + 頁首 + body.html（不顯示提問框）
         ├── about.html
         ├── products_content.html                   # Trunifact 產品頁（landing page）/products/content：六段，前三段各有一個可以點的示範
         ├── cases.html
@@ -83,41 +83,41 @@ backend/
         └── resources.html
 ```
 
-## 文章包
-網站讀的一篇文章，放在 `content/articles/<slug>/`（網站讀的資料夾是設定值 `qilinfish.articles.dir`，環境變數 `ARTICLES_DIR`，預設 `../content/articles`，從 `backend/` 啟動時就是這個 repo 的 `content/articles`）。
-以前由 CompanyofOne 匯出；CompanyofOne 的 main 已經沒有這個匯出（CompanyofOne 的 buyer-standalone D13），新文章怎麼產生文章包還沒決定（`docs/tracking.md` W2）。格式：
+## 彙整資訊包
+網站讀的一篇彙整資訊，放在 `content/articles/<slug>/`（網站讀的資料夾是設定值 `qilinfish.articles.dir`，環境變數 `ARTICLES_DIR`，預設 `../content/articles`，從 `backend/` 啟動時就是這個 repo 的 `content/articles`）。
+以前由 CompanyofOne 匯出；CompanyofOne 的 main 已經沒有這個匯出（CompanyofOne 的 buyer-standalone D13），新的彙整資訊怎麼產生彙整資訊包還沒決定（`docs/tracking.md` W2）。格式：
 
 ```
 content/articles/<slug>/
 ├── article.json    # slug、lang（zh/en）、title、lede、summary、date（yyyy-MM-dd）、hero（image 必要、video 可省略）、cover
-├── body.html       # 只有文章內容（<article class="bl-post"> 裡面那一段），不能有 <html>／<head>／<style>
+├── body.html       # 只有彙整資訊的內容（<article class="bl-post"> 裡面那一段），不能有 <html>／<head>／<style>
 └── media/          # 素材；body.html 和 article.json 都寫 media/<檔名>
 ```
 
-- 一篇文章只有一種語言：中文文章只在 `/blog`，英文文章只在 `/en/blog`；另一種語言的同一網址是 404。
+- 一篇彙整資訊只有一種語言：中文的只在 `/blog`，英文的只在 `/en/blog`；另一種語言的同一網址是 404。
 - 網站外框（head、導覽列、頁尾、語言切換、CTA）、description、og、JSON-LD 都由網站依 `article.json` 產生，模板是 `blog/article.html`。
-- 提問框：文章自己在參考資料前面寫一個提問框 `.bl-invite`（只有提問，沒有連結）。網站不顯示它，逐段閱讀和全貌閱讀都一樣（trunifact-only B6）；文章包的檔案不改。
+- 提問框：彙整資訊自己在參考資料前面寫一個提問框 `.bl-invite`（只有提問，沒有連結）。網站不顯示它，逐段閱讀和全貌閱讀都一樣（trunifact-only B6）；彙整資訊包的檔案不改。
   body.html 不會被重新輸出：讀包時用 jsoup 找到提問框在原檔的起訖位置，只拿掉那一段，其他內容和原檔逐字相同。
-- CTA：有證據標記的文章，網站在最後加一行連到 `/products/content`，文字是 `i18n/blog*.properties` 的 `blog.sourced`。
+- CTA：有證據標記的彙整資訊，網站在最後加一行連到 `/products/content`，文字是 `i18n/blog*.properties` 的 `blog.sourced`。
 - 頁首：有 `hero.video` 就播影片、`hero.image` 當載入前畫面；沒有影片就只顯示圖片。
 - 只有 `media/` 對外公開，網址是 `/articles/<slug>/media/<檔名>`；`article.json`、`body.html` 不公開。
 - 啟動檢查：slug 與資料夾同名、lang、必要欄位、引用的素材存在且在 `media/` 裡、`body.html` 不含 `<html>`／`<head>`／`<style>`、
   `.bl-invite` 剛好一個且框內沒有 `<a>`（CompanyofOne 以前匯出時也檢查這一條，main 已經拿掉，buyer-standalone D14）、`article.json` 沒有不認得的欄位。有錯就拒絕啟動，訊息列出每一篇、每一個錯。
 - 樣式只用 `static/css/qilinfish.css`。這份和 CompanyofOne 的 `content/assets/css/qilinfish.css` 必須逐字相同，改一邊就要同步另一邊。
-- 測試用的文章包在 `backend/src/test/resources/articles/`（配對是同層的 `article-pairs.txt`），不放 `content/`。
+- 測試用的彙整資訊包在 `backend/src/test/resources/articles/`（配對是同層的 `article-pairs.txt`），不放 `content/`。
 
-## 對應文章
-同主題、不同語言的兩篇文章由網站配成一對，記在文章包資料夾旁邊的 `article-pairs.txt`（即 `content/article-pairs.txt`），
+## 對應的彙整資訊
+同主題、不同語言的兩篇彙整資訊由網站配成一對，記在彙整資訊包資料夾旁邊的 `article-pairs.txt`（即 `content/article-pairs.txt`），
 一行一對，`#` 開頭是註解：
 
 ```
 45eae31e = 51193b5b
 ```
 
-- 有配對：文章頁的語言切換鍵互相指向對方，`<head>` 輸出兩語的 hreflang（完整網址）。
-- 沒有配對：切換鍵到另一種語言的文章清單，不輸出 hreflang。沒有這個檔案等於沒有配對。
-- 啟動檢查：兩篇都要是文章包、一中一英、每篇最多出現在一對；有錯就拒絕啟動，訊息指出第幾行。
-- 文章包和 CompanyofOne 都不知道配對；換掉文章包不會動到這個檔案。
+- 有配對：彙整資訊頁的語言切換鍵互相指向對方，`<head>` 輸出兩語的 hreflang（完整網址）。
+- 沒有配對：切換鍵到另一種語言的部落格清單，不輸出 hreflang。沒有這個檔案等於沒有配對。
+- 啟動檢查：兩篇都要是彙整資訊包、一中一英、每篇最多出現在一對；有錯就拒絕啟動，訊息指出第幾行。
+- 彙整資訊包和 CompanyofOne 都不知道配對；換掉彙整資訊包不會動到這個檔案。
 
 ## 撰寫規則
 - **MVVM** — Model（純資料）/ ViewBinder（VM、view-only 欄位）/ Controller（綁 VB → 模板）/ View（Thymeleaf）
@@ -128,7 +128,7 @@ content/articles/<slug>/
 - 配色：`--bg-0:#0a0a0c` 主底；`--accent: oklch(0.58 0.12 252)` 藏青單色強調
 - 字型：Inter / Noto Sans TC（內文）+ JetBrains Mono（技術細節）
 - 風格：細線條格線、十字準星、終端機 prompt、單色 status pill
-- 互動：打字機（關於頁的開場標題與 WHAT 那句，各打一次）、滾動淡入 (IntersectionObserver)、聯絡表單前端驗證、中英切換（英文在 `/en/...`，切換時記在 cookie `qf_lang`；新頁面要中英文一起上線，文章可以只有一種語言）
+- 互動：打字機（關於頁的開場標題與 WHAT 那句，各打一次）、滾動淡入 (IntersectionObserver)、聯絡表單前端驗證、中英切換（英文在 `/en/...`，切換時記在 cookie `qf_lang`；新頁面要中英文一起上線，彙整資訊可以只有一種語言）
 
 ## 部署
 詳見 `DEPLOY.md` — Cloudflare Tunnel + Email Routing 的完整步驟。簡述：
@@ -138,7 +138,7 @@ cp .env.example .env       # 填 Gmail App Password、Cloudflare Tunnel Token
 docker compose up -d --build
 ```
 
-`content/` 唯讀掛進容器（`ARTICLES_DIR=/content/articles`）。上線文章：放進文章包（新文章怎麼產生文章包還沒決定，`docs/tracking.md` W2）→ 提交 → 伺服器 `git pull` → `docker compose restart qilinfish-web cloudflared`（cloudflared 借用 web 的網路，要一起重啟），不用重建 image（見 `DEPLOY.md`「上線一篇文章」）。
+`content/` 唯讀掛進容器（`ARTICLES_DIR=/content/articles`）。上線彙整資訊：放進彙整資訊包（新的彙整資訊怎麼產生彙整資訊包還沒決定，`docs/tracking.md` W2）→ 提交 → 伺服器 `git pull` → `docker compose restart qilinfish-web cloudflared`（cloudflared 借用 web 的網路，要一起重啟），不用重建 image（見 `DEPLOY.md`「上線一篇彙整資訊」）。
 
 ## GitHub
 Repo：<https://github.com/sihaogu32/qilinfish_web>
@@ -149,7 +149,7 @@ Repo：<https://github.com/sihaogu32/qilinfish_web>
 ## 問卷資料
 網站不再收問卷（trunifact-only，2026-12-17）：舊網址 302 到 `/products`，送出回 405。
 以前收到的答案沒有刪，還在容器裡的 SQLite 檔 `/data/survey.db`（compose 的 `qilinfish-data` volume，重建容器不會不見）：
-查核問卷在 `survey` 表，文章 app 問卷在 `survey_content` 表，一份答案一列。網站已經不讀也不寫這個檔，volume 和掛載要留著（B4）。
+查核問卷在 `survey` 表，Trunifact 的問卷（改名前用舊名）在 `survey_content` 表，一份答案一列。網站已經不讀也不寫這個檔，volume 和掛載要留著（B4）。
 
 在跑 `docker compose` 的那台機器上，把檔案複製出來：
 
