@@ -529,7 +529,7 @@ public class SelfTest {
     }
 
     // ---- subscribe-page-description SD1：選方案那一頁的說明區塊（文字逐字照規格行為 2 的表；名稱照規格 F7） ----
-    static final String AB = "[SD1] ", SP1 = "[SP1] ";
+    static final String AB = "[SD1] ", SP1 = "[SP1] ", SP2 = "[SP2] ";
     static final String ABOUT_ZH = "Trunifact 是 Windows 的桌面軟體，下載後安裝在你自己的電腦上執行。";
     static final String ABOUT_EN = "Trunifact is desktop software for Windows. You download it and run it on your own computer.";
     /** 第 1 句以外的每一列，由上到下：{標籤, 文字}；沒有標籤的列，標籤是空字串。 */
@@ -598,6 +598,9 @@ public class SelfTest {
             HttpResponse<byte[]> ig = bytes("GET", img);
             check(SP1 + "GET " + img + " → 200 image/jpeg，內容和 assets/ 的檔一樣", ig.statusCode() == 200 && ig.headers().firstValue("Content-Type").orElse("").equals("image/jpeg")
                 && Arrays.equals(ig.body(), Files.readAllBytes(assetsDir.resolve("home-" + (en ? "en" : "zh") + ".jpg"))), ig.statusCode() + " " + ig.headers().firstValue("Content-Type").orElse(""));
+            HttpResponse<byte[]> ih = bytes("HEAD", img);
+            check(SP2 + "HEAD " + img + " → 200 image/jpeg，沒有內容，Content-Length 和 GET 一樣", ih.statusCode() == 200 && ih.headers().firstValue("Content-Type").orElse("").equals("image/jpeg")
+                && ih.body().length == 0 && ih.headers().firstValue("Content-Length").orElse("").equals(String.valueOf(ig.body().length)), ih.statusCode() + " " + ih.headers().firstValue("Content-Length").orElse("沒有 Content-Length"));
             String vis = textOf(page.replaceAll("(?s)<style>.*?</style>", "").replaceAll("<a id=lang-switch [^>]*>[^<]*</a>", ""));
             if (en) {
                 Matcher cj = CJK_TEXT.matcher(vis);
@@ -627,6 +630,24 @@ public class SelfTest {
             if (!en) check(AB + path + "：說明區塊用「你」，沒有「您」", !block.isEmpty() && !block.contains("您"), block.isEmpty() ? "沒有區塊" : "");
         }
         aboutLinks(site);
+        headCheck();
+    }
+    /** HEAD（subscribe-page-demo 行為 7）：GET 回 200 的公開頁面，HEAD 也回 200、同樣的 Content-Type 和 Content-Length、沒有內容；其他路徑的 HEAD 照舊 404。 */
+    static void headCheck() throws Exception {
+        for (String p : List.of("/subscribe", "/en/subscribe", "/checkout?plan=early-access", "/en/checkout?plan=early-access", "/download/help", "/en/download/help", "/download/help/edge-1.png")) {
+            HttpResponse<byte[]> g = bytes("GET", p), h = bytes("HEAD", p);
+            String gt = g.headers().firstValue("Content-Type").orElse(""), ht = h.headers().firstValue("Content-Type").orElse("");
+            check(SP2 + "HEAD " + p + " → 和 GET 一樣是 200、同樣的 Content-Type 和 Content-Length，沒有內容", g.statusCode() == 200 && h.statusCode() == 200 && gt.equals(ht) && h.body().length == 0
+                && h.headers().firstValue("Content-Length").orElse("").equals(String.valueOf(g.body().length)), g.statusCode() + "/" + h.statusCode() + " " + ht);
+        }
+        for (String p : List.of("/", "/en/")) {
+            HttpResponse<byte[]> g = bytes("GET", p), h = bytes("HEAD", p);
+            check(SP2 + "HEAD " + p + " → 和 GET 一樣的轉址", h.statusCode() == g.statusCode() && h.headers().firstValue("Location").equals(g.headers().firstValue("Location")) && h.body().length == 0, g.statusCode() + "/" + h.statusCode());
+        }
+        // 不能因此變寬：這些路徑的 HEAD 照舊 404（不是當成 GET 處理）
+        for (String p : List.of("/thanks?t=x", "/thanks/status?t=x", "/billing", "/download", "/download/Trunifact-0.0.0-selftest.exe", "/api/key", "/admin/state", "/nope")) {
+            check(SP2 + "HEAD " + p + "（主埠）→ 404，沒有當成 GET", bytes("HEAD", p).statusCode() == 404, "");
+        }
     }
     /** 產品頁連結的網域是 --site-url（F4）：預設值和重啟時給的值各查一次，寫死網域就不會過。 */
     static void aboutLinks(String site) throws Exception {

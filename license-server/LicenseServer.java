@@ -360,6 +360,8 @@ public class LicenseServer {
         String path = ex.getRequestURI().getPath(), method = ex.getRequestMethod();
         EN.set(path.equals("/en") || path.startsWith("/en/"));
         if (en()) { path = path.substring(3); if (path.isEmpty()) path = "/"; }
+        // HEAD（subscribe-page-demo 行為 7、F1）：只有白名單上的公開頁面和圖片當成 GET 處理（同樣的狀態碼和標頭，沒有內容，見 out()）；其他路徑的 HEAD 照舊 404
+        if (method.equals("HEAD") && HEAD_OK.matcher(path).matches()) method = "GET";
         String rq = ex.getRequestURI().getRawQuery();
         HERE.set(method.equals("POST") ? "/checkout" : path + (rq == null ? "" : "?" + rq));
         Map<String, String> q = parse(ex.getRequestURI().getRawQuery());
@@ -368,7 +370,7 @@ public class LicenseServer {
         String body = method.equals("POST") ? new String(raw, StandardCharsets.UTF_8) : "";
         String ct = ex.getRequestHeaders().getFirst("Content-Type");
         if (ct != null && ct.startsWith("application/x-www-form-urlencoded")) q.putAll(parse(body));
-        log("REQ " + method + " " + (path.startsWith("/thanks") ? ex.getRequestURI().getPath() + "?t=…" : ex.getRequestURI().toString().replaceAll("(?i)email=[^&]*", "email=…"))); // S5：網址上的 email 不寫
+        log("REQ " + ex.getRequestMethod() + " " + (path.startsWith("/thanks") ? ex.getRequestURI().getPath() + "?t=…" : ex.getRequestURI().toString().replaceAll("(?i)email=[^&]*", "email=…"))); // S5：網址上的 email 不寫
         if (en() && path.startsWith("/api/")) { json(ex, 404, "{\"error\":\"not-found\"}"); return; } // 啟用用的 JSON API 只在原來的路徑
         try {
             if (method.equals("GET") && path.equals("/download/help")) { html(ex, 200, pageHelp()); return; }
@@ -663,11 +665,9 @@ public class LicenseServer {
     static void aboutImage(HttpExchange ex, String name) throws IOException {
         Path f = ABOUT_IMG.matcher(name).matches() ? assets.resolve(name) : null;
         if (f == null || !Files.isRegularFile(f)) { log("ABOUT missing " + name); html(ex, 404, pageNotFound(true)); return; }
-        byte[] img = Files.readAllBytes(f);
         ex.getResponseHeaders().add("Content-Type", "image/jpeg");
         ex.getResponseHeaders().add("Cache-Control", "public, max-age=86400");
-        ex.sendResponseHeaders(200, img.length);
-        try (OutputStream o = ex.getResponseBody()) { o.write(img); }
+        out(ex, 200, Files.readAllBytes(f));
     }
     static void helpImage(HttpExchange ex, String name) throws IOException {
         Path f = HELP_IMG.matcher(name).matches() ? assets.resolve(name) : null;
@@ -676,8 +676,7 @@ public class LicenseServer {
         byte[] img = Files.readAllBytes(f);
         ex.getResponseHeaders().add("Content-Type", "image/png");
         ex.getResponseHeaders().add("Cache-Control", "public, max-age=86400");
-        ex.sendResponseHeaders(200, img.length);
-        try (OutputStream o = ex.getResponseBody()) { o.write(img); }
+        out(ex, 200, img);
     }
 
     // ---------- 給 app 的三組請求（行為 5–8） ----------
@@ -1534,12 +1533,19 @@ public class LicenseServer {
     static void html(HttpExchange ex, int code, String body) throws IOException { send(ex, code, "text/html; charset=utf-8", body); }
     static void json(HttpExchange ex, int code, String body) throws IOException { send(ex, code, "application/json", body); }
     static void text(HttpExchange ex, int code, String body) throws IOException { send(ex, code, "text/plain; charset=utf-8", body); }
+    /** 可以用 HEAD 問的路徑（subscribe-page-demo F1，已去掉 /en）：選方案頁、結帳頁、付款頁、說明頁和它的圖、首頁截圖。POST、/api/、/thanks、/billing、下載安裝檔不在內。 */
+    static final Pattern HEAD_OK = Pattern.compile("/|/subscribe|/checkout|/pay|/download/help|/download/help/[^/]+|/about/[^/]+");
+    /** 送出內容；HEAD 請求只送標頭（Content-Length 照 GET 的長度），不送內容（F2）。 */
+    static void out(HttpExchange ex, int code, byte[] b) throws IOException {
+        if (ex.getRequestMethod().equals("HEAD")) { ex.getResponseHeaders().set("Content-Length", String.valueOf(b.length)); ex.sendResponseHeaders(code, -1); ex.close(); return; }
+        ex.sendResponseHeaders(code, b.length);
+        try (OutputStream o = ex.getResponseBody()) { o.write(b); }
+    }
     static void send(HttpExchange ex, int code, String type, String body) throws IOException {
         byte[] b = body.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().add("Content-Type", type);
         ex.getResponseHeaders().add("Cache-Control", "no-store");
         ex.getResponseHeaders().add("Referrer-Policy", "no-referrer"); // 付款完成頁網址裡的 token 不經 Referer 外洩
-        ex.sendResponseHeaders(code, b.length);
-        try (OutputStream o = ex.getResponseBody()) { o.write(b); }
+        out(ex, code, b);
     }
 }
