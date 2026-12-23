@@ -581,6 +581,22 @@ public class SelfTest {
         for (String sep : List.of("|", "：", ": ", "：|", ":|")) { int i = text.indexOf("|" + row[0] + sep + row[1] + "|", from); if (i >= 0) return i; }
         return -1;
     }
+    static final String ST1 = "[ST1] ";
+    /** 示範框後面已刪掉的功能說明（ST1）：每一句的開頭。 */
+    static final List<String> GONE_ZH = List.of("程式先起草一份結構", "結構由幾個格組成", "上傳你自己的檔案。程式讀出", "腦力激盪區把主題拆成問題", "原文由程式取下，不是 AI 寫的", "AI 找出哪一句");
+    static final List<String> GONE_EN = List.of("The program first drafts a structure", "A structure is made of slots", "Upload your own files. The program reads", "The Brainstorming zone breaks a topic into questions",
+        "The program takes the source text. The AI does not write it.", "The AI finds which sentence");
+    /** 說明區塊去掉三個示範框（<div class=td id=td-…> 到對應的 </div>）；框沒有成對關閉就丟例外。 */
+    static String withoutDemos(String block) {
+        for (int a; (a = block.indexOf("<div class=td id=td-")) >= 0; ) {
+            Matcher m = Pattern.compile("<(/?)div\\b").matcher(block);
+            int depth = 0, end = -1;
+            for (int from = a; end < 0 && m.find(from); from = m.end()) { depth += m.group(1).isEmpty() ? 1 : -1; if (depth == 0) end = block.indexOf('>', m.end()) + 1; }
+            if (end < 0) throw new IllegalStateException("示範框沒有關閉");
+            block = block.substring(0, a) + block.substring(end);
+        }
+        return block;
+    }
     static void aboutBlock(String site) throws Exception {
         for (boolean en : new boolean[] {false, true}) {
             String pre = en ? "/en" : "", path = pre + "/subscribe", first = en ? ABOUT_EN : ABOUT_ZH;
@@ -592,6 +608,14 @@ public class SelfTest {
                 && Pattern.compile("id=td-learn-[0-9]+>").matcher(block).results().count() == 7 && Pattern.compile("id=td-data-[0-9]+>").matcher(block).results().count() == 5
                 && Pattern.compile("id=td-brain-[0-9]+>").matcher(block).results().count() == 8, steps + " 步");
             check(SP1 + path + "：示範的 JS 在區塊裡，HTML 沒有預先加 is-live（關掉 JS 時每一步都看得到）", block.contains("<script>") && !block.replaceAll("(?s)<script>.*?</script>", "").contains("is-live"), "");
+            String outer = withoutDemos(block), outerText = aboutText(outer);
+            for (String gone : en ? GONE_EN : GONE_ZH) check(ST1 + path + "：示範框以外沒有這一句", !block.isEmpty() && !outerText.toLowerCase(Locale.ROOT).contains(gone.toLowerCase(Locale.ROOT)), gone);
+            String intro = en ? "The three walkthroughs below use made-up data and follow Trunifact's screens and steps one by one." : "下面三段示範用虛構的資料，照 Trunifact 的畫面和步驟一步一步演。";
+            check(ST1 + path + "：引言只有一句", outerText.contains("|" + intro + "|"), intro);
+            List<String> heads = Pattern.compile("<h3>([^<]*)</h3>").matcher(outer).results().map(m -> m.group(1)).toList();
+            check(ST1 + path + "：三個區塊標題和 id=about-included 都在，沒有別的 h3", outer.contains("<h2 id=about-included>") && heads.equals(en
+                ? List.of("Learning zone: understand one thing", "Data zone: read your own files", "Brainstorming zone: verify a topic, claim by claim")
+                : List.of("學習區：弄懂一件事", "資料區：讀你自己的檔案", "腦力激盪區：把一個主題，逐筆驗證")), heads.toString());
             String img = pre + "/about/home-" + (en ? "en" : "zh") + ".jpg";
             check(SP1 + path + "：首頁截圖用 " + img + "，不是內嵌的 data:", block.contains("src='" + img + "'") && !block.contains("data:image"), "");
             Path assetsDir = Paths.get(System.getProperty("jdk.launcher.sourcefile", "SelfTest.java")).toAbsolutePath().getParent().resolve("assets");
