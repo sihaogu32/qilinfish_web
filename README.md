@@ -103,7 +103,7 @@ content/articles/<slug>/
 - 只有 `media/` 對外公開，網址是 `/articles/<slug>/media/<檔名>`；`article.json`、`body.html` 不公開。
 - 啟動檢查：slug 與資料夾同名、lang、必要欄位、引用的素材存在且在 `media/` 裡、`body.html` 不含 `<html>`／`<head>`／`<style>`、
   `.bl-invite` 剛好一個且框內沒有 `<a>`（CompanyofOne 以前匯出時也檢查這一條，main 已經拿掉，buyer-standalone D14）、`article.json` 沒有不認得的欄位。有錯就拒絕啟動，訊息列出每一篇、每一個錯。
-- 樣式只用 `static/css/qilinfish.css`。這份和 CompanyofOne 的 `content/assets/css/qilinfish.css` 必須逐字相同，改一邊就要同步另一邊。
+- 樣式只用 `static/css/qilinfish.css`。
 - 測試用的彙整資訊包在 `backend/src/test/resources/articles/`（配對是同層的 `article-pairs.txt`），不放 `content/`。
 
 ## 對應的彙整資訊
