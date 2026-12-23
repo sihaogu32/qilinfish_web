@@ -1,6 +1,6 @@
 # 訂閱頁刪掉功能說明文字（subscribe-page-trim）規格
 
-- 狀態：ST1 已完成（2026-12-23 驗收，提交 c220ed6）；ST2（上線）還沒做，等使用者說上線。2026-12-23 使用者核准規格、票單和路徑
+- 狀態：ST1 已完成（2026-12-23 驗收，提交 c220ed6）；ST2（上線）已完成（2026-12-23 上線並驗收，線上是提交 cac48c8；量到的結果在 `docs/tracking.md` TR187）。2026-12-23 使用者核准規格、票單和路徑
 - 票單：`design/features/subscribe-page-trim/tickets.md`
 - 來源：使用者 2026-12-23 的指示
 - 取代：`design/features/subscribe-page-demo/spec.md` 行為 2 的「每段後面是那一區的功能說明」，以及 D9 對這四段和引言第二句的約束
