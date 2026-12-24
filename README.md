@@ -53,7 +53,7 @@ backend/
 │   ├── repository/
 │   │   ├── ArticlePackageRepository.java           # 啟動時讀所有彙整資訊包並檢查，有錯就拒絕啟動
 │   │   ├── ArticlePairRepository.java              # 讀 article-pairs.txt 並檢查
-│   │   └── LandingDemoRepository.java              # 啟動時讀產品頁的 6 個示範檔；少了、不是 JSON、有不認得的欄位或沒有列，就拒絕啟動並寫出檔名
+│   │   └── LandingDemoRepository.java              # 啟動時讀產品頁的 4 個示範檔；少了、不是 JSON、有不認得的欄位或沒有列，就拒絕啟動並寫出檔名
 │   ├── service/MailService.java                    # 聯絡表單寄信
 │   └── vb/                                         # ViewBinder（MVVM 的 VM）
 │       ├── AboutViewBinder.java
@@ -64,7 +64,7 @@ backend/
 │       └── BlogViewBinder.java
 └── src/main/resources/
     ├── application.yml                             # DB 連接埠保留 (3306)，autoconfig 已停用
-    ├── landing/                                    # 產品頁三個示範的資料：<learning｜data｜brainstorm>-<zh｜en>.json，啟動時讀一次，少了或壞了就拒絕啟動
+    ├── landing/                                    # 產品頁兩個示範的資料：<learning｜data>-<zh｜en>.json，啟動時讀一次，少了或壞了就拒絕啟動
     ├── i18n/                                       # 每頁一組：<頁>.properties 中文、<頁>_en.properties 英文；新頁的 key 加頁面前綴（products_content 用 pc.）
     ├── static/css/qilinfish.css
     ├── static/js/qilinfish.js
@@ -73,11 +73,11 @@ backend/
         ├── fragments/layout.html                   # navbar / footer / background fragment
         ├── fragments/head.html                     # 新頁的 <head>：title、description、og（D52）
         ├── fragments/blog.html                     # 部落格清單卡片的封面
-        ├── fragments/landing.html                  # 產品頁三個示範共用的版面（點一列，右邊換成那一筆的原文）
+        ├── fragments/landing.html                  # 產品頁兩個示範共用的版面（點一列，右邊換成那一筆的原文）
         ├── blog.html                               # 部落格列表
         ├── blog/article.html                       # 所有彙整資訊共用的模板：網站外框 + 頁首 + body.html（不顯示提問框）
         ├── about.html
-        ├── products_content.html                   # Trunifact 產品頁（landing page）/products/content：六段，前三段各有一個可以點的示範
+        ├── products_content.html                   # Trunifact 產品頁（landing page）/products/content：五段，前兩段各有一個可以點的示範
         ├── cases.html
         ├── contact.html
         └── resources.html
@@ -95,10 +95,9 @@ content/articles/<slug>/
 ```
 
 - 一篇彙整資訊只有一種語言：中文的只在 `/blog`，英文的只在 `/en/blog`；另一種語言的同一網址是 404。
-- 網站外框（head、導覽列、頁尾、語言切換、CTA）、description、og、JSON-LD 都由網站依 `article.json` 產生，模板是 `blog/article.html`。
+- 網站外框（head、導覽列、頁尾、語言切換）、description、og、JSON-LD 都由網站依 `article.json` 產生，模板是 `blog/article.html`。
 - 提問框：彙整資訊自己在參考資料前面寫一個提問框 `.bl-invite`（只有提問，沒有連結）。網站不顯示它，逐段閱讀和全貌閱讀都一樣（trunifact-only B6）；彙整資訊包的檔案不改。
   body.html 不會被重新輸出：讀包時用 jsoup 找到提問框在原檔的起訖位置，只拿掉那一段，其他內容和原檔逐字相同。
-- CTA：有證據標記的彙整資訊，網站在最後加一行連到 `/products/content`，文字是 `i18n/blog*.properties` 的 `blog.sourced`。
 - 頁首：有 `hero.video` 就播影片、`hero.image` 當載入前畫面；沒有影片就只顯示圖片。
 - 只有 `media/` 對外公開，網址是 `/articles/<slug>/media/<檔名>`；`article.json`、`body.html` 不公開。
 - 啟動檢查：slug 與資料夾同名、lang、必要欄位、引用的素材存在且在 `media/` 裡、`body.html` 不含 `<html>`／`<head>`／`<style>`、

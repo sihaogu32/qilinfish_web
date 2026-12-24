@@ -312,7 +312,7 @@ docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cance
 
       A new version of Trunifact, <version>, is available. What changed: <one to three lines>.
       Download: https://trunifact.qilinfish.com/download
-      Close Trunifact before you install. Install over the old version. Your compiled information and settings stay, and you do not need to activate again.
+      Close Trunifact before you install. Install over the old version. Your learning records and settings stay, and you do not need to activate again.
       If your browser shows a warning, follow the steps on this page: https://trunifact.qilinfish.com/en/download/help
       ```
    4. Trunifact 開著的時候安裝新版會怎樣：上線時驗證（PL8）。
@@ -756,7 +756,7 @@ Subject: Your Trunifact subscription will end
 
 <We will stop providing Trunifact. / We will end your Trunifact subscription.> Reason: <one or two lines>.
 Your subscription ends at the end of your current billing period. You can use Trunifact until then, and you will not be charged again.
-Export the compiled information you need before that date. Trunifact stops working within one day after the subscription ends, and then you cannot view or export compiled information in it. Your compiled information and files stay on your computer. We do not delete them.
+Trunifact stops working within one day after the subscription ends, and then you cannot view learning records in it. Your learning records and files stay on your computer. We do not delete them.
 To see the end date, open Paddle's customer page: https://trunifact.qilinfish.com/en/billing
 If you have questions, reply to this email.
 ```
@@ -767,7 +767,7 @@ Subject: Your Trunifact subscription will end on <date>
 
 <We will stop providing Trunifact. / We will end your Trunifact subscription.> Reason: <one or two lines>.
 Your subscription ends on <date> (UTC), and you will not be charged again. We will refund the unused part of your current billing period. Paddle sends the refund to your original payment method.
-Export the compiled information you need before that date. Trunifact stops working within one day after the subscription ends, and then you cannot view or export compiled information in it. Your compiled information and files stay on your computer. We do not delete them.
+Trunifact stops working within one day after the subscription ends, and then you cannot view learning records in it. Your learning records and files stay on your computer. We do not delete them.
 If you have questions, reply to this email.
 ```
 
@@ -776,7 +776,7 @@ If you have questions, reply to this email.
 Subject: We have ended your Trunifact subscription
 
 We ended your Trunifact subscription on <date> because of a serious breach of section 8 of our Terms of Service: <which rule, and what happened>.
-Trunifact stops working within one day. You will not be charged again. Your compiled information and files stay on your computer. We do not delete them.
+Trunifact stops working within one day. You will not be charged again. Your learning records and files stay on your computer. We do not delete them.
 Terms of Service: https://qilinfish.com/en/terms
 If you think this is a mistake, reply to this email.
 ```
