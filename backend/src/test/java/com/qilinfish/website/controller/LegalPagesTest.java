@@ -151,7 +151,7 @@ class LegalPagesTest {
             + "keeps your IP address and the time in memory for up to two minutes, for the same purpose. The services that carry network traffic for us do process your IP address; see section 5.</li>")
             .doesNotContain("do not record your IP address or browser details");
         String yml = new String(getClass().getResourceAsStream("/application.yml").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-        assertThat(yml).containsPattern("\\n    updated: 2026-12-22\\s");
+        assertThat(yml).containsPattern("\\n    updated: 2026-12-24\\s");
     }
 
     /** license-server security S5: an unpaid email is not stored; the old sentence about keeping the checkout record is gone. */
@@ -384,11 +384,15 @@ class LegalPagesTest {
         assertThat(ok("/en/terms")).doesNotContain("You are responsible for what you publish and use");
     }
 
-    /** policy-peer-review behaviours 4–5 (P1, P6): four new prohibited uses before the last one, and the notice-and-refund paragraph last. */
+    /**
+     * policy-peer-review behaviours 4–5 (P1, P6): four new prohibited uses before the last one, and the notice-and-refund paragraph last.
+     * terms-academic-claims behaviours 1–2 (T2, T3, T5, F5): academic dishonesty with its three sub-items, then false statements
+     * about Trunifact, both before the last one; the paragraphs are unchanged.
+     */
     @Test
     void termsSection8AddsFourUsesAndTheRefundWhenWeStop() {
         String zh = section(ok("/terms"), "terms-prohibited", "terms-warranty");
-        assertThat(items(zh)).containsExactly(
+        assertThat(listMarkup(zh)).isEqualTo(list(
             "做違反法律的事；",
             "詐騙、發送垃圾訊息，或冒充別人；",
             "侵害別人的著作權、商標或其他權利；",
@@ -398,13 +402,18 @@ class LegalPagesTest {
             "製作或散布惡意程式；",
             "未經本人同意，用 AI 產生或使用他人的肖像或聲音，包括深偽內容；",
             "故意製作或散布假訊息；",
-            "轉售或分享你的訂閱。");
+            "把 Trunifact 或它的產出用在學術不誠實的事，包括："
+                + list("經營論文代寫、代筆服務，讓別人把成品當成自己的作品，交去評分或審查；",
+                    "替別人完成作業、論文、考試或認證的作答；",
+                    "把產出當成你自己獨立完成的作品，交給學校、考試或認證機構，而對方的規則不允許；"),
+            "對 Trunifact 做不實或誤導的陳述，包括但不限於宣稱或暗示使用 Trunifact 或它的產出就能保證通過考試，或取得認證、學位或成績；",
+            "轉售或分享你的訂閱。"));
         assertThat(paragraphs(zh)).containsExactly(
             "使用 Trunifact 時，你不可以：",
             "你嚴重違反這一段時，我們可以暫停或終止你的訂閱，並用 email 告訴你原因。",
             "如果我們停止提供 Trunifact，或不是因為你違反條款而終止你的訂閱，我們會事先用 email 通知你，並退還這一期還沒使用的部分。");
         String en = section(ok("/en/terms"), "terms-prohibited", "terms-warranty");
-        assertThat(items(en)).containsExactly(
+        assertThat(listMarkup(en)).isEqualTo(list(
             "break the law;",
             "commit fraud, send spam, or pretend to be someone else;",
             "infringe anyone's copyright, trademark or other rights;",
@@ -414,12 +423,45 @@ class LegalPagesTest {
             "make or spread malware;",
             "use AI to generate or use another person's likeness or voice without that person's consent, including deepfakes;",
             "deliberately make or spread disinformation;",
-            "resell or share your subscription.");
+            "use Trunifact or its output for academic dishonesty, including:"
+                + list("running an essay mill, paper mill or ghostwriting service whose customers submit the delivered work as their own "
+                        + "for grading or review;",
+                    "completing assignments, papers, exams or certification assessments for another person;",
+                    "submitting output as work you did on your own to a school, an exam body or a certification body whose rules do not "
+                        + "allow it;"),
+            "make false or misleading statements about Trunifact, including but not limited to claiming or suggesting that using "
+                + "Trunifact or its output guarantees passing an exam, or getting a certification, a degree or a grade;",
+            "resell or share your subscription."));
         assertThat(paragraphs(en)).containsExactly(
             "When you use Trunifact, you may not:",
             "If you seriously break this section, we may suspend or end your subscription, and we will tell you the reason by email.",
             "If we stop providing Trunifact, or end your subscription for a reason other than you breaking these terms, we will tell "
                 + "you by email in advance and refund the unused part of the current billing period.");
+    }
+
+    /** terms-academic-claims behaviour 3 (T4): no promise of an exam pass or a certification, between the AI-output item and the liability limit. */
+    @Test
+    void termsSection9DoesNotPromiseAnExamPassOrACertification() {
+        assertThat(items(section(ok("/terms"), "terms-warranty", "terms-changes"))).containsExactly(
+            "我們會盡力讓 Trunifact 和訂閱伺服器正常運作，但不保證它們永遠不中斷、沒有錯誤。"
+                + "訂閱伺服器、網路或你的 AI 服務出問題時，Trunifact 可能暫時不能使用。",
+            "我們不保證 AI 產出的內容正確或完整（見第 7 段）。",
+            "我們不保證你使用 Trunifact 或它的產出，就能通過考試，取得認證、學位或成績，或得到任何特定的結果。",
+            "在法律允許的範圍內，我們對你的賠償責任總額，以你在事情發生前 12 個月內為 Trunifact 付的訂閱費用為上限。",
+            "上面的限制不適用於法律規定不能限制的責任，例如我們故意或重大過失造成的損害，或造成人身傷亡的責任。",
+            "這一段不影響你依所在地的消費者保護法律享有的權利。");
+        assertThat(items(section(ok("/en/terms"), "terms-warranty", "terms-changes"))).containsExactly(
+            "We work to keep Trunifact and the subscription server running, but we do not promise that they will never be interrupted "
+                + "or never have errors. If the subscription server, the internet or your AI service has a problem, Trunifact may be "
+                + "unavailable for a while.",
+            "We do not promise that AI output is correct or complete (see section 7).",
+            "We do not promise that using Trunifact or its output will make you pass an exam, get a certification, a degree or a grade, "
+                + "or get any specific result.",
+            "To the extent the law allows, our total liability to you is limited to the subscription fees you paid for Trunifact in the "
+                + "12 months before the event that caused the claim.",
+            "These limits do not apply to liability that the law does not allow us to limit, such as damage we cause on purpose or "
+                + "through gross negligence, or death or personal injury.",
+            "This section does not affect the rights you have under the consumer protection law where you live.");
     }
 
     /** policy-peer-review behaviour 6 (P3): price changes move out of item 1 into their own item after item 2. */
@@ -477,6 +519,20 @@ class LegalPagesTest {
 
     static List<String> items(String html) {
         return Pattern.compile("<li>(.*?)</li>", Pattern.DOTALL).matcher(html).results().map(m -> m.group(1).strip()).toList();
+    }
+
+    /** From the first {@code <ul>} to the last {@code </ul>}, without the whitespace around list tags; unlike items() it keeps nesting. */
+    static String listMarkup(String html) {
+        int start = html.indexOf("<ul>");
+        int end = html.lastIndexOf("</ul>");
+        assertThat(start).as("the section has a list").isGreaterThan(-1);
+        assertThat(end).as("the list is closed").isGreaterThan(start);
+        return html.substring(start, end + "</ul>".length()).replaceAll("\\s*(</?(?:ul|li)>)\\s*", "$1");
+    }
+
+    /** The markup listMarkup() returns for these items; an item with a sub-list is its lead-in followed by another list(). */
+    static String list(String... items) {
+        return "<ul><li>" + String.join("</li><li>", items) + "</li></ul>";
     }
 
     static List<String> paragraphs(String html) {
