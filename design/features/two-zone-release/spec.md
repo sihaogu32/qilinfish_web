@@ -1,6 +1,6 @@
 # 對外頁面改成兩個區塊，發 0.0.3（two-zone-release）規格
 
-- 狀態：實作中（2026-12-24 使用者核准）
+- 狀態：已完成（2026-12-24 驗收，提交 4334c00）
 - 票單：`design/features/two-zone-release/tickets.md`
 - 前幾輪：CompanyofOne 的 `design/features/remove-brainstorming-zone/`（D2：頁面改完才發版）、`design/features/terms-academic-claims/`（條款三條，還沒上線）、`docs/tracking.md` 的 W9（要改的位置）
 
