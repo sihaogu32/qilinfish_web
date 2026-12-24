@@ -68,7 +68,7 @@ public class ArticlePackageModel {
     public String getBody() { return body; }
     public void setBody(String __html) { this.body = __html; }
 
-    /** Spec B30: only an article with evidence marks ends with the line about the content tool (blog.sourced, landing-page B13). */
+    /** The body has evidence marks: blog/article.html then gives it data-ev-marks, so [n] opens its evidence (article-evidence B9–B13). */
     public boolean isEvidenceMarked() { return evidenceMarked; }
     public void setEvidenceMarked(boolean __marked) { this.evidenceMarked = __marked; }
 

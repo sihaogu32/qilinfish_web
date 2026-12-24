@@ -76,7 +76,6 @@
   var l0 = mk('div', 'cv-l0 bl-prose');
   if (head) l0.appendChild(head);
   if (preface) l0.appendChild(preface);
-  var sourced = main.querySelector('.bl-sourced'); if (sourced) l0.appendChild(sourced); // F3: the last line, at the end of the whole
   world.appendChild(l0);
   var svgNS = 'http://www.w3.org/2000/svg';
   var svg = document.createElementNS(svgNS, 'svg'); svg.setAttribute('class', 'cv-path'); svg.setAttribute('aria-hidden', 'true'); world.appendChild(svg);

@@ -52,7 +52,6 @@
 .cv-l0 .cv-layer0 { margin: 0; font-size: 14px; line-height: 1.8; max-width: none; }
 .cv-l0 .cv-layer0 p { margin-bottom: 10px; }
 .cv-l0 .bl-tldr { margin: 8px 0 14px; padding: 14px 16px; }
-.cv-l0 .bl-sourced { margin: 18px 0 0; font-size: 13px; }
 .cv-path { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .cv-path path { fill: none; stroke: var(--accent); stroke-opacity: .85; stroke-width: 3; stroke-dasharray: 8 7; }
 .cv-node { all: unset; box-sizing: border-box; position: absolute; border-radius: 50%; cursor: pointer;

@@ -104,15 +104,12 @@ class BlogControllerTest {
     }
 
     @Test
-    void articleWithEvidenceMarksEndsWithTheLineToTheProductPage() {
-        String zh = ok("/blog/test-zh-solo");
-        assertThat(zh).containsPattern("<p class=\"bl-sourced\"><a href=\"/products/content\">這份彙整資訊由麒麟魚的內容工具製作，每個事實都附原文 <span class=\"arr\">→</span></a></p>\\s*</article>");
-        String en = ok("/en/blog/test-en-image");
-        assertThat(en).containsPattern("<p class=\"bl-sourced\"><a href=\"/en/products/content\">This compiled information was made with Qilinfish&#39;s content tool: every fact comes with its source <span class=\"arr\">→</span></a></p>\\s*</article>");
-        // after the references list, before the footer (D45)
-        assertThat(en).containsSubsequence("<h2 id=\"refs\">", "class=\"bl-sourced\"", "</article>", "<footer");
-        // <sup class="cite"> without data-e is not an evidence mark
-        assertThat(ok("/blog/test-zh-video")).doesNotContain("bl-sourced", "/products/content");
+    void noArticleHasTheLineAboutTheContentTool() {
+        // W9: the line after the references that said Qilinfish's content tool made the article is gone from both views
+        for (String path : new String[] { "/blog/test-zh-solo", "/en/blog/test-en-image", "/blog/test-zh-solo/map", "/en/blog/test-en-image/map", "/blog/test-zh-video" }) {
+            assertThat(ok(path)).as(path).doesNotContain("bl-sourced", "blog.sourced", "/products/content", "內容工具", "content tool");
+        }
+        assertThat(ok("/en/blog/test-en-image")).containsSubsequence("<h2 id=\"refs\">", "</article>", "<footer");
     }
 
     @Test

@@ -74,8 +74,6 @@
     <article class="bl-post" th:attr="data-ev-marks=${a.evidenceMarked} ? #{blog.ev.panel} : null">
         <th:block th:replace="~{fragments/blog :: evidenceStore(${a.evidenceList})}"></th:block>
         <th:block th:utext="${a.body}"></th:block>
-        <!--/* B30: after the references, before the footer; only for an article with evidence marks (D45) */-->
-        <p class="bl-sourced" th:if="${a.evidenceMarked}"><a th:href="${lp + '/products/content'}" href="/products/content">[[#{blog.sourced}]] <span class="arr">→</span></a></p>
     </article>
 </main>
 
