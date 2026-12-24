@@ -15,15 +15,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The three clickable demos of the product page (landing-page B3–B7, F1): &lt;name&gt;-&lt;lang&gt;.json for every name in
+ * The two clickable demos of the product page (landing-page B3–B6, F1): &lt;name&gt;-&lt;lang&gt;.json for every name in
  * {@link #NAMES} and both languages, read once at start-up. A file that is missing, is not valid JSON, has a field the
  * model does not know, or has no rows stops the site; the message names every such file (B15).
  */
 @Repository
 public class LandingDemoRepository {
 
-    /** The demos in page order: 1 Learning zone, 2 Data zone, 3 Brainstorming zone. */
-    public static final List<String> NAMES = List.of("learning", "data", "brainstorm");
+    /** The demos in page order: 1 Learning zone, 2 Data zone. */
+    public static final List<String> NAMES = List.of("learning", "data");
 
     private final ObjectMapper mapper = new ObjectMapper();   // an unknown field fails (FAIL_ON_UNKNOWN_PROPERTIES is on by default)
     private final Map<String, LandingDemoModel> demos = new LinkedHashMap<>();

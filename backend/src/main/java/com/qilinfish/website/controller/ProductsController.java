@@ -23,7 +23,7 @@ import java.util.Locale;
 public class ProductsController {
 
     private final MessageSource messages;
-    private final LandingDemoRepository demos;   // the product page's three demos, read once at start-up (landing-page B15)
+    private final LandingDemoRepository demos;   // the product page's two demos, read once at start-up (landing-page B15)
 
     /**
      * product-plans B5, F2: the subscription server when the setting is missing or blank. The only place the plan table's
@@ -57,10 +57,9 @@ public class ProductsController {
     public String renderContentProduct(Model __model, Locale __locale, HttpServletRequest __request) {
         ProductsContentViewBinder vb = new ProductsContentViewBinder();
         boolean en = LangLocaleResolver.isEnglish(__request);
-        // landing-page B3–B7: the three demos in the page language (B5: the English page has its own learning record)
+        // landing-page B3–B6: the two demos in the page language (B5: the English page has its own learning record)
         vb.setLearning(demos.find("learning", en));
         vb.setData(demos.find("data", en));
-        vb.setBrainstorm(demos.find("brainstorm", en));
         __model.addAttribute("vb", vb);
         // product-plans B2–B4, B8: rows pc.plans.row.N; one column per id in qilinfish.plans, its cells pc.plans.<id>.row.N
         List<String> rows = numbered("pc.plans.row.", __locale);

@@ -52,49 +52,51 @@ class ProductsContentControllerTest {
     }
 
     @Test
-    void sixPartsInOrderAndThePlanTable() {
-        // B1, B2, F3: the first screen, then the five other parts, no eyebrows; product-plans B2, B3: the table's header and five rows
+    void fivePartsInOrderAndThePlanTable() {
+        // B1, B2, F3: the first screen, then the four other parts, no eyebrows; product-plans B2, B3: the table's header and five rows
         String zh = ok("/products/content");
         assertThat(zh).containsSubsequence("<div class=\"pc-name\">Trunifact</div>", ZH_TITLE + "</h1>", ZH_SUB, ZH_HERO_BUTTON,
             "<small>Windows · AI 自備</small>", "data-pc-lz=\"lz\"",
             "<h2 class=\"pd-h2\">也能只讀您自己的檔案</h2>", "data-pc-lz=\"dz\"", "<p class=\"pc-note\">示範資料，檔案內容是虛構的。</p>",
-            "<h2 class=\"pd-h2\">把一個主題，逐筆驗證</h2>", "data-pc-lz=\"bz\"",
             "<h2 class=\"pd-h2\">原文由程式取下，不是 AI 寫的</h2>", "<b>找</b><p>AI 找出哪一句和您的問題有關。</p>",
             "<b>取</b><p>程式從來源取下那一句，不是 AI 重打的字。</p>", "<b>對</b><p>原文就在旁邊，由您對照、判斷。</p>",
-            "<h2 class=\"pd-h2\">開始之前</h2>", "<b>一台 Windows 電腦</b>", "<b>自己的 AI</b>", "另外需要 Parallel 的 key。", "<b>安裝時會看到警告</b>",
+            "<h2 class=\"pd-h2\">開始之前</h2>", "<b>一台 Windows 電腦</b>", "<b>自己的 AI</b>", "另外需要 Parallel 的 key。",
             "<section class=\"sv-section sv-section--flush\" id=\"plans\">", "<h2 class=\"pd-h2\">方案</h2>",
             "<div class=\"bl-table pc-plans\">",
             "<th scope=\"col\">項目</th>", "<th scope=\"col\">Trunifact Early Access</th>",
             "<th scope=\"row\">價格</th>", "<td>每月 US$5；含稅的實際金額以 Paddle 結帳畫面為準</td>",
             "<th scope=\"row\">電腦台數</th>", "<td>1 台；在新的電腦啟用後，舊的那台停止使用</td>",
             "<th scope=\"row\">平台</th>", "<td>Windows 電腦上的桌面程式</td>",
-            "<th scope=\"row\">用途</th>", "<td>學習區、腦力激盪區</td>",
+            "<th scope=\"row\">用途</th>", "<td>學習區、資料區</td>",
             "<th scope=\"row\">AI</th>", "<td>不包含。用您自己的 API key 或本機模型；AI 的費用直接付給 AI 服務</td>",
             "<td></td>", ZH_BUTTON, "</table>", "</main>");
         // D5: the two old parts and the old demo are gone; no eyebrows (F3); product-plans B1: no pay or stage parts
         assertThat(zh).doesNotContain("sv-eb", "為什麼平常做不到", "實際案例", "pc-demo", "pc-chain", "pc-steps", "bl-card", "data-ev-marks",
-            "怎麼付費", "還沒開放", "pc-pay", "pd-stage", "pd-scenes", "買斷", "維護合約", "也附上它的限度");
+            "怎麼付費", "還沒開放", "pc-pay", "pd-stage", "pd-scenes", "買斷", "維護合約", "也附上它的限度",
+            "腦力激盪", "逐筆驗證", "彙整資訊", "匯出", "data-pc-lz=\"bz\"", "pc-stats",   // W9: the third zone is gone
+            "安裝時會看到警告", "簽章");
         String en = ok("/en/products/content");
         assertThat(en).containsSubsequence("<div class=\"pc-name\">Trunifact</div>", EN_TITLE + "</h1>", EN_SUB, EN_HERO_BUTTON,
             "<small>Windows · bring your own AI</small>", "data-pc-lz=\"lz\"",
             "<h2 class=\"pd-h2\">It can also read only your own files</h2>", "data-pc-lz=\"dz\"", "<p class=\"pc-note\">Sample data. The file contents are made up.</p>",
-            "<h2 class=\"pd-h2\">Verify a topic, claim by claim</h2>", "data-pc-lz=\"bz\"",
             "<h2 class=\"pd-h2\">The program takes the source text. The AI does not write it.</h2>", "<b>Find</b>", "<b>Take</b>", "<b>Check</b>",
-            "<h2 class=\"pd-h2\">Before you start</h2>", "<b>A Windows computer</b>", "<b>Your own AI</b>", "<b>You will see a warning when you install</b>",
+            "<h2 class=\"pd-h2\">Before you start</h2>", "<b>A Windows computer</b>", "<b>Your own AI</b>",
             "id=\"plans\"", "<h2 class=\"pd-h2\">Plans</h2>",
             "<th scope=\"col\">Item</th>", "<th scope=\"col\">Trunifact Early Access</th>",
             "<th scope=\"row\">Price</th>", "<td>US$5 per month; the amount you actually pay, including tax, is the amount shown at Paddle&#39;s checkout</td>",
             "<th scope=\"row\">Computers</th>", "<td>One computer; activating on a new computer stops the old one</td>",
             "<th scope=\"row\">Platform</th>", "<td>A desktop program for Windows computers</td>",
-            "<th scope=\"row\">Use</th>", "<td>Learning zone, Brainstorming zone</td>",
+            "<th scope=\"row\">Use</th>", "<td>Learning zone, Data zone</td>",
             "<th scope=\"row\">AI</th>", "<td>Not included. Use your own API key or a local model; you pay the AI service directly</td>",
             "<td></td>", EN_BUTTON, "</table>", "</main>");
         assertThat(en).doesNotContain("sv-eb", "Why it usually can", "Real examples", "pc-demo", "bl-card", "How you pay", "Maintenance Agreement",
-            "and its limits", "click");
+            "and its limits", "click",
+            "Brainstorm", "claim by claim", "compiled information", "Export", "data-pc-lz=\"bz\"", "pc-stats",   // W9
+            "You will see a warning", "digital signature");
     }
 
     @Test
-    void theThreeDemosAreLinksToTheirPanels() {
+    void theTwoDemosAreLinksToTheirPanels() {
         // B3, B4: every row is a link to its panel (without JavaScript it jumps there; qilinfish.js turns it into a button)
         String zh = ok("/products/content");
         // B5: 「RAG 是什麼」, four rows, each source with its title and link
@@ -113,24 +115,17 @@ class ProductsContentControllerTest {
             "<p class=\"pc-lz__flag\">兩個以上的檔都寫到，請對照</p>",
             "id=\"dz-f1\"", "費用發生後 14 日內提出", "id=\"dz-f2\"", "費用發生後 30 日內提出申請");
         assertThat(zh).doesNotContain("找不到相關詞彙", "差旅規定");
-        // B7, D7: the CoreWeave row, the source sentence, the corrected sentence word for word, the three numbers
-        assertThat(zh).containsSubsequence("data-pc-lz=\"bz\"", "CoreWeave 的承諾合約收入占總收入比例在 2025、2024、2023 年分別為 98%、96%、88%",
-            "超過 2,500 家獨立供應者從超過 34,000 個客戶帳戶取得收入",
-            "<p class=\"pc-lz__k\">原始頁面的句子（程式取下）</p>", "committed contracts accounted for <mark>over</mark> 98%, 96% and 88% of our revenue",
-            "<p class=\"pc-lz__k\">對照原文後，改成</p>", "<p class=\"pc-lz__q\">2023、2024、2025 年承諾合約占營收<mark>超過</mark> 88%、96%、98%。</p>",
-            "<p class=\"pc-lz__k\">對照原文，數字一致</p>",
-            "<p class=\"pc-stats\"><span><b>3</b> 個問題</span><span><b>39</b> 個原始頁面</span><span><b>46</b> 筆說法，每一筆都附原文</span></p>");
         // B5: the English page has another, English learning record; F8: the topic is the program's own output
         String en = ok("/en/products/content");
         assertThat(en).containsSubsequence("What you want to understand: What is RAG? (select a row to see the source text)",
             "href=\"#lz-E3\"", "<b>Twilio</b> calls it a technique.<sup>[E3]</sup>", "href=\"#lz-E7\"", "<b>AWS</b> calls it a technique.",
             "<p class=\"pc-lz__k\">E3 Quote</p>",
             "<p class=\"pc-lz__sub\">expense claims</p>", "<p class=\"pc-lz__flag\">Two or more files cover this; compare them</p>",
-            "within 14 days", "within 30 days",
-            "<p class=\"pc-lz__k\">After checking the source text, changed to</p>",
-            "<p class=\"pc-stats\"><span><b>3</b> questions</span><span><b>39</b> source pages</span><span><b>46</b> claims, each with its source text</span></p>");
+            "within 14 days", "within 30 days");
+        // W9: two demos, each with a list and panels
+        for (String page : new String[] { zh, en }) assertThat(page.split("data-pc-lz=", -1)).hasSize(3);
         // F5: the product page loads the new script
-        assertThat(zh).contains("/js/qilinfish.js?v=20261216-landing", "/css/qilinfish.css?v=20261216-landing");
+        assertThat(zh).contains("/js/qilinfish.js?v=20261216-landing", "/css/qilinfish.css?v=20261224-two-zone");
     }
 
     @Test

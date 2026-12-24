@@ -44,7 +44,11 @@ class LandingDemoRepositoryTest {
         // B6: the Data zone shows both files at once
         assertThat(demos.find("data", false).compare()).isTrue();
         assertThat(demos.find("data", true).compare()).isTrue();
-        assertThat(demos.find("brainstorm", false).compare()).isFalse();
+        assertThat(demos.find("learning", false).compare()).isFalse();
+        // W9: two demos; the Brainstorming zone demo and its files are gone
+        assertThat(LandingDemoRepository.NAMES).containsExactly("learning", "data");
+        assertThat(REAL.resolve("brainstorm-zh.json")).doesNotExist();
+        assertThat(REAL.resolve("brainstorm-en.json")).doesNotExist();
         assertThat(load()).isNotNull();
     }
 
@@ -61,12 +65,12 @@ class LandingDemoRepositoryTest {
     @Test
     void everyBrokenFileIsNamed() throws IOException {
         Files.writeString(dir.resolve("learning-zh.json"), "{ \"title\": ", StandardCharsets.UTF_8);                      // not JSON
-        Files.writeString(dir.resolve("brainstorm-en.json"), "{ \"title\": \"t\", \"rows\": [] }", StandardCharsets.UTF_8);  // no rows
+        Files.writeString(dir.resolve("data-en.json"), "{ \"title\": \"t\", \"rows\": [] }", StandardCharsets.UTF_8);        // no rows
         Path data = dir.resolve("data-zh.json");
         Files.writeString(data, Files.readString(data, StandardCharsets.UTF_8).replaceFirst("\\{", "{ \"placeholder\": true,"), StandardCharsets.UTF_8);
         assertThatThrownBy(this::load)
             .isInstanceOf(IllegalStateException.class)
-            .hasMessageContainingAll("learning-zh.json: ", "brainstorm-en.json: no rows", "data-zh.json: ")
+            .hasMessageContainingAll("learning-zh.json: ", "data-en.json: no rows", "data-zh.json: ")
             .hasMessageNotContaining("learning-en.json")
             .hasMessageContaining("placeholder");   // a field the model does not know is named
     }
