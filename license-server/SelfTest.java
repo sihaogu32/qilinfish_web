@@ -537,7 +537,7 @@ public class SelfTest {
         {"", "寫下你想弄懂的事。Trunifact 為你網羅、整理資料，附上原文；想法由你自己寫。"},
         {"平台", "Windows 電腦上的桌面程式"},
         {"電腦台數", "1 台；在新的電腦啟用後，舊的那台停止使用"},
-        {"用途", "學習區、腦力激盪區、資料區"},
+        {"用途", "學習區、資料區"},
         {"AI", "不包含。用你自己的 API key 或本機模型；AI 的費用直接付給 AI 服務"},
         {"", "付款之後"},
         {"", "授權碼會寄到你付款時填的 email。"},
@@ -551,7 +551,7 @@ public class SelfTest {
         {"", "Write down what you want to understand. Trunifact gathers and organizes the material for you, with the source text attached; you write your own ideas."},
         {"Platform", "A desktop program for Windows computers"},
         {"Computers", "One computer; activating on a new computer stops the old one"},
-        {"Use", "Learning zone, Brainstorming zone, Data zone"},
+        {"Use", "Learning zone, Data zone"},
         {"AI", "Not included. Use your own API key or a local model; you pay the AI service directly"},
         {"", "After you pay"},
         {"", "We send the license code to the email you used to pay."},
@@ -586,7 +586,13 @@ public class SelfTest {
     static final List<String> GONE_ZH = List.of("程式先起草一份結構", "結構由幾個格組成", "上傳你自己的檔案。程式讀出", "腦力激盪區把主題拆成問題", "原文由程式取下，不是 AI 寫的", "AI 找出哪一句");
     static final List<String> GONE_EN = List.of("The program first drafts a structure", "A structure is made of slots", "Upload your own files. The program reads", "The Brainstorming zone breaks a topic into questions",
         "The program takes the source text. The AI does not write it.", "The AI finds which sentence");
-    /** 說明區塊去掉三個示範框（<div class=td id=td-…> 到對應的 </div>）；框沒有成對關閉就丟例外。 */
+    static final String W9 = "[W9] ";
+    /** 0.0.3 拿掉的功能（tracking W9）：整個說明區塊，包括示範框和截圖的 alt，都不能再出現。 */
+    static final List<String> OLD_ZH = List.of("腦力激盪", "彙整資訊", "匯出", "brief", "td-brain", "三張卡片");
+    static final List<String> OLD_EN = List.of("brainstorm", "compiled information", "export", "brief", "td-brain", "three cards");
+    static final List<String> NOW_ZH = List.of("開啟後先選區塊：學習區或資料區。</figcaption>", "<dt>你的資料</dt><dd>你的學習紀錄、提示、上傳的檔案、研究和查核的紀錄，都存在你的電腦上，不會送給我們。");
+    static final List<String> NOW_EN = List.of("you first pick a zone: the Learning zone or the Data zone.</figcaption>", "<dt>Your data</dt><dd>Your learning records, prompts, uploaded files, research and checking records stay on your computer and are not sent to us.");
+    /** 說明區塊去掉兩個示範框（<div class=td id=td-…> 到對應的 </div>）；框沒有成對關閉就丟例外。 */
     static String withoutDemos(String block) {
         for (int a; (a = block.indexOf("<div class=td id=td-")) >= 0; ) {
             Matcher m = Pattern.compile("<(/?)div\\b").matcher(block);
@@ -604,20 +610,21 @@ public class SelfTest {
             int h = page.indexOf("<h1>"), a = page.indexOf("<div id=about>"), b = page.indexOf("id=plan-early-access");
             check(SP1 + path + "：順序是標題 → 方案框 → 說明區塊", h >= 0 && b > h && a > b, "h1=" + h + " plan=" + b + " about=" + a);
             long steps = Pattern.compile("<li class=td-step id=").matcher(block).results().count();
-            check(SP1 + path + "：三段示範共 20 步都在 HTML 裡（學習區 7、資料區 5、腦力激盪區 8）", steps == 20
-                && Pattern.compile("id=td-learn-[0-9]+>").matcher(block).results().count() == 7 && Pattern.compile("id=td-data-[0-9]+>").matcher(block).results().count() == 5
-                && Pattern.compile("id=td-brain-[0-9]+>").matcher(block).results().count() == 8, steps + " 步");
+            check(SP1 + path + "：兩段示範共 12 步都在 HTML 裡（學習區 7、資料區 5）", steps == 12
+                && Pattern.compile("id=td-learn-[0-9]+>").matcher(block).results().count() == 7 && Pattern.compile("id=td-data-[0-9]+>").matcher(block).results().count() == 5, steps + " 步");
+            for (String gone : en ? OLD_EN : OLD_ZH) check(W9 + path + "：整個說明區塊沒有舊產品的字", !block.isEmpty() && !block.toLowerCase(Locale.ROOT).contains(gone.toLowerCase(Locale.ROOT)), gone);
+            for (String now : en ? NOW_EN : NOW_ZH) check(W9 + path + "：有兩個區塊的新文字", block.contains(now), now);
             check(SP1 + path + "：示範的 JS 在區塊裡，HTML 沒有預先加 is-live（關掉 JS 時每一步都看得到）", block.contains("<script>") && !block.replaceAll("(?s)<script>.*?</script>", "").contains("is-live"), "");
             String outer = withoutDemos(block), outerText = aboutText(outer);
             for (String gone : en ? GONE_EN : GONE_ZH) check(ST1 + path + "：示範框以外沒有這一句", !block.isEmpty() && !outerText.toLowerCase(Locale.ROOT).contains(gone.toLowerCase(Locale.ROOT)), gone);
-            String intro = en ? "The three walkthroughs below use made-up data and follow Trunifact's screens and steps one by one." : "下面三段示範用虛構的資料，照 Trunifact 的畫面和步驟一步一步演。";
+            String intro = en ? "The two walkthroughs below use made-up data and follow Trunifact's screens and steps one by one." : "下面兩段示範用虛構的資料，照 Trunifact 的畫面和步驟一步一步演。";
             check(ST1 + path + "：引言只有一句", outerText.contains("|" + intro + "|"), intro);
             List<String> heads = Pattern.compile("<h3>([^<]*)</h3>").matcher(outer).results().map(m -> m.group(1)).toList();
-            check(ST1 + path + "：三個區塊標題和 id=about-included 都在，沒有別的 h3", outer.contains("<h2 id=about-included>") && heads.equals(en
-                ? List.of("Learning zone: understand one thing", "Data zone: read your own files", "Brainstorming zone: verify a topic, claim by claim")
-                : List.of("學習區：弄懂一件事", "資料區：讀你自己的檔案", "腦力激盪區：把一個主題，逐筆驗證")), heads.toString());
+            check(ST1 + path + "：兩個區塊標題和 id=about-included 都在，沒有別的 h3", outer.contains("<h2 id=about-included>") && heads.equals(en
+                ? List.of("Learning zone: understand one thing", "Data zone: read your own files")
+                : List.of("學習區：弄懂一件事", "資料區：讀你自己的檔案")), heads.toString());
             String img = pre + "/about/home-" + (en ? "en" : "zh") + ".jpg";
-            check(SP1 + path + "：首頁截圖用 " + img + "，不是內嵌的 data:", block.contains("src='" + img + "'") && !block.contains("data:image"), "");
+            check(SP1 + path + "：首頁截圖用 " + img + "，不是內嵌的 data:", block.contains("src='" + img + "?v=20261224-two-zone'") && !block.contains("data:image"), "");
             Path assetsDir = Paths.get(System.getProperty("jdk.launcher.sourcefile", "SelfTest.java")).toAbsolutePath().getParent().resolve("assets");
             HttpResponse<byte[]> ig = bytes("GET", img);
             check(SP1 + "GET " + img + " → 200 image/jpeg，內容和 assets/ 的檔一樣", ig.statusCode() == 200 && ig.headers().firstValue("Content-Type").orElse("").equals("image/jpeg")
