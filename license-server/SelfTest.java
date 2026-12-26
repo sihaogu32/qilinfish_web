@@ -1361,6 +1361,29 @@ public class SelfTest {
             stopServer();
             startServer();
             serverErrors(ts);
+            payNotOpened(ts);
+        }
+        /** BF9：付款頁和 /pay 有 20 秒的檢查、說明、「再試一次」和沒有 JavaScript 的說明；不關 Paddle 的遮罩。瀏覽器裡的行為不在自測裡測。 */
+        static void payNotOpened(String ts) throws Exception {
+            String T = "[BF9] ", q = "?_ptxn=txn_01h2b0qpjc0xt8k5aw6nsdec4p";
+            String zhMsg = "Paddle 結帳還沒有開啟。可以再等一下；也可以檢查網路連線、暫停擋廣告的外掛，然後按「再試一次」。";
+            String enMsg = "Paddle checkout has not opened yet. You can wait a little longer. You can also check your internet connection, pause your ad blocker, and then select \\u0022Try again\\u0022.";
+            String[][] pages = {{"付款頁", checkout("bf9" + ts + "@example.com")[1], checkoutEn("bf9en" + ts + "@example.com")[1], "再<a href='/checkout'>回上一步</a>。", "then <a href='/en/checkout'>go back one step</a>."},
+                {"/pay", get("/pay" + q).body(), enGet("/en/pay" + q).body(), "再重新整理這一頁。", "then reload this page."}};
+            for (String[] p : pages) {
+                String zh = p[1], en = p[2];
+                check(T + p[0] + "：20 秒的說明和「再試一次」（中、英）", zh.contains(zhMsg) && en.contains(enMsg) && zh.contains("setTimeout(payFail,20000)") && en.contains("setTimeout(payFail,20000)")
+                    && zh.contains("onclick='payRetry()'>再試一次</button>") && en.contains("onclick='payRetry()'>Try again</button>"), "");
+                check(T + p[0] + "：檢查放在 Paddle.js 前面；看 checkout.loaded 和 checkout.error；不呼叫 Checkout.close()", zh.contains("payWait();</script><script src='https://cdn.paddle.com/paddle/v2/paddle.js'></script><script>payReady();</script>")
+                    && zh.contains("n==='checkout.loaded'") && zh.contains("n==='checkout.error'") && zh.contains("payEvent(e.name)") && !zh.contains("Checkout.close"), "");
+                check(T + p[0] + "：沒有 JavaScript 的說明（中、英）", zh.contains("id=no-js>開啟 Paddle 的付款視窗需要 JavaScript。請在瀏覽器開啟 JavaScript，" + p[3] + "</p></noscript>")
+                    && en.contains("id=no-js>The Paddle payment window needs JavaScript. Turn on JavaScript in your browser, " + p[4] + "</p></noscript>"), "");
+            }
+            check(T + "付款頁：每次 Checkout.open 之前重新計時", pages[0][1].contains("function openCo(){payInit();payWait();") && pages[0][1].split("Paddle\\.Checkout\\.open\\(", -1).length == 2, "");
+            check(T + "付款頁：「再試一次」用不同的網址重新載入 Paddle.js；Initialize 一頁只呼叫一次", pages[0][1].contains("x.src='https://cdn.paddle.com/paddle/v2/paddle.js?retry='+Date.now();") && pages[0][1].contains("function payInit(){if(payP)return;payP=window.Paddle;")
+                && pages[0][1].contains("function payReady(){if(payP){window.Paddle=payP;return;}") && pages[0][1].split("Paddle\\.Initialize\\(", -1).length == 2, "");
+            String none = get("/pay").body();
+            check(T + "/pay 沒有 _ptxn：沒有「再試一次」，也沒有 JavaScript 的說明", !none.contains("id=retry") && !none.contains("id=no-js"), "");
         }
         /** BF8：伺服器出錯（這裡把 outbox 換成一個檔，寄信寫檔失敗）時，頁面和 /api/ 都不寫例外和路徑；例外只在紀錄。 */
         static void serverErrors(String ts) throws Exception {

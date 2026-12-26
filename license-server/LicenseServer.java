@@ -1438,28 +1438,70 @@ public class LicenseServer {
         }
         static String pagePay(Order o) {
             // 正式環境不呼叫 Paddle.Environment.set（官方文件：沒有呼叫就是 production）
-            String js = "window.__events=[];" + (live ? "" : "Paddle.Environment.set('sandbox');")
-                + "Paddle.Initialize({token:" + jsq(clientToken) + ",eventCallback:function(e){window.__events.push({t:Date.now(),name:e.name,data:e.data});"
+            String js = (live ? "" : "Paddle.Environment.set('sandbox');")
+                + "Paddle.Initialize({token:" + jsq(clientToken) + ",eventCallback:function(e){window.__events.push({t:Date.now(),name:e.name,data:e.data});payEvent(e.name);"
                 + "if(e.name==='checkout.completed'){document.getElementById('st').textContent='" + t("付款已送出，正在轉到完成頁…", "Payment sent. Opening the confirmation page…") + "';location.href='" + P("/thanks") + "?t='+" + jsq(o.token) + ";}"
-                + "else if(e.name==='checkout.closed'){document.getElementById('st').textContent='" + t("結帳視窗已關閉。", "The checkout window is closed.") + "';document.getElementById('reopen').style.display='inline-block';}}});"
-                + "function openCo(){document.getElementById('reopen').style.display='none';Paddle.Checkout.open({items:[{priceId:" + jsq(priceId) + ",quantity:1}],"
-                + "customer:{email:" + jsq(o.email) + "},customData:{order:" + jsq(o.id) + "},settings:{displayMode:'overlay',allowLogout:false," + locale() + "}});}openCo();";
+                + "else if(e.name==='checkout.closed'){document.getElementById('st').textContent='" + t("結帳視窗已關閉。", "The checkout window is closed.") + "';document.getElementById('reopen').style.display='inline-block';}}});";
+            // Checkout.open 會先拿掉上一次的結帳視窗（paddle.js 2.13.1），所以「再試一次」不用呼叫 Checkout.close()。
+            // 重新載入 Paddle.js 時網址要不同：同一個網址，瀏覽器會等原本卡住的那個請求，不送新的
+            String openCo = "function openCo(){payInit();payWait();document.getElementById('reopen').style.display='none';Paddle.Checkout.open({items:[{priceId:" + jsq(priceId) + ",quantity:1}],"
+                + "customer:{email:" + jsq(o.email) + "},customData:{order:" + jsq(o.id) + "},settings:{displayMode:'overlay',allowLogout:false," + locale() + "}});}";
             return shell(t("付款", "Payment"), t("<h1>付款</h1><p>方案：Early Access　US$5／月</p><p>Email：<b id=pay-email>", "<h1>Payment</h1><p>Plan: Early Access · US$5 per month</p><p>Email: <b id=pay-email>") + esc(o.email) + "</b></p>"
                 + t("<p id=st>正在開啟 Paddle 結帳…</p><button class=btn id=reopen style='display:none' onclick='openCo()'>重新開啟結帳</button>",
                     "<p id=st>Opening Paddle checkout…</p><button class=btn id=reopen style='display:none' onclick='openCo()'>Open checkout again</button>")
-                + "<script src='https://cdn.paddle.com/paddle/v2/paddle.js'></script><script>" + js + "</script>");
+                + payRetryButton() + payNoScript(t("再<a href='/checkout'>回上一步</a>。", "then <a href='/en/checkout'>go back one step</a>."))
+                + payScripts(t("正在開啟 Paddle 結帳…", "Opening Paddle checkout…"), js, openCo
+                    + "function payOpen(){openCo();}function payRetry(){payWait();if(payP){openCo();return;}var x=document.createElement('script');x.src='" + PADDLE_JS + "?retry='+Date.now();x.onload=x.onerror=payReady;document.body.appendChild(x);}"));
+        }
+        // ----- 付款視窗沒有開好時的說明（blocking-fixes BF9：D8、F13、F16），付款頁和 /pay 共用 -----
+        static final String PADDLE_JS = "https://cdn.paddle.com/paddle/v2/paddle.js";
+        /** 開始開啟之後幾秒還沒收到 checkout.loaded 就顯示說明（D8）。 */
+        static final int PAY_WAIT_SECONDS = 20;
+        static String payRetryButton() { return "<button class=btn id=retry style='display:none' onclick='payRetry()'>" + t("再試一次", "Try again") + "</button>"; }
+        /** 沒有 JavaScript 時的說明（F16）。next：接在「開啟 JavaScript」後面的下一步。 */
+        static String payNoScript(String next) {
+            return "<noscript><style>#st{display:none}</style><p class=bad id=no-js>" + t("開啟 Paddle 的付款視窗需要 JavaScript。請在瀏覽器開啟 JavaScript，",
+                "The Paddle payment window needs JavaScript. Turn on JavaScript in your browser, ") + next + "</p></noscript>";
+        }
+        /**
+         * 載入 Paddle.js、初始化、開結帳，並處理沒有開好的情況。
+         * init：初始化 Paddle 的 JS（一頁只跑一次）。page：這一頁自己的 payOpen()（初始化之後怎麼開結帳）和 payRetry()（「再試一次」）。
+         * 計時和說明放在 Paddle.js 的前面：它一直載不完時，後面的 script 不會執行，計時照樣到。
+         * 結帳視窗的遮罩蓋住整頁，所以遮罩在的時候把說明另外放一份到遮罩上面（payLift）；不關遮罩，慢的結帳繼續載入，載好後說明自己消失。
+         * 說明放在畫面下方：Paddle 自己的錯誤訊息和它的關閉鈕在上方。
+         */
+        static String payScripts(String opening, String init, String page) {
+            String failed = t("Paddle 結帳還沒有開啟。可以再等一下；也可以檢查網路連線、暫停擋廣告的外掛，然後按「再試一次」。",
+                "Paddle checkout has not opened yet. You can wait a little longer. You can also check your internet connection, pause your ad blocker, and then select \"Try again\".");
+            return "<script>window.__events=[];var payP=null,payT,payLoaded=false;"
+                + "function paySay(s,bad){var p=document.getElementById('st'),r=document.getElementById('retry');if(!p||!r)return;p.textContent=s;p.className=bad?'bad':'';r.style.display=bad?'inline-block':'none';}"
+                + "function payDrop(){var x=document.getElementById('pay-lift');if(x)x.remove();}"
+                // 遮罩的 z-index 已經是最大值；同值時後加入的元素在上面，所以每次都重新接到 body 的最後
+                + "function payLift(){payDrop();if(!document.querySelector('iframe.paddle-frame'))return;var d=document.createElement('div'),p=document.createElement('p'),b=document.createElement('button');d.id='pay-lift';d.setAttribute('role','alert');"
+                + "d.style.cssText='position:fixed;z-index:2147483647;bottom:16px;left:50%;transform:translateX(-50%);width:min(440px,calc(100vw - 32px));box-sizing:border-box;padding:16px 20px;background:#fff;color:#222;border-radius:8px;box-shadow:0 4px 24px rgba(0,0,0,.4)';"
+                + "p.textContent=document.getElementById('st').textContent;p.style.margin='0 0 12px';b.id='lift-retry';b.className='btn';b.textContent=document.getElementById('retry').textContent;b.onclick=function(){payRetry();};d.appendChild(p);d.appendChild(b);document.body.appendChild(d);}"
+                + "function payFail(){clearTimeout(payT);if(!document.getElementById('st'))return;paySay(" + jsq(failed) + ",true);payLift();}"
+                + "function payWait(){clearTimeout(payT);payLoaded=false;payDrop();paySay('" + opening + "',false);payT=setTimeout(payFail," + PAY_WAIT_SECONDS * 1000 + ");}"
+                + "function payEvent(n){if(n==='checkout.loaded'){payLoaded=true;clearTimeout(payT);payDrop();paySay('" + opening + "',false);}"
+                + "else if(n==='checkout.error'){if(!payLoaded)payFail();}"
+                + "else if(n==='checkout.closed'){clearTimeout(payT);payDrop();paySay('',false);}}"
+                + "function payInit(){if(payP)return;payP=window.Paddle;" + init + "}"
+                // 卡住的 Paddle.js 晚到時會換掉 window.Paddle：放回已經初始化的那一個，Initialize 一頁只呼叫一次
+                + "function payReady(){if(payP){window.Paddle=payP;return;}if(!window.Paddle){payFail();return;}payOpen();}"
+                + page + "payWait();</script><script src='" + PADDLE_JS + "'></script><script>payReady();</script>";
         }
         /**
          * Paddle 的 default payment link 指到的頁面（paddle-live F10）。官方文件（build/transactions/default-payment-link，2026-12-09 讀）：
          * 這一頁要在核准的網域並載入 Paddle.js；網址有 ?_ptxn=txn_… 時 Paddle.js 自己開結帳視窗（預設 overlay，用 Initialize 的設定）；
          * 頁面呼叫 Checkout.open() 會優先於這個參數，所以這裡不呼叫。Paddle 寄的信裡「更新付款方式」的連結也轉到這一頁。
          * 結帳完成或關閉時只改頁面上的一句話，不轉頁（這一頁可能是付款，也可能是更新付款方式，分不出來）。
-         * 未確認：_ptxn 自動開的結帳會不會對 Initialize 的 eventCallback 發出 checkout.completed、checkout.closed（文件沒有明寫）。
+         * _ptxn 自動開的結帳會對 Initialize 的 eventCallback 發出 checkout.loaded（2026-12-26 sandbox 實測），所以用和付款頁相同的 20 秒檢查（blocking-fixes F13）。
+         * 未確認：會不會發出 checkout.completed（文件沒有明寫）。
          */
         static String pageDefaultPay(String ptxn) {
             boolean has = ptxn != null && ptxn.matches("txn_[a-z0-9]{1,64}");
-            String js = "window.__events=[];" + (live ? "" : "Paddle.Environment.set('sandbox');")
-                + "Paddle.Initialize({token:" + jsq(clientToken) + ",checkout:{settings:{displayMode:'overlay',allowLogout:false," + locale() + "}},eventCallback:function(e){window.__events.push({t:Date.now(),name:e.name});"
+            String js = (live ? "" : "Paddle.Environment.set('sandbox');")
+                + "Paddle.Initialize({token:" + jsq(clientToken) + ",checkout:{settings:{displayMode:'overlay',allowLogout:false," + locale() + "}},eventCallback:function(e){window.__events.push({t:Date.now(),name:e.name});payEvent(e.name);"
                 + "var st=document.getElementById('st');if(!st)return;"
                 + "if(e.name==='checkout.completed'){st.textContent='" + t("已完成。Paddle 會寄確認信到你的 email。", "Done. Paddle sends a confirmation to your email.") + "';}"
                 + "else if(e.name==='checkout.closed'){st.textContent='" + t("付款視窗已關閉。要重新開啟，請再按一次信裡的連結。", "The payment window is closed. To open it again, click the link in the email again.") + "';}}});";
@@ -1468,7 +1510,9 @@ public class LicenseServer {
                     "<h1>Payment</h1><p id=st>Opening the Paddle payment window…</p><p class=meta>You pay and update your payment method in the Paddle window.</p>")
                 : t("<h1>付款</h1><p id=no-txn>這一頁用來開啟 Paddle 的付款視窗，但網址裡沒有要付款的項目。要訂閱 Trunifact，請到<a href='/subscribe'>訂閱頁</a>。</p>",
                     "<h1>Payment</h1><p id=no-txn>This page opens the Paddle payment window, but the link has no item to pay for. To subscribe to Trunifact, go to the <a href='/en/subscribe'>subscription page</a>.</p>");
-            return shell(t("付款", "Payment"), body + "<script src='https://cdn.paddle.com/paddle/v2/paddle.js'></script><script>" + js + "</script>");
+            // 「再試一次」重新載入這一頁：Initialize 一頁只能呼叫一次，_ptxn 的結帳只在那時候自動開
+            return shell(t("付款", "Payment"), body + (has ? payRetryButton() + payNoScript(t("再重新整理這一頁。", "then reload this page.")) : "")
+                + payScripts(t("正在開啟 Paddle 的付款視窗…", "Opening the Paddle payment window…"), js, "function payOpen(){payWait();payInit();}function payRetry(){location.reload();}"));
         }
         /** 結帳視窗的語言（subscription-english D7）：英文頁 en，中文頁 zh-TW（Paddle 的語言清單沒有 zh-Hant）。 */
         static String locale() { return "locale:'" + t("zh-TW", "en") + "'"; }

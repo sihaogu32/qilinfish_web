@@ -237,7 +237,12 @@ PID 寫在 `<資料夾>\paddle.pid`（cloudflared、java 各一行）；`stop-pa
 只在 Paddle 模式提供（假付款模式回 404）。頁面載入 Paddle.js，照環境初始化（sandbox 才呼叫 `Environment.set`），不呼叫
 `Checkout.open`：網址有 `?_ptxn=txn_…` 時 Paddle.js 自己開結帳視窗（付款連結、Paddle 信裡的「更新付款方式」）。
 沒有 `_ptxn` 時顯示一句話和訂閱頁的連結。結帳完成或關閉時只改頁面上的一句話，不轉頁
-（`_ptxn` 開的結帳會不會發出這兩個事件，官方文件沒有明寫，未確認）。
+（`_ptxn` 開的結帳會發出 `checkout.loaded`（2026-12-26 sandbox 實測）；會不會發出完成的事件，官方文件沒有明寫，未確認）。
+
+付款視窗沒有開好時（付款頁和 `/pay` 相同）：開始開啟後 20 秒（`PAY_WAIT_SECONDS`）還沒收到 Paddle 的 `checkout.loaded`，
+頁面顯示說明和「再試一次」；Paddle.js 載入失敗或收到 `checkout.error` 時馬上顯示。結帳視窗的遮罩在的時候，說明放在遮罩上面，
+不關遮罩：結帳繼續載入，載好後說明自己消失。付款頁的「再試一次」只重新開結帳，不重送 `POST /start`（Paddle.js 還沒載到時，用不同的網址重新載入它）；`/pay` 的是重新載入那一頁。
+瀏覽器停用 JavaScript 時，兩頁都說明需要 JavaScript。
 
 付款後到 `/thanks?t=<token>`。token 是結帳編號加 HMAC（金鑰從伺服器私鑰導出，重啟後仍然有效），所以付款前不用存訂單。先顯示「正在確認付款」，每 2 秒重新整理；收到驗過簽章的訂閱通知、
 訂閱是 active 之後，才顯示授權碼和下載。訂閱第一次變成 active 時寫一封授權碼信到 `outbox\`。
