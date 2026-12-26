@@ -134,7 +134,7 @@ powershell -File license-server\stop.ps1
 | `/api/activate/email/finish` | `{"email","otp","install"}` | `{"key":"<JWS>"}` | `bad-otp`、`subscription-canceled`、`subscription-past_due` |
 | `/api/key` | `{"install"}` | `{"key":"<JWS>"}` | `not-activated`、`install-replaced`、`subscription-canceled`、`subscription-past_due` |
 
-- 失敗回 `{"error":"<代碼>"}`；格式不對回 400 `{"error":"bad-request"}`。`install` 是 32 個十六進位字。
+- 失敗回 `{"error":"<代碼>"}`；格式不對回 400 `{"error":"bad-request"}`；伺服器出錯回 500 `{"error":"server-error"}`，例外只寫在紀錄（`ERR` 行）。`install` 是 32 個十六進位字。
 - 這些請求只在原來的路徑；`/en/api/…` 一律回 404 `{"error":"not-found"}`。
 - 金鑰是 JWS compact：標頭 `{"alg":"ES512"}`，內容 `{"sub","install","plan":"early-access","iat","exp"}`，
   簽章是 132 bytes 的 R‖S（`SHA512withECDSAinP1363Format`）。

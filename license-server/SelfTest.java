@@ -1356,6 +1356,32 @@ public class SelfTest {
             System.out.println("      來源 IP 記了 " + n0 + " 個，" + gone + " 毫秒後被定時清掉（視窗 2 秒，每 10 秒清一次；這段時間沒有別的 POST /start）");
             check(T + "記憶體裡的來源 IP 由每 10 秒的定時清除清掉，不等下一個請求（這次 2–12.5 秒）", d1.statusCode() == 200 && n0 == 1 && gone >= 1500 && gone <= 12_500, gone + " 毫秒");
         }
+        /** blocking-fixes BF8–BF12（訂閱伺服器的部分）。 */
+        static void blockingFixes(String ts) throws Exception {
+            stopServer();
+            startServer();
+            serverErrors(ts);
+        }
+        /** BF8：伺服器出錯（這裡把 outbox 換成一個檔，寄信寫檔失敗）時，頁面和 /api/ 都不寫例外和路徑；例外只在紀錄。 */
+        static void serverErrors(String ts) throws Exception {
+            String T = "[BF8] ", email = "bf8" + ts + "@example.com";
+            send("evt_selftest_bf8" + ts, "subscription.created", fsub(email, null));
+            Path ob = data.resolve("outbox"), keep = data.resolve("outbox-keep");
+            Files.move(ob, keep); Files.writeString(ob, "x");
+            HttpResponse<String> zh, en, apiR;
+            try {
+                zh = form("/start", "email=" + URLEncoder.encode(email, StandardCharsets.UTF_8));
+                en = enForm("/en/start", "email=" + URLEncoder.encode(email, StandardCharsets.UTF_8));
+                apiR = start(email);
+            } finally { Files.delete(ob); Files.move(keep, ob); }
+            Pattern leak = Pattern.compile("Exception|outbox|java\\.|" + Pattern.quote(data.getFileName().toString()));
+            check(T + "伺服器出錯的頁面（中文）：500、HTML、規格的文字、回 /subscribe 的連結，沒有例外和路徑", zh.statusCode() == 500 && zh.headers().firstValue("Content-Type").orElse("").startsWith("text/html")
+                && zh.body().contains("<h1 class=bad>伺服器錯誤</h1><p>我們的伺服器出了問題，這一頁沒有完成。請稍後再試。</p>") && zh.body().contains("<a href='/subscribe'>回訂閱頁</a>") && !leak.matcher(zh.body()).find(), brief(zh));
+            check(T + "伺服器出錯的頁面（英文）：同上，連到 /en/subscribe", en.statusCode() == 500 && en.body().startsWith("<!doctype html><html lang=en>")
+                && en.body().contains("<h1 class=bad>Server error</h1><p>Something went wrong on our server, and this page did not finish. Try again later.</p>") && en.body().contains("<a href='/en/subscribe'>Back to the subscription page</a>") && !leak.matcher(en.body()).find(), brief(en));
+            expectErr(T + "/api/ 出錯 → 500 {\"error\":\"server-error\"}，沒有例外", apiR, 500, "server-error");
+            check(T + "例外照舊寫在紀錄的 ERR 行（三次）", serverLog().lines().filter(l -> l.contains(" ERR ") && l.contains("Exception") && l.contains("outbox")).count() == 3, "");
+        }
         static String codeOn(String page) { Matcher m = Pattern.compile("id=license-code>([A-Z0-9-]+)<").matcher(page); return m.find() ? m.group(1) : null; }
         static String otpFor(String email) throws Exception { start(email); return otpFromMail(); }
 
@@ -1615,6 +1641,7 @@ public class SelfTest {
             englishPaddle(ts);
             alreadyMailLimit(ts);
             payThenStore(ts);
+            blockingFixes(ts);
 
             // ---- paddle-live PL1：正式環境的 key（假的）加假的 API ----
             stopServer();

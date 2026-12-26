@@ -399,13 +399,22 @@ public class LicenseServer {
             }
         } catch (Exception e) {
             log("ERR " + e);
-            text(ex, 500, t("伺服器錯誤：", "Server error: ") + e);
+            // 例外只留在紀錄（BF8）。app 的請求照樣回 JSON；其他都是買家看的頁面
+            if (path.startsWith("/api/")) json(ex, 500, "{\"error\":\"server-error\"}");
+            else html(ex, 500, pageServerError());
         }
     }
+    /** 伺服器錯誤（500）的頁面（BF8）：不寫例外的內容。 */
+    static String pageServerError() {
+        return shell(t("伺服器錯誤", "Server error"), t("<h1 class=bad>伺服器錯誤</h1><p>我們的伺服器出了問題，這一頁沒有完成。請稍後再試。</p>",
+            "<h1 class=bad>Server error</h1><p>Something went wrong on our server, and this page did not finish. Try again later.</p>") + backToSubscribe());
+    }
+    /** 回訂閱頁的連結（和「找不到這一頁」同一句）。 */
+    static String backToSubscribe() { return "<p><a href='" + P("/subscribe") + "'>" + t("回訂閱頁", "Back to the subscription page") + "</a></p>"; }
     /** 「找不到這一頁」。back：要不要附回訂閱頁的連結。 */
     static String pageNotFound(boolean back) {
         return shell(t("找不到這一頁", "Page not found"), t("<h1 class=bad>找不到這一頁</h1>", "<h1 class=bad>Page not found</h1>")
-            + (back ? "<p><a href='" + P("/subscribe") + "'>" + t("回訂閱頁", "Back to the subscription page") + "</a></p>" : ""));
+            + (back ? backToSubscribe() : ""));
     }
 
     /**
