@@ -1207,7 +1207,7 @@ public class SelfTest {
             Files.writeString(data.resolve("page-pay-en.html"), co[1], StandardCharsets.UTF_8);
             Files.writeString(data.resolve("page-pay-zh.html"), coZh[1], StandardCharsets.UTF_8);
             HttpResponse<String> conf = enGet("/en/thanks?t=" + co[2]);
-            check(T + "/en/thanks（確認中）：英文，每 2 秒重新整理", conf.statusCode() == 200 && conf.body().contains("<h1 id=confirming>Confirming payment</h1>") && conf.body().contains("http-equiv=refresh content=2"), conf.statusCode() + "");
+            check(T + "/en/thanks（確認中）：英文，沒有 JavaScript 時每 2 秒重新整理", conf.statusCode() == 200 && conf.body().contains("<h1 id=confirming>Confirming payment</h1>") && conf.body().contains("<noscript><meta http-equiv=refresh content=2></noscript>"), conf.statusCode() + "");
             FSub sn = fsub(emailN, co[3]);
             send("evt_selftest_en1", "subscription.created", sn);
             String thEn = enGet("/en/thanks?t=" + co[2]).body();
@@ -1370,6 +1370,24 @@ public class SelfTest {
             payNotOpened(ts);
             nextSteps(ts);
             startForm(ts);
+            confirming(ts);
+        }
+        /** BF12：確認付款頁在背景每 2 秒問 /thanks/status，60 秒後多一段說明；整頁重新整理只在沒有 JavaScript 時。計時在瀏覽器裡的行為不在自測裡測。 */
+        static void confirming(String ts) throws Exception {
+            String T = "[BF12] ", email = "bf12" + ts + "@example.com";
+            String[] co = checkout(email);
+            String zh = get("/thanks?t=" + co[2]).body(), en = enGet("/en/thanks?t=" + co[2]).body();
+            check(T + "每 2 秒問 /thanks/status（中文頁問 /thanks/status，英文頁問 /en/thanks/status），沒有別的間隔", zh.contains("setInterval(function(){fetch('/thanks/status?t='+\"" + co[2] + "\")") && en.contains("setInterval(function(){fetch('/en/thanks/status?t='+\"" + co[2] + "\")")
+                && zh.contains("},2000);})();</script>") && zh.split("setInterval\\(", -1).length == 2 && zh.split("http-equiv=refresh", -1).length == 2, "");
+            check(T + "60 秒後的說明是規格的文字（中、英）", zh.contains("p.textContent='付款確認比平常久。這一頁會繼續確認。如果你已經付款，不用再付一次：確認之後，授權碼會寄到付款時填的 email。沒收到的話，先看垃圾郵件匣。'") && zh.contains("},60000);")
+                && en.contains("p.textContent='The payment confirmation is taking longer than usual. This page keeps checking. If you have paid, do not pay again: after the confirmation, we send your license code to the email you used to pay. If you do not see it, check your spam folder.'"), "");
+            check(T + "頁面寫「每 2 秒自動確認一次」，不寫重新整理（中、英；F19）", zh.contains("<p class=meta>這一頁每 2 秒自動確認一次。也可以關掉這一頁，授權碼會寄到你付款時填的 email。</p>") && !zh.contains("自動重新整理")
+                && en.contains("<p class=meta>This page checks every 2 seconds. You can also close it; we send the license code to the email you used to pay.</p>") && !en.contains("reloads every"), "");
+            HttpResponse<String> s0 = enGet("/en/thanks/status?t=" + co[2]);
+            send("evt_selftest_bf12" + ts, "subscription.created", fsub(email, co[3]));
+            HttpResponse<String> s1 = enGet("/en/thanks/status?t=" + co[2]);
+            check(T + "/en/thanks/status：付款通知到之前 confirming，之後 active；這時的完成頁沒有查詢的 script", s0.body().equals("{\"state\":\"confirming\"}") && s1.body().equals("{\"state\":\"active\"}")
+                && !get("/thanks?t=" + co[2]).body().contains("setInterval"), s0.body() + " → " + s1.body());
         }
         /** BF11：email 填錯時錯誤在欄位下面並和欄位綁定；送出後停用按鈕的 script。429 照舊清空欄位（[S5] 那一項）。 */
         static void startForm(String ts) throws Exception {
@@ -1545,7 +1563,7 @@ public class SelfTest {
             adminLockdown("[PL1] Paddle 模式：");
             defaultPayPage("sandbox", TOKEN);
             HttpResponse<String> th = get("/thanks?t=" + coA[2]);
-            check("[PC1] 付款後完成頁先顯示「正在確認付款」，每 2 秒重新整理（行為 6、F5）", th.statusCode() == 200 && th.body().contains("id=confirming") && th.body().contains("http-equiv=refresh content=2") && codeOn(th.body()) == null, brief(th));
+            check("[PC1] 付款後完成頁先顯示「正在確認付款」，沒有 JavaScript 時每 2 秒重新整理（行為 6、F5）", th.statusCode() == 200 && th.body().contains("id=confirming") && th.body().contains("<noscript><meta http-equiv=refresh content=2></noscript>") && codeOn(th.body()) == null, brief(th));
             expect("[PC1] /thanks/status → confirming", get("/thanks/status?t=" + coA[2]), 200, "{\"state\":\"confirming\"}");
             expect("[PC1] 錯的完成頁 token → 404", get("/thanks?t=" + b64u(new byte[24])), 404, "找不到這筆訂閱");
 

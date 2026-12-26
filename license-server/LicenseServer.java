@@ -1352,10 +1352,22 @@ public class LicenseServer {
                 String st = s.status.equals("canceled") ? "已取消" : s.status.equals("past_due") ? "扣款失敗" : "不是有效狀態（" + esc(s.status) + "）";
                 html(ex, 200, shell("訂閱狀態", "<h1 class=bad id=sub-status>這份訂閱" + st + "</h1><p>授權碼不會顯示。訂閱編號 " + s.id + "</p>" + next)); return;
             }
-            html(ex, 200, shellRefresh(t("正在確認付款", "Confirming payment"), 2, t("<h1 id=confirming>正在確認付款</h1><p>Paddle 通知我們付款完成之後，這一頁會顯示授權碼和下載。通常幾秒鐘。</p>"
-                + "<p class=meta>這一頁每 2 秒自動重新整理。也可以關掉這一頁，授權碼會寄到你付款時填的 email。</p>",
+            html(ex, 200, shellRefresh(t("正在確認付款", "Confirming payment"), CONFIRM_SECONDS, t("<h1 id=confirming>正在確認付款</h1><p>Paddle 通知我們付款完成之後，這一頁會顯示授權碼和下載。通常幾秒鐘。</p>"
+                + "<p class=meta>這一頁每 2 秒自動確認一次。也可以關掉這一頁，授權碼會寄到你付款時填的 email。</p>",
                 "<h1 id=confirming>Confirming payment</h1><p>When Paddle tells us that the payment is complete, this page shows your license code and the download. This usually takes a few seconds.</p>"
-                + "<p class=meta>This page reloads every 2 seconds. You can also close it; we send the license code to the email you used to pay.</p>")));
+                + "<p class=meta>This page checks every 2 seconds. You can also close it; we send the license code to the email you used to pay.</p>") + confirmScript(o.token)));
+        }
+        /** 每幾秒問一次 /thanks/status（paddle-checkout F5）；過了幾秒還在確認，就多一段「比平常久」的說明（blocking-fixes 行為 19、F15）。 */
+        static final int CONFIRM_SECONDS = 2, CONFIRM_LATE_SECONDS = 60;
+        /** 正在確認付款：在背景問，狀態變了才重新載入這一頁。查詢失敗（例如伺服器重啟）就等下一次。 */
+        static String confirmScript(String token) {
+            return "<div id=late role=status></div><script>(function(){var done=false;"
+                + "setTimeout(function(){var p=document.createElement('p');p.className='note';p.textContent='"
+                + t("付款確認比平常久。這一頁會繼續確認。如果你已經付款，不用再付一次：確認之後，授權碼會寄到付款時填的 email。沒收到的話，先看垃圾郵件匣。",
+                    "The payment confirmation is taking longer than usual. This page keeps checking. If you have paid, do not pay again: after the confirmation, we send your license code to the email you used to pay. If you do not see it, check your spam folder.")
+                + "';document.getElementById('late').appendChild(p);}," + CONFIRM_LATE_SECONDS * 1000 + ");"
+                + "setInterval(function(){fetch('" + P("/thanks/status") + "?t='+" + jsq(token) + ").then(function(r){return r.json();}).then(function(j){if(!done&&j.state&&j.state!=='confirming'){done=true;location.reload();}}).catch(function(){});},"
+                + CONFIRM_SECONDS * 1000 + ");})();</script>";
         }
         static void thanksStatus(HttpExchange ex, String t) throws IOException {
             Order o = orderByToken(t);
@@ -1543,8 +1555,9 @@ public class LicenseServer {
         static Object get(Object o, String... path) { for (String k : path) { if (!(o instanceof Map<?, ?> m)) return null; o = m.get(k); } return o; }
         static String str(Object o) { return o == null ? null : o.toString(); }
     }
+    /** 沒有 JavaScript 時每 seconds 秒重新整理；有 JavaScript 時由頁面自己的 script 決定（blocking-fixes 行為 19）。 */
     static String shellRefresh(String title, int seconds, String body) {
-        return shell(title, body).replaceFirst("<title>", "<meta http-equiv=refresh content=" + seconds + "><title>");
+        return shell(title, body).replaceFirst("<title>", "<noscript><meta http-equiv=refresh content=" + seconds + "></noscript><title>");
     }
 
     /** 最小的 JSON 解析器：物件→LinkedHashMap、陣列→ArrayList、數字→Double/Long、true/false/null。 */
