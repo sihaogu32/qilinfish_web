@@ -325,6 +325,7 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
   font-size: 14px;
   padding: 12px 14px;
   outline: none;
+  scroll-margin-top: 110px;   /* focus on a wrong field: it and its label stop below the fixed navbar (blocking-fixes BF7) */
   transition: border-color var(--t-fast), background var(--t-fast);
 }
 .qf-field input:focus,

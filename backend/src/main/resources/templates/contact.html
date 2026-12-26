@@ -41,31 +41,35 @@
             <!-- Form column — posts back to the same language so the status message stays in it -->
             <form class="qf-contact__form" method="post" th:action="${lp + '/contact'}" action="/contact" data-contact-form novalidate
                   th:object="${contactForm}">
-                <div class="qf-field">
+                <!--/* blocking-fixes behaviour 11: after a failed POST the first wrong field gets the focus (autofocus, so also without
+                       JavaScript); firstBad is null on every other page. In the browser qilinfish.js initContactForm does the same. */-->
+                <th:block th:with="firstBad=${#fields.hasErrors('name') ? 'name' : (#fields.hasErrors('email') ? 'email' : (#fields.hasErrors('subject') ? 'subject' : (#fields.hasErrors('message') ? 'message' : null)))}">
+                <div class="qf-field" th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
                     <label for="cf-name" th:text="#{contact.form.name}">姓名 / Name</label>
-                    <input id="cf-name" type="text" required maxlength="64" th:field="*{name}">
-                    <div class="qf-field__err">> name is required.</div>
+                    <input id="cf-name" type="text" required maxlength="64" th:field="*{name}" th:autofocus="${firstBad == 'name'}" th:aria-invalid="${#fields.hasErrors('name')} ? 'true'" th:aria-describedby="${#fields.hasErrors('name')} ? 'cf-name-err'">
+                    <div class="qf-field__err" id="cf-name-err" th:text="#{contact.err.name}">> name is required.</div>
                 </div>
-                <div class="qf-field">
+                <div class="qf-field" th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
                     <label for="cf-email" th:text="#{contact.form.email}">Email</label>
-                    <input id="cf-email" type="email" required maxlength="128" th:field="*{email}">
-                    <div class="qf-field__err">> please provide a valid email.</div>
+                    <input id="cf-email" type="email" required maxlength="128" th:field="*{email}" th:autofocus="${firstBad == 'email'}" th:aria-invalid="${#fields.hasErrors('email')} ? 'true'" th:aria-describedby="${#fields.hasErrors('email')} ? 'cf-email-err'">
+                    <div class="qf-field__err" id="cf-email-err" th:text="#{contact.err.email}">> please provide a valid email.</div>
                 </div>
-                <div class="qf-field">
+                <div class="qf-field" th:classappend="${#fields.hasErrors('subject')} ? 'is-invalid'">
                     <label for="cf-subject" th:text="#{contact.form.subject}">主旨 / Subject</label>
-                    <input id="cf-subject" type="text" maxlength="64" th:field="*{subject}">
+                    <input id="cf-subject" type="text" maxlength="64" th:field="*{subject}" th:autofocus="${firstBad == 'subject'}" th:aria-invalid="${#fields.hasErrors('subject')} ? 'true'">
                 </div>
-                <div class="qf-field">
+                <div class="qf-field" th:classappend="${#fields.hasErrors('message')} ? 'is-invalid'">
                     <label for="cf-message" th:text="#{contact.form.message}">訊息內容 / Message</label>
-                    <textarea id="cf-message" rows="6" required maxlength="2000" th:field="*{message}"></textarea>
-                    <div class="qf-field__err">> message body is required.</div>
+                    <textarea id="cf-message" rows="6" required maxlength="2000" th:field="*{message}" th:autofocus="${firstBad == 'message'}" th:aria-invalid="${#fields.hasErrors('message')} ? 'true'" th:aria-describedby="${#fields.hasErrors('message')} ? 'cf-message-err'"></textarea>
+                    <div class="qf-field__err" id="cf-message-err" th:text="#{contact.err.message}">> message body is required.</div>
                 </div>
+                </th:block>
                 <button type="submit" class="qf-btn qf-btn--primary">
                     <span th:text="#{contact.form.submit}">送出</span> <span class="arr">→</span>
                 </button>
 
                 <!-- Server-side status surfaces here too -->
-                <div class="qf-form-status"
+                <div class="qf-form-status" role="status"
                      th:classappend="${submitStatus == 'success'} ? 'ok' : ((${submitStatus == 'error'} or ${submitStatus == 'mail-error'} or ${submitStatus == 'limited'}) ? 'err' : '')"
                      th:text="${submitStatus == 'success'} ? #{contact.status.success} : (${submitStatus == 'mail-error'} ? #{contact.status.mailError} : (${submitStatus == 'error'} ? #{contact.status.error} : (${submitStatus == 'limited'} ? #{contact.status.limited} : '')))"
                      data-form-status></div>
@@ -75,6 +79,6 @@
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
-<script th:src="@{/js/qilinfish.js(v='20261226-reveal')}" src="/js/qilinfish.js"></script>
+<script th:src="@{/js/qilinfish.js(v='20261226-contact')}" src="/js/qilinfish.js"></script>
 </body>
 </html>

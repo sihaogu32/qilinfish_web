@@ -125,7 +125,7 @@ class ProductsContentControllerTest {
         // W9: two demos, each with a list and panels
         for (String page : new String[] { zh, en }) assertThat(page.split("data-pc-lz=", -1)).hasSize(3);
         // F5: the product page loads the new script
-        assertThat(zh).contains("/js/qilinfish.js?v=20261216-landing", "/css/qilinfish.css?v=20261226-reveal");
+        assertThat(zh).contains("/js/qilinfish.js?v=20261216-landing", "/css/qilinfish.css?v=20261226-contact");
     }
 
     @Test

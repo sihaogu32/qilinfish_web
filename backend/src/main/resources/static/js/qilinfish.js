@@ -104,19 +104,26 @@
     var statusEl = form.querySelector('[data-form-status]');
 
     form.addEventListener('submit', function (e) {
-      var ok = true;
+      var first = null;   // the first wrong field gets the focus
       form.querySelectorAll('.qf-field').forEach(function (f) {
-        f.classList.remove('is-invalid');
         var input = f.querySelector('input, textarea');
         if (!input) return;
         var v = (input.value || '').trim();
-        if (input.required && !v) { f.classList.add('is-invalid'); ok = false; return; }
-        if (input.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
-          f.classList.add('is-invalid'); ok = false;
+        var bad = (input.required && !v) || (input.type === 'email' && !!v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
+        var err = f.querySelector('.qf-field__err');
+        f.classList.toggle('is-invalid', bad);
+        if (bad) {
+          first = first || input;
+          input.setAttribute('aria-invalid', 'true');
+          if (err) input.setAttribute('aria-describedby', err.id);
+        } else {
+          input.removeAttribute('aria-invalid');
+          input.removeAttribute('aria-describedby');
         }
       });
-      if (!ok) {
+      if (first) {
         e.preventDefault();
+        first.focus();
         if (statusEl) {
           statusEl.className = 'qf-form-status err';
           statusEl.textContent = T.contactError;
