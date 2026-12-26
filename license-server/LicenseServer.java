@@ -1214,7 +1214,7 @@ public class LicenseServer {
 
         // ----- 訂閱頁 → 檢查 email → 結帳 -----
         static void start(HttpExchange ex, String email) throws Exception {
-            if (email == null || !emailOk(email)) { html(ex, 400, pageEmail(t("請填一個有效的 email。", "Enter a valid email address."), email)); return; }
+            if (email == null || !emailOk(email)) { html(ex, 400, pageEmail(t("請填一個有效的 email。", "Enter a valid email address."), email, true)); return; }
             email = canon(email); // Paddle 存 email 時轉小寫、去空白；我方也一樣，查詢和比對才一致
             if (startLimited(ex)) return; // S5
             long t0 = System.nanoTime();
@@ -1427,15 +1427,24 @@ public class LicenseServer {
         }
 
         // ----- 頁面 -----
-        static String pageEmail(String err, String email) {
+        static String pageEmail(String err, String email) { return pageEmail(err, email, false); }
+        /** badEmail：錯的是欄位裡的 email（400）。這時錯誤放在欄位下面，並和欄位綁在一起（blocking-fixes 行為 17）；限速和查詢失敗不是欄位填錯，照舊放在上面。 */
+        static String pageEmail(String err, String email, boolean badEmail) {
+            String top = err == null || badEmail ? "" : "<p class=bad id=error>" + esc(err) + "</p>", below = badEmail ? "<p class=bad role=alert id=error>" + esc(err) + "</p>" : "";
+            String bound = badEmail ? " aria-invalid=true aria-describedby=error" : "";
             if (en()) return shell("Subscribe to Early Access", "<h1>Subscribe to Early Access</h1><p>Plan: Early Access · US$5 per month" + (live ? "" : "<span id=sandbox-note> (Paddle sandbox; test cards are not charged)</span>") + "</p>"
-                + (err == null ? "" : "<p class=bad id=error>" + esc(err) + "</p>")
-                + "<form method=post action=/en/start><p><label>Email (we send your license code here; you also use it to pay)<br><input type=email name=email id=email required value='" + esc(email == null ? "" : email) + "'></label></p>"
-                + "<button class=btn id=next>Next: payment</button></form>");
+                + top + "<form method=post action=/en/start><p><label>Email (we send your license code here; you also use it to pay)<br><input type=email name=email id=email required" + bound + " value='" + esc(email == null ? "" : email) + "'></label></p>" + below
+                + "<button class=btn id=next>Next: payment</button></form>" + onceScript());
             return shell("訂閱 Early Access", "<h1>訂閱 Early Access</h1><p>方案：Early Access　US$5／月" + (live ? "" : "<span id=sandbox-note>（Paddle sandbox，測試卡不會真的收費）</span>") + "</p>"
-                + (err == null ? "" : "<p class=bad id=error>" + esc(err) + "</p>")
-                + "<form method=post action=/start><p><label>Email（收授權碼，也是付款用的 email）<br><input type=email name=email id=email required value='" + esc(email == null ? "" : email) + "'></label></p>"
-                + "<button class=btn id=next>下一步：付款</button></form>");
+                + top + "<form method=post action=/start><p><label>Email（收授權碼，也是付款用的 email）<br><input type=email name=email id=email required" + bound + " value='" + esc(email == null ? "" : email) + "'></label></p>" + below
+                + "<button class=btn id=next>下一步：付款</button></form>" + onceScript());
+        }
+        /** 送出後停用按鈕，只送出一次（blocking-fixes 行為 16）。按上一頁回來（pageshow）時恢復；過了 ONCE_SECONDS 還在這一頁（例如按了瀏覽器的停止）也恢復（F14）。 */
+        static final int ONCE_SECONDS = 30;
+        static String onceScript() {
+            return "<script>(function(){var b=document.getElementById('next'),l=b.textContent,k;function back(){clearTimeout(k);b.disabled=false;b.style.opacity='';b.textContent=l;}"
+                + "b.form.addEventListener('submit',function(){b.disabled=true;b.style.opacity='.6';b.textContent='" + t("正在確認…", "Checking…") + "';k=setTimeout(back," + ONCE_SECONDS * 1000 + ");});"
+                + "window.addEventListener('pageshow',back);})();</script>";
         }
         /** S3：有效訂閱、扣款失敗（和 Paddle 的其他有效狀態）都是這一頁，只換 email。細節在 mailAlready() 的信裡。 */
         static String pageBlocked(String email) {

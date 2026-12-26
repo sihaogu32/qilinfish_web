@@ -230,7 +230,8 @@ PID 寫在 `<資料夾>\paddle.pid`（cloudflared、java 各一行）；`stop-pa
 - 查詢失敗：不開結帳，請買家稍後再試。
 - 沒有：開 Paddle 結帳視窗，email 帶入而且鎖住（`allowLogout:false`）。email 先轉小寫、去空白（和 Paddle 一樣）。
   每次都建新的結帳。這時還不存訂單：付款通知到了才寫進 `orders.tsv`。伺服器自己不把沒付款的人的 email 寫進檔案。
-- email 最長 254 字，格式不對回 400。
+- email 最長 254 字，格式不對回 400，錯誤在欄位下面，並和欄位綁在一起（`aria-invalid`、`aria-describedby`）。
+- 「下一步：付款」按下後停用，顯示「正在確認…」，只送出一次；按上一頁回來，或過了 30 秒還在這一頁，按鈕恢復。
 
 結帳視窗的語言跟著頁面（subscription-english D7）：`Paddle.Checkout.open` 和 `/pay` 的 `Paddle.Initialize` 傳
 `locale:'zh-TW'`（中文頁）或 `locale:'en'`（英文頁）。英文頁付款後跳到 `/en/thanks?t=<token>`。

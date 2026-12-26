@@ -1369,6 +1369,24 @@ public class SelfTest {
             serverErrors(ts);
             payNotOpened(ts);
             nextSteps(ts);
+            startForm(ts);
+        }
+        /** BF11：email 填錯時錯誤在欄位下面並和欄位綁定；送出後停用按鈕的 script。429 照舊清空欄位（[S5] 那一項）。 */
+        static void startForm(String ts) throws Exception {
+            String T = "[BF11] ";
+            for (boolean en : new boolean[]{false, true}) {
+                String p = en ? "/en" : "", msg = en ? "Enter a valid email address." : "請填一個有效的 email。", tag = en ? "（英文）" : "（中文）";
+                String bad = (en ? enForm("/en/start", "email=someone%40example") : form("/start", "email=someone%40example")).body(), clean = (en ? enGet("/en/checkout") : get("/checkout")).body();
+                check(T + "email 填錯：欄位有 aria-invalid、aria-describedby=error，留著填的字；錯誤只有一個，緊接在欄位下面" + tag,
+                    bad.contains("<input type=email name=email id=email required aria-invalid=true aria-describedby=error value='someone@example'></label></p><p class=bad role=alert id=error>" + msg + "</p><button class=btn id=next>") && bad.split("id=error>", -1).length == 2, "");
+                check(T + "還沒填錯時，欄位沒有 aria-invalid，也沒有錯誤" + tag, clean.contains("id=email required value=''") && !clean.contains("aria-invalid") && !clean.contains("id=error"), "");
+                check(T + "送出後停用「下一步：付款」，30 秒後和按上一頁回來時恢復" + tag, clean.contains("b.disabled=true;") && clean.contains("b.textContent='" + (en ? "Checking…" : "正在確認…") + "'") && clean.contains("setTimeout(back,30000)")
+                    && clean.contains("addEventListener('pageshow',back)") && bad.contains("setTimeout(back,30000)"), "");
+            }
+            apiFails = true;
+            String fail = form("/start", "email=bf11" + ts + "%40example.com").body();
+            apiFails = false;
+            check(T + "查詢失敗（503）不是 email 填錯：欄位沒有 aria-invalid，email 留著", !fail.contains("aria-invalid") && fail.contains("value='bf11" + ts + "@example.com'") && fail.contains("id=error>現在無法"), "");
         }
         /** BF10：錯誤頁有下一步的連結；PORTAL_URL 有填才有「更新付款方式」；對不到訂閱時不寫「授權碼也寄到你的 email 了」。 */
         static void nextSteps(String ts) throws Exception {
