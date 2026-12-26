@@ -445,5 +445,6 @@
     initLangSwitcher();
     initViewSwitch();
     initLandingDemos();
+    window.qfShown = true;   // the <head> script takes html.js off again when this is not set
   });
 })();

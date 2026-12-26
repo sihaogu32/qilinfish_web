@@ -30,6 +30,7 @@
       "publisher": { "@type": "Organization", "name": [[#{site.name}]] }
     }
     </script>
+    <th:block th:replace="~{fragments/layout :: revealGuard}"></th:block>
     <th:block th:replace="~{fragments/layout :: assets}"></th:block>
     <style th:if="${vb.switchable}">
         /* article-canvas B3: the view switch, the same on both views; it stays under the navbar while the reader scrolls (B4) */
@@ -78,6 +79,6 @@
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
-<script th:src="@{/js/qilinfish.js(v='20261214-reading')}" src="/js/qilinfish.js"></script>
+<script th:src="@{/js/qilinfish.js(v='20261226-reveal')}" src="/js/qilinfish.js"></script>
 </body>
 </html>

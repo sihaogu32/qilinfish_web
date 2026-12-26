@@ -6,15 +6,32 @@
     <title th:text="${title} + ' — ' + #{site.name}">麒麟魚 Qilinfish Studio</title>
     <link rel="alternate" hreflang="zh-Hant-TW" th:href="${zhUrl}">
     <link rel="alternate" hreflang="en" th:href="${enUrl}">
+    <th:block th:replace="~{fragments/layout :: revealGuard}"></th:block>
     <th:block th:replace="~{fragments/layout :: assets}"></th:block>
 </head>
+
+<!--/* blocking-fixes D9, F18: qilinfish.css hides [data-reveal] blocks and empty bars only under html.js. This sets it, and takes it
+       off again when qilinfish.js has not finished its setup (window.qfShown): the file did not load, or it failed. Checked when the
+       HTML is read, and after 4 seconds at the latest, for a file that is slow. It goes before the stylesheet, in the head of every
+       page with [data-reveal]; not in "assets", the canvas page (blog/map.html) has none and keeps its three scripts. */-->
+<th:block th:fragment="revealGuard">
+    <script>
+    (function () {
+      var c = document.documentElement.classList;
+      function check() { if (!window.qfShown) c.remove('js'); }
+      c.add('js');
+      document.addEventListener('DOMContentLoaded', function () { setTimeout(check, 0); });
+      setTimeout(check, 4000);
+    })();
+    </script>
+</th:block>
 
 <!-- Fonts and the site stylesheet; every page head includes this (blog/article.html writes the rest of its head itself) -->
 <th:block th:fragment="assets">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/css/qilinfish.css(v='20261224-two-zone')}" href="/css/qilinfish.css?v=20261224-two-zone">
+    <link rel="stylesheet" th:href="@{/css/qilinfish.css(v='20261226-reveal')}" href="/css/qilinfish.css?v=20261226-reveal">
 </th:block>
 <body>
 
