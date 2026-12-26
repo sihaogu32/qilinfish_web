@@ -160,6 +160,8 @@ GET  /admin/outbox/latest?kind=code|otp|already            最新的一封授權
 
 `GET /billing`：假付款模式回 302 到 `/subscribe`（`/en/billing` 到 `/en/subscribe`）；Paddle 模式回 302 到 Paddle customer portal 的登入頁
 （設定檔的 `PORTAL_URL`，通用連結，不帶 token；買家用 email 登入）。app 的「訂閱扣款失敗」頁連到這裡。
+`PORTAL_URL` 沒填時 `/billing` 回 503「付款方式的管理頁還沒設定」，附回訂閱頁的連結；訂閱扣款失敗（和暫停、試用）的完成頁
+只有在 `PORTAL_URL` 有填時才顯示「更新付款方式」按鈕。
 
 ## Paddle 模式
 

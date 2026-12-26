@@ -564,9 +564,9 @@ public class LicenseServer {
     /** 更新付款方式（paddle-checkout 介面、F1）：Paddle 模式轉到 customer portal 的登入頁（通用連結，不帶 token）；假付款模式轉到訂閱頁。 */
     static void billing(HttpExchange ex) throws IOException {
         if (!paddleMode) { redirect(ex, 302, P("/subscribe")); return; }
-        if (Paddle.portalUrl == null || Paddle.portalUrl.isBlank()) {
+        if (!Paddle.portalSet()) {
             html(ex, 503, shell(t("付款方式的管理頁", "Payment method"), t("<h1 class=bad>付款方式的管理頁還沒設定</h1><p>請稍後再試。</p>",
-                "<h1 class=bad>The payment method page is not set up yet</h1><p>Try again later.</p>"))); return;
+                "<h1 class=bad>The payment method page is not set up yet</h1><p>Try again later.</p>") + backToSubscribe())); return;
         }
         redirect(ex, 302, Paddle.portalUrl);
     }
@@ -574,9 +574,13 @@ public class LicenseServer {
     static void thanks(HttpExchange ex, String t) throws IOException {
         Sub s;
         synchronized (LicenseServer.class) { s = subByToken(t); }
-        if (s == null) { html(ex, 404, shell(t("找不到這筆訂閱", "Subscription not found"), t("<h1 class=bad>找不到這筆訂閱</h1><p>網址不完整或不正確。授權碼也寄到你的 email 了。</p>",
-            "<h1 class=bad>Subscription not found</h1><p>The link is incomplete or incorrect. Your license code was also sent to your email.</p>"))); return; }
+        if (s == null) { html(ex, 404, pageNoSub()); return; }
         html(ex, 200, pageThanks(s));
+    }
+    /** 完成頁的網址對不到訂閱（兩種模式同一頁）。看的人可能沒有付款，所以授權碼信只寫「如果你已經付款」。 */
+    static String pageNoSub() {
+        return shell(t("找不到這筆訂閱", "Subscription not found"), t("<h1 class=bad>找不到這筆訂閱</h1><p>網址不完整或不正確。如果你已經付款，授權碼會寄到付款時填的 email。</p>",
+            "<h1 class=bad>Subscription not found</h1><p>The link is incomplete or incorrect. If you have paid, we send your license code to the email you used to pay.</p>") + backToSubscribe());
     }
 
     /** downloads/ 裡最新的 Trunifact-*.exe；沒有就回 null。 */
@@ -596,7 +600,7 @@ public class LicenseServer {
         String to = releaseUrl;
         if (to == null) { String n = installerName(); to = n == null ? null : "/download/" + n; }
         if (to == null) { log("DOWNLOAD-REDIRECT missing"); html(ex, 404, shell(t("找不到安裝檔", "Installer not found"), t("<h1 class=bad>找不到安裝檔</h1><p>安裝檔還沒放上來，請稍後再試。</p>",
-            "<h1 class=bad>Installer not found</h1><p>The installer is not available yet. Try again later.</p>"))); return; }
+            "<h1 class=bad>Installer not found</h1><p>The installer is not available yet. Try again later.</p>") + backToSubscribe())); return; }
         log("DOWNLOAD-REDIRECT " + to);
         ex.getResponseHeaders().add("Cache-Control", "no-store");
         redirect(ex, 302, to);
@@ -604,7 +608,7 @@ public class LicenseServer {
     static void download(HttpExchange ex, String name) throws IOException {
         Path f = FILE.matcher(name).matches() ? downloads.resolve(name) : null;
         if (f == null || !Files.isRegularFile(f)) { log("DOWNLOAD missing " + name); html(ex, 404, shell(t("找不到安裝檔", "Installer not found"), t("<h1 class=bad>找不到安裝檔</h1><p>伺服器上還沒有這個安裝檔。</p>",
-            "<h1 class=bad>Installer not found</h1><p>This installer is not on the server.</p>"))); return; }
+            "<h1 class=bad>Installer not found</h1><p>This installer is not on the server.</p>") + "<p><a href='" + P("/download/help") + "'>" + t("回說明頁", "Back to the help page") + "</a></p>")); return; }
         long len = Files.size(f);
         log("DOWNLOAD " + name + " bytes=" + len);
         ex.getResponseHeaders().add("Content-Type", "application/octet-stream");
@@ -992,6 +996,8 @@ public class LicenseServer {
         static String BASE;
         static final String VALID_STATUSES = "active,past_due,trialing,paused"; // 「有效」＝不是 canceled（D2）
         static String apiKey, clientToken, priceId, ntfsetId, portalUrl, secret;
+        /** 設定檔有沒有填 PORTAL_URL。沒填時 /billing 是 503。 */
+        static boolean portalSet() { return portalUrl != null && !portalUrl.isBlank(); }
         static final java.net.http.HttpClient http = java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(10)).build();
         static final java.util.concurrent.ExecutorService worker = Executors.newSingleThreadExecutor(); // 事件和對帳依序處理
         static final Set<String> seen = new HashSet<>();
@@ -1331,18 +1337,20 @@ public class LicenseServer {
 
         static void thanks(HttpExchange ex, String t) throws IOException {
             Order o = orderByToken(t);
-            if (o == null) { html(ex, 404, shell(t("找不到這筆訂閱", "Subscription not found"), t("<h1 class=bad>找不到這筆訂閱</h1><p>網址不完整或不正確。授權碼也會寄到你的 email。</p>",
-                "<h1 class=bad>Subscription not found</h1><p>The link is incomplete or incorrect. Your license code will also be sent to your email.</p>"))); return; }
+            if (o == null) { html(ex, 404, pageNoSub()); return; }
             Sub s;
             synchronized (LicenseServer.class) { s = o.sub == null ? null : subs.get(o.sub); }
             if (s != null && s.status.equals("active")) { html(ex, 200, pageThanks(s)); return; }
             if (s != null) {
+                // 已取消 → 重新訂閱；其他（扣款失敗，和萬一出現的 paused、trialing，見 errorFor()）→ 更新付款方式，PORTAL_URL 有填才顯示（blocking-fixes D7、F12）
+                String next = s.status.equals("canceled") ? "<p><a class=btn id=resubscribe href='" + P("/subscribe") + "'>" + t("重新訂閱", "Subscribe again") + "</a></p>"
+                    : !portalSet() ? "" : "<p><a class=btn id=update-payment href='" + P("/billing") + "'>" + t("更新付款方式", "Update payment method") + "</a></p>";
                 if (en()) {
                     String st = s.status.equals("canceled") ? "is cancelled" : s.status.equals("past_due") ? "has a failed payment" : "is not active (" + esc(s.status) + ")";
-                    html(ex, 200, shell("Subscription status", "<h1 class=bad id=sub-status>This subscription " + st + "</h1><p>The license code is not shown. Subscription ID " + s.id + "</p>")); return;
+                    html(ex, 200, shell("Subscription status", "<h1 class=bad id=sub-status>This subscription " + st + "</h1><p>The license code is not shown. Subscription ID " + s.id + "</p>" + next)); return;
                 }
                 String st = s.status.equals("canceled") ? "已取消" : s.status.equals("past_due") ? "扣款失敗" : "不是有效狀態（" + esc(s.status) + "）";
-                html(ex, 200, shell("訂閱狀態", "<h1 class=bad id=sub-status>這份訂閱" + st + "</h1><p>授權碼不會顯示。訂閱編號 " + s.id + "</p>")); return;
+                html(ex, 200, shell("訂閱狀態", "<h1 class=bad id=sub-status>這份訂閱" + st + "</h1><p>授權碼不會顯示。訂閱編號 " + s.id + "</p>" + next)); return;
             }
             html(ex, 200, shellRefresh(t("正在確認付款", "Confirming payment"), 2, t("<h1 id=confirming>正在確認付款</h1><p>Paddle 通知我們付款完成之後，這一頁會顯示授權碼和下載。通常幾秒鐘。</p>"
                 + "<p class=meta>這一頁每 2 秒自動重新整理。也可以關掉這一頁，授權碼會寄到你付款時填的 email。</p>",

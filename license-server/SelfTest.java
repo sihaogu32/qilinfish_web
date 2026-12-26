@@ -41,6 +41,11 @@ public class SelfTest {
         if (r.headers().firstValue("Set-Cookie").isPresent()) cookies++;
         return r;
     }
+    /** 對不到訂閱的頁面（BF10）：規格的句子、回訂閱頁的連結，沒有不成立的承諾。 */
+    static boolean noSubOk(String zh, String en) {
+        return zh.contains("<p>網址不完整或不正確。如果你已經付款，授權碼會寄到付款時填的 email。</p>") && zh.contains("<a href='/subscribe'>回訂閱頁</a>") && !zh.contains("授權碼也")
+            && en.contains("<p>The link is incomplete or incorrect. If you have paid, we send your license code to the email you used to pay.</p>") && en.contains("<a href='/en/subscribe'>Back to the subscription page</a>") && !en.contains("also sent");
+    }
     static HttpResponse<String> get(String p) throws Exception { return req("GET", p, null, null); }
     static HttpResponse<String> post(String p, String json) throws Exception { return req("POST", p, json, "application/json"); }
     static HttpResponse<String> form(String p, String f) throws Exception { return req("POST", p, f, "application/x-www-form-urlencoded"); }
@@ -469,6 +474,7 @@ public class SelfTest {
         check(T + "/en/thanks：授權碼、下載 <public-url>/download、說明頁 <public-url>/en/download/help", th.contains("<h1 class=ok>Payment complete</h1>") && th.matches("(?s).*id=license-code>TRUN-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}<.*")
             && th.contains("id=download href='" + base + "/download'>Download the Trunifact installer<") && th.contains("id=help href='" + base + "/en/download/help'"), "");
         expect(T + "/en/thanks 錯的 token → 404 英文", enGet("/en/thanks?t=" + b64u(new byte[24])), 404, "<h1 class=bad>Subscription not found</h1>");
+        check("[BF10] 對不到訂閱（假付款模式）：規格的句子和回訂閱頁的連結（中、英）", noSubOk(get("/thanks?t=nope").body(), enGet("/en/thanks?t=nope").body()), "");
         String enMail = get("/admin/outbox/latest?kind=code").body();
         check("[SE4] 英文頁買的授權碼信：英文，下載 <public-url>/download，說明頁 <public-url>/en/download/help", enMail.contains("To: " + email + "\nSubject: Your Trunifact license code\n")
             && enMail.contains("Download the installer: " + base + "/download\n") && enMail.contains("Help with screenshots: " + base + "/en/download/help\n") && !CJK.matcher(enMail).find(), enMail.split("\n")[0]);
@@ -1362,6 +1368,53 @@ public class SelfTest {
             startServer();
             serverErrors(ts);
             payNotOpened(ts);
+            nextSteps(ts);
+        }
+        /** BF10：錯誤頁有下一步的連結；PORTAL_URL 有填才有「更新付款方式」；對不到訂閱時不寫「授權碼也寄到你的 email 了」。 */
+        static void nextSteps(String ts) throws Exception {
+            String T = "[BF10] ";
+            Map<String, String> tok = new LinkedHashMap<>(); // 狀態 → 完成頁 token
+            for (String st : List.of("past_due", "paused", "trialing", "canceled")) {
+                String email = "bf10" + st + ts + "@example.com";
+                String[] co = checkout(email);
+                FSub s = fsub(email, co[3]);
+                send("evt_selftest_bf10" + st + ts, "subscription.created", s);
+                update("evt_selftest_bf10u" + st + ts, s, st, null);
+                tok.put(st, co[2]);
+            }
+            for (boolean portal : new boolean[]{true, false}) {
+                if (!portal) { // PORTAL_URL 是空的（正式環境有第一位買家之前就是這樣）
+                    stopServer();
+                    Files.writeString(conf, "PRICE_ID=" + PRICE + "\nNTFSET_ID=ntfset_selftest\nPORTAL_URL=\n");
+                    startServer();
+                }
+                List<String> bad = new ArrayList<>();
+                for (String st : List.of("past_due", "paused", "trialing")) {
+                    String zh = get("/thanks?t=" + tok.get(st)).body(), en = enGet("/en/thanks?t=" + tok.get(st)).body();
+                    boolean btn = zh.contains("<a class=btn id=update-payment href='/billing'>更新付款方式</a>") && en.contains("<a class=btn id=update-payment href='/en/billing'>Update payment method</a>");
+                    boolean none = !zh.contains("更新付款方式") && !zh.contains("/billing") && !en.contains("Update payment method") && !en.contains("/billing");
+                    if (!(portal ? btn : none) || !zh.contains("id=sub-status") || zh.contains("id=resubscribe") || codeOn(zh) != null) bad.add(st);
+                }
+                check(T + "PORTAL_URL " + (portal ? "有填：扣款失敗、暫停、試用的頁面有「更新付款方式」，連到 /billing" : "沒填：扣款失敗、暫停、試用的頁面沒有按鈕，也沒有 /billing 的連結") + "（中、英）", bad.isEmpty(), bad.toString());
+                String zh = get("/thanks?t=" + tok.get("canceled")).body(), en = enGet("/en/thanks?t=" + tok.get("canceled")).body();
+                check(T + "PORTAL_URL " + (portal ? "有填" : "沒填") + "：已取消的頁面有「重新訂閱」，沒有「更新付款方式」（中、英）", zh.contains("<a class=btn id=resubscribe href='/subscribe'>重新訂閱</a>") && en.contains("<a class=btn id=resubscribe href='/en/subscribe'>Subscribe again</a>")
+                    && !zh.contains("id=update-payment") && !en.contains("id=update-payment"), "");
+            }
+            String backZh = "<a href='/subscribe'>回訂閱頁</a>", backEn = "<a href='/en/subscribe'>Back to the subscription page</a>";
+            HttpResponse<String> b = get("/billing"), be = enGet("/en/billing");
+            check(T + "PORTAL_URL 沒填：/billing → 503，有回訂閱頁的連結（中、英）", b.statusCode() == 503 && b.body().contains(backZh) && be.statusCode() == 503 && be.body().contains(backEn), b.statusCode() + "");
+            HttpResponse<String> n = get("/thanks?t=nope"), ne = enGet("/en/thanks?t=nope");
+            check(T + "對不到訂閱（Paddle 模式）→ 404，規格的句子和回訂閱頁的連結（中、英）", n.statusCode() == 404 && ne.statusCode() == 404 && noSubOk(n.body(), ne.body()), brief(n));
+            Path dl = data.resolve("downloads"), dlKeep = data.resolve("downloads-keep"); // 前面的自測放了安裝檔：先移開
+            Files.move(dl, dlKeep);
+            HttpResponse<String> d, de;
+            try { d = get("/download"); de = enGet("/en/download"); } finally { Files.move(dlKeep, dl); }
+            HttpResponse<String> f = get("/download/Trunifact-9.exe"), fe = enGet("/en/download/Trunifact-9.exe");
+            check(T + "還沒有安裝檔 → 404，有回訂閱頁的連結（中、英）", d.statusCode() == 404 && d.body().contains(backZh) && de.statusCode() == 404 && de.body().contains(backEn), d.statusCode() + "");
+            check(T + "沒有這個安裝檔 → 404，有回說明頁的連結（中、英）", f.statusCode() == 404 && f.body().contains("<a href='/download/help'>回說明頁</a>") && fe.statusCode() == 404 && fe.body().contains("<a href='/en/download/help'>Back to the help page</a>"), f.statusCode() + "");
+            stopServer();
+            Files.writeString(conf, "PRICE_ID=" + PRICE + "\nNTFSET_ID=ntfset_selftest\nPORTAL_URL=" + PORTAL + "\n");
+            startServer();
         }
         /** BF9：付款頁和 /pay 有 20 秒的檢查、說明、「再試一次」和沒有 JavaScript 的說明；不關 Paddle 的遮罩。瀏覽器裡的行為不在自測裡測。 */
         static void payNotOpened(String ts) throws Exception {
