@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!--/* Every error Spring Boot renders as a page (it looks up the view name "error"). ${status} comes from BasicErrorController;
+       lp, htmlLang and the switcher links from LangModelAdvice, so /en/... errors are English. */-->
+<html th:lang="${htmlLang}" lang="zh-Hant-TW" xmlns:th="http://www.thymeleaf.org" th:with="k=${status == 404 ? 'error.notFound' : 'error.other'}">
+<head th:replace="~{fragments/layout :: head(#{${k + '.title'}})}"></head>
+<body>
+<div th:replace="~{fragments/layout :: background}"></div>
+<nav th:replace="~{fragments/layout :: navbar('')}"></nav>
+
+<main class="qf-page">
+    <section class="qf-section">
+        <h1 class="qf-title" th:text="#{${k + '.title'}}">找不到這一頁</h1>
+        <p class="qf-lede" th:text="#{${k + '.body'}}">網址可能打錯，或這一頁已經移除。</p>
+        <p style="display:flex; flex-wrap:wrap; gap:16px; margin:32px 0 0">
+            <a class="qf-btn qf-btn--primary" th:href="${lp + '/products'}" href="/products"><th:block th:text="#{nav.products}">產品方案</th:block> <span class="arr">→</span></a>
+            <a class="qf-btn" th:href="${lp + '/blog'}" href="/blog"><th:block th:text="#{nav.blog}">部落格</th:block> <span class="arr">→</span></a>
+        </p>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/qilinfish.js(v='20261216-landing')}" src="/js/qilinfish.js"></script>
+</body>
+</html>

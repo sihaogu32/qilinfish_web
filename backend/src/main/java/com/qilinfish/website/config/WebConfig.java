@@ -46,7 +46,8 @@ public class WebConfig implements WebMvcConfigurer {
             "classpath:i18n/cases",
             "classpath:i18n/contact",
             "classpath:i18n/resources",
-            "classpath:i18n/blog");
+            "classpath:i18n/blog",
+            "classpath:i18n/error");
         source.setDefaultEncoding("UTF-8");
         // without this, a Chinese request on an English-locale server would pick the _en file
         source.setFallbackToSystemLocale(false);

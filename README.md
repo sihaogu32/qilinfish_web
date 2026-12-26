@@ -80,7 +80,8 @@ backend/
         ├── products_content.html                   # Trunifact 產品頁（landing page）/products/content：五段，前兩段各有一個可以點的示範
         ├── cases.html
         ├── contact.html
-        └── resources.html
+        ├── resources.html
+        └── error.html                              # 錯誤頁：404 一組文字、其他錯誤（405、400、500）一組；文字在 i18n/error*.properties
 ```
 
 ## 彙整資訊包
