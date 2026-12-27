@@ -471,7 +471,7 @@ public class SelfTest {
         check(T + "不帶 /en 的訂閱頁還是中文（D2）", get("/subscribe").body().startsWith("<!doctype html><html lang=zh-Hant>"), "");
         String co = enGet("/en/checkout?plan=early-access").body();
         check(T + "/en/checkout：英文的 email 表單，送到 /en/pay", co.contains("<form method=post action=/en/pay>") && co.contains("Email (we send your license code here)") && co.contains("id=pay>Complete payment (fake)<"), "");
-        expect(T + "POST /en/pay email 格式不對 → 400，英文的錯誤訊息", enForm("/en/pay", "plan=early-access&email=abc"), 400, "id=error>Enter a valid email address.<");
+        expect(T + "POST /en/pay email 格式不對 → 400，英文的錯誤訊息", enForm("/en/pay", "plan=early-access&email=abc"), 400, "id=error>Enter a valid email address, for example name@example.com.<");
         String email = "en-buyer+" + System.currentTimeMillis() + "@example.com";
         HttpResponse<String> pay = enForm("/en/pay", "plan=early-access&email=" + URLEncoder.encode(email, StandardCharsets.UTF_8));
         String loc = pay.headers().firstValue("Location").orElse("");
@@ -1200,7 +1200,7 @@ public class SelfTest {
             String ce = enGet("/en/checkout").body();
             check(T + "/en/checkout：英文的 email 表單送到 /en/start，sandbox 的說明是英文", ce.startsWith("<!doctype html><html lang=en>") && ce.contains("<form method=post action=/en/start>")
                 && ce.contains("id=sandbox-note> (Paddle sandbox; test cards are not charged)<") && ce.contains("id=next>Next: payment<") && footerOkEn(ce, "https://qilinfish.com"), "");
-            expect(T + "POST /en/start email 格式不對 → 400 英文", enForm("/en/start", "email=abc"), 400, "id=error>Enter a valid email address.<");
+            expect(T + "POST /en/start email 格式不對 → 400 英文", enForm("/en/start", "email=abc"), 400, "id=error>Enter a valid email address, for example name@example.com.<");
             apiFails = true;
             HttpResponse<String> r = enForm("/en/start", "email=" + URLEncoder.encode("se2+fail" + ts + "@example.com", StandardCharsets.UTF_8));
             apiFails = false;
@@ -1400,7 +1400,7 @@ public class SelfTest {
         static void startForm(String ts) throws Exception {
             String T = "[BF11] ";
             for (boolean en : new boolean[]{false, true}) {
-                String p = en ? "/en" : "", msg = en ? "Enter a valid email address." : "請填一個有效的 email。", tag = en ? "（英文）" : "（中文）";
+                String p = en ? "/en" : "", msg = en ? "Enter a valid email address, for example name@example.com." : "請填一個有效的 email，例如 name@example.com。", tag = en ? "（英文）" : "（中文）";
                 String bad = (en ? enForm("/en/start", "email=someone%40example") : form("/start", "email=someone%40example")).body(), clean = (en ? enGet("/en/checkout") : get("/checkout")).body();
                 check(T + "email 填錯：欄位有 aria-invalid、aria-describedby=error，留著填的字；錯誤只有一個，緊接在欄位下面" + tag,
                     bad.contains("<input type=email name=email id=email required aria-invalid=true aria-describedby=error value='someone@example'></label></p><p class=bad role=alert id=error>" + msg + "</p><button class=btn id=next>") && bad.split("id=error>", -1).length == 2, "");
