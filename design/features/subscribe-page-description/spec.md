@@ -60,6 +60,7 @@
 - F3　只改選方案那一頁。
 - F4　產品頁連結的網域用現有的 `--site-url`，不寫死。
 - F5　區塊的樣式照原型（14px 字、標籤欄灰色、連結用頁面現有的藍色），不加新顏色。
+  （2026-12-27：內文改成 16px；按鈕的移上、按下狀態多兩個較深的藍色和一個淺藍。CompanyofOne 的 `design/features/interface-polish/spec.md` D20、F3。）
 - F6　`SelfTest.java` 加檢查：中英兩頁都有區塊、第 1 句、產品頁連結；原有的 `id=plan-early-access` 檢查照舊。
 - F7　跨檔案的名稱（程式和自測共用，固定）：區塊是 `<div id=about>`；第 1 句是 `<p class=what id=about-software>`；產品頁連結是 `<a id=about-product href='…'>`。
 
