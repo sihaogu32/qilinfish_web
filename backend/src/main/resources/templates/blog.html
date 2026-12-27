@@ -5,7 +5,7 @@
 <div th:replace="~{fragments/layout :: background}"></div>
 <nav th:replace="~{fragments/layout :: navbar('blog')}"></nav>
 
-<main class="qf-page">
+<main id="main" class="qf-page">
     <section class="sv-section">
         <div class="sv-eb" th:text="#{blog.subtitle}">NOTES // what we have been reading</div>
         <h1 class="pd-h2" th:text="#{blog.title}">部落格</h1>
@@ -14,7 +14,7 @@
                 <div class="bl-card__img"><div th:replace="~{fragments/blog :: cardCover(${c.coverUrl})}"></div></div>
                 <div class="bl-card__tx">
                     <time class="bl-date" th:datetime="${c.date}" th:text="${c.date}">2026-10-26</time>
-                    <b th:text="${c.title}">Shadow AI：公司不知道的 AI 使用</b>
+                    <h2 th:text="${c.title}">Shadow AI：公司不知道的 AI 使用</h2>
                     <span class="s" th:text="${c.summary}">摘要</span>
                     <span class="pd-scene__go">[[#{blog.readMore}]] <span class="arr">→</span></span>
                 </div>

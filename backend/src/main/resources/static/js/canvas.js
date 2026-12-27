@@ -20,6 +20,7 @@
     : { home: '全貌', up: '退一層', fact: '事實', of: '/', intro: '前言', claim: '事實說法', facts: function (n) { return n + ' 個事實點'; },
         prev: '上一步', next: '下一步', end: '回到全貌', seen: '看過', colon: '：', off: '路徑外', topics: '主題',
         subFacts: function (n, k) { return '看過 ' + k + ' / ' + n; } };
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');   // interface-polish behaviour 23: every step at once
   var D_ZOOM = 650, D_FACT = 420, D_FADE = 200, D_SLIDE = 180; // ms (P6)
 
   var narrow = window.matchMedia('(max-width: 640px)');
@@ -97,7 +98,7 @@
       var li = mk('li'); var b = mk('button', 'cv-subc'); b.type = 'button'; b.dataset.sub = s.id;
       b.append(mk('span', 'cv-subc__n', t.n + '.' + (k + 1)), mk('span', 'cv-subc__t', s.querySelector('.cv-sub__title').textContent.trim()),
         mk('span', 'cv-subc__c', T.facts($$('sup.cite[data-fact]', s).length)));
-      b.addEventListener('click', function () { s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      b.addEventListener('click', function () { s.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' }); });
       li.appendChild(b); ol.appendChild(li);
     });
     t.sec.insertBefore(ol, t.sec.querySelector('.cv-topic__title').nextSibling);
@@ -289,7 +290,7 @@
       if (host !== stage) s.scrollIntoView({ block: 'center' }); // the topic underneath follows, so going up lands here
       here(s);
       var c = center(s); host.style.transformOrigin = originIn(host, c); l2.style.transformOrigin = originIn(l2, c);
-      factAnim = host.animate([{ transform: 'scale(4)', opacity: 0 }], { duration: 1, fill: 'forwards' });
+      factAnim = host.animate([{ transform: 'scale(4)', opacity: 0 }], { duration: sp, fill: 'forwards' });
       fillL2(to); l2.scrollTop = 0;
       l2in.getAnimations().forEach(function (x) { x.cancel(); });
       return wait(l2in.animate([{ transform: 'translateX(' + (60 * dir) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: (D_SLIDE + 60) * sp, easing: 'ease-out' }));
@@ -425,7 +426,7 @@
       for (var i = a.length - 2; i >= k - 1; i--) plan.push(a[i]);
       for (var j = k; j < b.length; j++) plan.push(b[j]);
     }
-    var sp = opts.instant ? 0.001 : plan.length > 1 ? 0.6 : 1;
+    var sp = opts.instant || still.matches ? 0.001 : plan.length > 1 ? 0.6 : 1;
     var run = plan.reduce(function (p, s) { return p.then(function () { return step(s, sp); }).then(function () { markSeen(s); if (opts.each) opts.each(s); }); }, Promise.resolve());
     return run.then(function () {
       // off the path by a click (B13): the position jumps there. Going up from a fact keeps the fact as the position (D18)

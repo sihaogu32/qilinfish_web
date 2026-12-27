@@ -50,7 +50,7 @@
 <div th:replace="~{fragments/layout :: background}"></div>
 <nav th:replace="~{fragments/layout :: navbar('blog')}"></nav>
 
-<main class="qf-page" th:with="a=${vb.article}">
+<main id="main" class="qf-page" th:with="a=${vb.article}">
     <!--/* article-canvas B3, B20: the view switch, only when the article has a fact point; the script adds the H2 the reader is under (B4) */-->
     <div class="cv-switchbar" th:if="${vb.switchable}">
         <nav class="cv-switch" data-cv-switch="linear" th:attr="aria-label=#{blog.map.switch}">

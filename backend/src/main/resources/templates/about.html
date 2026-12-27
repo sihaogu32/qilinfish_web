@@ -5,13 +5,13 @@
 <div th:replace="~{fragments/layout :: background}"></div>
 <nav th:replace="~{fragments/layout :: navbar('about')}"></nav>
 
-<main class="qf-page">
+<main id="main" class="qf-page">
 
     <!-- ---- opening film ---- -->
     <header class="ab-hero">
         <video class="ab-hero__video" th:src="@{/media/about_crystal.mp4}" src="/media/about_crystal.mp4"
                th:poster="@{/media/about_crystal.jpg}" poster="/media/about_crystal.jpg"
-               autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
+               data-sv-play muted loop playsinline preload="metadata" aria-hidden="true"></video>
         <span class="ab-ai" th:text="#{about.ai}">示意畫面 · AI 生成</span>
         <div class="ab-hero__inner">
             <div class="qf-eyebrow" th:text="${vb.pageSubtitle}">ABOUT // who we are</div>

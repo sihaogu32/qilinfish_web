@@ -50,7 +50,7 @@
 <div th:replace="~{fragments/layout :: background}"></div>
 <nav th:replace="~{fragments/layout :: navbar('blog')}"></nav>
 
-<main class="qf-page cv-page" th:with="a=${vb.article},m=${vb.map}" th:attr="data-slug=${a.slug},data-hero=${vb.heroImageUrl},data-ai-note=#{blog.aiNote}">
+<main id="main" class="qf-page cv-page" th:with="a=${vb.article},m=${vb.map}" th:attr="data-slug=${a.slug},data-hero=${vb.heroImageUrl},data-ai-note=#{blog.aiNote}">
 <!--/* B3, B20: the same view switch as the linear page, only when the article has a fact point.
        The script adds the topic circle the reader is in (B4) from main[data-cv-topic], set by canvas.js (F5).
        canvas.js moves .cv-switch into its top bar: keep that class on the frame. */-->

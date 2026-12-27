@@ -46,6 +46,9 @@ a:hover { color: var(--accent); }
 
 button { font-family: inherit; cursor: pointer; }
 
+/* interface-polish behaviour 24: one focus ring for everything the keyboard reaches */
+:focus-visible { outline: 2px solid oklch(0.74 0.10 252); outline-offset: 2px; }
+
 ::selection { background: var(--accent-soft); color: var(--fg-0); }
 
 /* ============================================================
@@ -85,6 +88,10 @@ button { font-family: inherit; cursor: pointer; }
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--line-soft);
 }
+
+/* interface-polish behaviour 31: the first Tab stop; it shows only while it has the focus */
+.qf-skip { position: absolute; left: 16px; top: 8px; z-index: 1; padding: 8px 14px; background: var(--fg-0); color: var(--bg-0); font-size: 14px; transform: translateY(-200%); }
+.qf-skip:focus { transform: none; color: var(--bg-0); }
 
 .qf-nav__brand {
   display: flex; align-items: baseline; gap: 10px;
@@ -324,7 +331,6 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
   font-family: var(--font-sans);
   font-size: 14px;
   padding: 12px 14px;
-  outline: none;
   scroll-margin-top: 110px;   /* focus on a wrong field: it and its label stop below the fixed navbar (blocking-fixes BF7) */
   transition: border-color var(--t-fast), background var(--t-fast);
 }
@@ -653,7 +659,7 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
 .pc-lz__row sup { margin-left: 4px; font-family: var(--font-mono); font-size: 11px; color: var(--pc-accent-text); }
 @media (hover: hover) { .pc-lz__row:hover { color: var(--fg-0); background: var(--bg-2); } }   /* not after a tap */
 .pc-lz__row[aria-pressed="true"] { color: var(--fg-0); background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
-.pc-lz__row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pc-lz__row:focus-visible { outline-offset: -2px; }
 .pc-lz__panel[hidden] { display: none; }
 /* without JavaScript (no is-live) every panel shows, one under another, each with its row's name (B4) */
 .pc-lz:not(.is-live) .pc-lz__panel + .pc-lz__panel { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
@@ -709,11 +715,10 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
   transition: border-color var(--t-base), transform var(--t-base);
 }
 .bl-card:hover { color: inherit; border-color: var(--fg-3); transform: translateY(-2px); }
-.bl-card:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
 .bl-card__img { display: block; border-bottom: 1px solid var(--line); overflow: hidden; }
 .bl-card__img .bl-cover { aspect-ratio: 16 / 9; }
 .bl-card__tx { display: grid; gap: 10px; padding: 18px 20px 20px; }
-.bl-card b { font-size: 18px; line-height: 1.45; font-weight: 700; }
+.bl-card h2 { margin: 0; font-size: 18px; line-height: 1.45; font-weight: 700; }
 .bl-card .s { font-size: 14px; color: var(--fg-1); line-height: 1.7; }
 .bl-card:hover .pd-scene__go .arr { transform: translateX(3px); }
 
@@ -838,7 +843,6 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
 /* article-evidence B9–B12: click [n], the evidence opens right under the passage; one panel at a time (D7).
    Same panel on the article page and in the /products/content demo. */
 sup.cite[data-e] a { border-radius: 2px; }
-sup.cite[data-e] a:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
 sup.cite.is-open a { background: var(--accent-soft); color: var(--fg-0); }
 .ev-panel {
   margin: 4px 0 22px;
@@ -1069,4 +1073,11 @@ html[data-reader] article.bl-post .bl-method p { margin: 0; font-size: 16px; lin
   html[data-reader] article.bl-post .bl-method { padding: 16px; }
   html[data-reader] article.bl-post .bl-method dl { gap: 8px; }
   html[data-reader] article.bl-post .bl-method dd { font-size: 18px; }
+}
+/* interface-polish behaviour 23: reduced motion, the whole site. No fade, no smooth scrolling, no blinking or sliding; colours still change on hover */
+@media (prefers-reduced-motion: reduce) {
+  html, body { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition-duration: 0s !important; }
+  [data-reveal] { opacity: 1; transform: none; }
+  .sv-bar__t i { transform: scaleX(1); }
 }

@@ -36,19 +36,20 @@
 <body>
 
 <!-- Top navigation fragment -->
-<nav th:fragment="navbar(active)" class="qf-nav">
+<nav th:fragment="navbar(active)" class="qf-nav" th:attr="aria-label=#{nav.label}">
+    <a class="qf-skip" href="#main" th:text="#{nav.skip}">跳到內文</a>
     <a th:href="${lp + '/about'}" href="/about" class="qf-nav__brand">
         <span class="dot"></span>
         <span class="ch">麒麟魚</span>
         <span class="en">QILINFISH//STUDIO</span>
     </a>
     <div class="qf-nav__menu">
-        <a th:href="${lp + '/about'}"    href="/about"    th:classappend="${active == 'about'}     ? 'is-active' : ''" th:text="#{nav.about}">關於我們</a>
-        <a th:href="${lp + '/products'}" href="/products" th:classappend="${active == 'products'}  ? 'is-active' : ''" th:text="#{nav.products}">產品方案</a>
-        <a th:href="${lp + '/blog'}"     href="/blog"     th:classappend="${active == 'blog'}      ? 'is-active' : ''" th:text="#{nav.blog}">部落格</a>
+        <a th:href="${lp + '/about'}"    href="/about"    th:classappend="${active == 'about'}     ? 'is-active' : ''" th:attr="aria-current=${active == 'about'} ? 'page' : null" th:text="#{nav.about}">關於我們</a>
+        <a th:href="${lp + '/products'}" href="/products" th:classappend="${active == 'products'}  ? 'is-active' : ''" th:attr="aria-current=${active == 'products'} ? 'page' : null" th:text="#{nav.products}">產品方案</a>
+        <a th:href="${lp + '/blog'}"     href="/blog"     th:classappend="${active == 'blog'}      ? 'is-active' : ''" th:attr="aria-current=${active == 'blog'} ? (${zhUrl == '/blog'} ? 'page' : 'true') : null" th:text="#{nav.blog}">部落格</a>
         <span class="qf-nav__lang">
-            <a data-lang="zh" th:href="${zhUrl}" href="#" th:classappend="${isEn} ? '' : 'is-active'" hreflang="zh-Hant-TW">ZH</a>
-            <a data-lang="en" th:href="${enUrl}" href="#" th:classappend="${isEn} ? 'is-active' : ''" hreflang="en">EN</a>
+            <a data-lang="zh" th:href="${zhUrl}" href="#" th:classappend="${isEn} ? '' : 'is-active'" th:attr="aria-current=${isEn} ? null : 'true'" hreflang="zh-Hant-TW">ZH</a>
+            <a data-lang="en" th:href="${enUrl}" href="#" th:classappend="${isEn} ? 'is-active' : ''" th:attr="aria-current=${isEn} ? 'true' : null" hreflang="en">EN</a>
         </span>
     </div>
 </nav>
