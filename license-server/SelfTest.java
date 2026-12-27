@@ -317,6 +317,12 @@ public class SelfTest {
         HttpResponse<String> help = get("/download/help");
         String hb = help.body();
         long imgs = Pattern.compile("<img src='/download/help/(edge-[1-5]|chrome-[1-3])\\.png'").matcher(hb).results().count();
+        check("[IP14] 說明頁的 8 張截圖有寬高、alt 是空的（步驟文字已經說完圖的內容）", Pattern.compile("\\.png' alt='' loading=lazy width=[1-9]\\d* height=[1-9]\\d* ").matcher(hb).results().count() == 8, "");
+        for (String p : List.of("/subscribe", "/en/subscribe", "/checkout", "/download/help", "/nope")) {
+            String b = get(p).body();
+            check("[IP14] " + p + " 有 <header>、<main>、<footer> 各一個", Pattern.compile("<header>|<main |<footer ").matcher(b).results().count() == 3
+                && b.indexOf("<header>") < b.indexOf("</header><main class=card>") && b.contains("</main><footer class=foot id=legal>"), "");
+        }
         check("[PL2] GET /download/help → 200，有 Edge 和 Chrome 兩段，8 張截圖", help.statusCode() == 200 && hb.contains("id=edge") && hb.contains("id=chrome") && imgs == 8, help.statusCode() + " " + imgs + " 張");
         check("[PL2] 說明頁沒有「金鑰」「使用憑證」，頁尾有三個連結", !hb.contains("金鑰") && !hb.contains("使用憑證") && footerOk(hb, "https://qilinfish.com"), "");
         Path assetsDir = Paths.get(System.getProperty("jdk.launcher.sourcefile", "SelfTest.java")).toAbsolutePath().getParent().resolve("assets");
@@ -569,7 +575,7 @@ public class SelfTest {
         {"", "See what Trunifact does →"}};
     /** 說明區塊的 HTML（subscribe-page-demo）：從 id=about 到頁卡結束（頁尾之前）；區塊在方案框上面或沒有區塊時是空字串。 */
     static String aboutOf(String page) {
-        int a = page.indexOf("<div id=about>"), p = page.indexOf("id=plan-early-access"), b = a < 0 ? -1 : page.indexOf("</div><div class=foot", a);
+        int a = page.indexOf("<div id=about>"), p = page.indexOf("id=plan-early-access"), b = a < 0 ? -1 : page.indexOf("</main><footer class=foot", a);
         return p >= 0 && a > p && b > a ? page.substring(a, b) : "";
     }
     /** 英文頁的中日韓文字（漢字、假名、注音）；標點不算。 */
@@ -1143,6 +1149,7 @@ public class SelfTest {
             check("[PL1] " + env + "：GET /pay?_ptxn=txn_… → 200，載入 paddle.js，用 client token 呼叫 Paddle.Initialize，沒有 Checkout.open",
                 a.statusCode() == 200 && pa.contains("<script src='https://cdn.paddle.com/paddle/v2/paddle.js'></script>") && pa.contains("Paddle.Initialize({token:\"" + tok + "\"")
                 && !pa.contains("Checkout.open") && pa.contains("id=st>正在開啟 Paddle 的付款視窗"), a.statusCode() + "");
+            check("[IP14] " + env + "：/pay 的狀態文字有 role=status", pa.contains("<p role=status id=st>"), "");
             check("[PL1] " + env + "：/pay " + (sb ? "設成 sandbox" : "不呼叫 Paddle.Environment.set"),
                 sb ? pa.contains("Paddle.Environment.set('sandbox');") : !pa.contains("Paddle.Environment.set"), "");
             check("[PL1] " + env + "：GET /pay（沒有 _ptxn）→ 200，一句話和 /subscribe 的連結，也載入 paddle.js、沒有 Checkout.open",
