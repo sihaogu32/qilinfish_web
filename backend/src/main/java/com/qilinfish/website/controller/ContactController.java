@@ -75,8 +75,6 @@ public class ContactController {
         ContactViewBinder vb = new ContactViewBinder();
         vb.setPageTitle(messages.getMessage("contact.pageTitle", null, __locale));
         vb.setPageSubtitle(messages.getMessage("contact.pageSubtitle", null, __locale));
-        vb.setAddress(messages.getMessage("contact.address", null, __locale));
-        vb.setPhone("+886 (0)2-XXXX-XXXX");
         vb.setEmail("qilinfish@qilinfish.com");
         vb.setWorkingHours(messages.getMessage("contact.workingHours", null, __locale));
         return vb;

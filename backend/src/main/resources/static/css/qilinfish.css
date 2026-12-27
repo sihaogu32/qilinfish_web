@@ -269,6 +269,7 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
   border-color: oklch(0.65 0.12 252);
   color: #06060a;
 }
+.qf-btn:disabled { opacity: 0.6; pointer-events: none; }   /* the contact form while it sends */
 .qf-btn .arr {
   font-family: var(--font-mono);
   transition: transform var(--t-fast);
@@ -302,8 +303,7 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--fg-3);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 .qf-contact__row .v {
   margin-top: 4px;
@@ -329,7 +329,7 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
   border: 1px solid var(--line);
   color: var(--fg-0);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 16px;   /* iOS zooms the page in on a field under 16px (interface-polish behaviour 27) */
   padding: 12px 14px;
   scroll-margin-top: 110px;   /* focus on a wrong field: it and its label stop below the fixed navbar (blocking-fixes BF7) */
   transition: border-color var(--t-fast), background var(--t-fast);

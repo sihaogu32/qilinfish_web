@@ -59,16 +59,35 @@ class ContactFormErrorsTest {
         for (String f : new String[] { "name", "email", "message" }) assertMarked(zh, f);
         assertThat(field(zh, "subject")).doesNotContain("aria-invalid");
         assertThat(zh.split("qf-field is-invalid", -1)).hasSize(4);
-        assertThat(zh).contains("id=\"cf-name-err\">&gt; 請填寫姓名。<", "id=\"cf-email-err\">&gt; 請填寫有效的 Email。<",
-            "id=\"cf-message-err\">&gt; 請填寫訊息內容。<", "role=\"status\"", "&gt; 請檢查必填欄位。").doesNotContain("is required");
+        assertThat(zh).contains("id=\"cf-name-err\">請填寫姓名。<", "id=\"cf-email-err\">請填寫有效的 Email。<",
+            "id=\"cf-message-err\">請填寫訊息內容。<", "role=\"status\"", "請檢查標出的欄位。").doesNotContain("is required");
         assertThat(field(zh, "name")).contains("autofocus");
         assertThat(zh).containsOnlyOnce("autofocus=\"autofocus\"");
     }
 
     @Test
     void theEnglishPageKeepsItsWords() {
-        assertThat(post("/en/contact", "name=&email=&message=")).contains("id=\"cf-name-err\">&gt; name is required.<",
-            "id=\"cf-email-err\">&gt; please provide a valid email.<", "id=\"cf-message-err\">&gt; message body is required.<");
+        assertThat(post("/en/contact", "name=&email=&message=")).contains("id=\"cf-name-err\">name is required.<",
+            "id=\"cf-email-err\">please provide a valid email.<", "id=\"cf-message-err\">message body is required.<", "Please check the marked fields.");
+    }
+
+    /** interface-polish behaviours 34, 37, 38: three rows with plain names, and no "> " or "// " in front of the form's words. */
+    @Test
+    void theLeftColumnHasThreeRowsWithPlainNames() {
+        for (String[] p : new String[][] { { "/contact", "工作時間", "網站" }, { "/en/contact", "Hours", "Website" } }) {
+            String html = rest.getForObject(p[0], String.class);
+            assertThat(html.split("class=\"qf-contact__row\"", -1)).as(p[0]).hasSize(4);
+            assertThat(html).as(p[0]).containsSubsequence("<div class=\"k\">Email</div>", "<div class=\"k\">" + p[1] + "</div>", "<div class=\"k\">" + p[2] + "</div>")
+                .doesNotContain("XXXX", "XX區", "XX District", "// EMAIL", "// HOURS", "// DOMAIN", "&gt; ");
+        }
+    }
+
+    /** The words of the browser's own check are the server's (the file itself is not run here). */
+    @Test
+    void theScriptSaysTheSameSentence() throws Exception {
+        String js = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/static/js/qilinfish.js"));
+        assertThat(js).contains("contactError: '請檢查標出的欄位。'", "contactError: 'Please check the marked fields.'", "sending: '寄送中…'", "sending: 'Sending…'")
+            .doesNotContain("> error:");
     }
 
     @Test

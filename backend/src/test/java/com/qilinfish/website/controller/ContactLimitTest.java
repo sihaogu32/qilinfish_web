@@ -83,11 +83,11 @@ class ContactLimitTest {
 
         ResponseEntity<String> zh = post("/contact", "203.0.113.1", "保留的姓名");
         assertThat(zh.getStatusCode().value()).isEqualTo(429);
-        assertThat(zh.getBody()).contains("&gt; " + ZH, "class=\"qf-form-status err\"",
+        assertThat(zh.getBody()).contains(ZH, "class=\"qf-form-status err\"",
             "value=\"保留的姓名\"", "value=\"visitor@example.com\"", "value=\"保留的主旨\"", ">限次數測試 message body</textarea>");
         ResponseEntity<String> en = post("/en/contact", "203.0.113.1", "Kept Name");
         assertThat(en.getStatusCode().value()).isEqualTo(429);
-        assertThat(en.getBody()).contains("&gt; " + EN, "value=\"Kept Name\"", ">限次數測試 message body</textarea>");
+        assertThat(en.getBody()).contains(EN, "value=\"Kept Name\"", ">限次數測試 message body</textarea>");
 
         verify(mailSender, times(5)).send(any(SimpleMailMessage.class));
         assertThat(status("/contact", "203.0.113.2")).isEqualTo(200);
@@ -98,7 +98,7 @@ class ContactLimitTest {
         for (int i = 0; i < 20; i++) assertThat(status("/contact", "198.51.100." + i)).isEqualTo(200);
         ResponseEntity<String> r = post("/en/contact", "198.51.100.200", "Kept");
         assertThat(r.getStatusCode().value()).isEqualTo(429);
-        assertThat(r.getBody()).contains("&gt; " + EN, "value=\"Kept\"");
+        assertThat(r.getBody()).contains(EN, "value=\"Kept\"");
         verify(mailSender, times(20)).send(any(SimpleMailMessage.class));
     }
 
@@ -107,7 +107,7 @@ class ContactLimitTest {
         for (int i = 0; i < 10; i++) {
             ResponseEntity<String> r = post("/contact", "203.0.113.9", "");   // name missing
             assertThat(r.getStatusCode().value()).isEqualTo(200);
-            assertThat(r.getBody()).contains("請檢查必填欄位").doesNotContain(ZH);
+            assertThat(r.getBody()).contains("請檢查標出的欄位").doesNotContain(ZH);
         }
         for (int i = 0; i < 5; i++) assertThat(status("/contact", "203.0.113.9")).isEqualTo(200);
         assertThat(status("/contact", "203.0.113.9")).isEqualTo(429);

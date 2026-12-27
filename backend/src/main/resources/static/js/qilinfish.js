@@ -10,10 +10,12 @@
    */
   var TEXT = {
     zh: {
-      contactError: '> error: 請檢查必填欄位 / please review the highlighted fields'
+      contactError: '請檢查標出的欄位。',   // the same sentence as contact.status.error
+      sending: '寄送中…'
     },
     en: {
-      contactError: '> error: please review the highlighted fields'
+      contactError: 'Please check the marked fields.',
+      sending: 'Sending…'
     }
   };
   var T = TEXT[(document.documentElement.lang || '').slice(0, 2) === 'en' ? 'en' : 'zh'];
@@ -102,6 +104,7 @@
     var form = document.querySelector('[data-contact-form]');
     if (!form) return;
     var statusEl = form.querySelector('[data-form-status]');
+    var btn = form.querySelector('button[type="submit"]'), label = btn.querySelector('span'), text = label.textContent;
 
     form.addEventListener('submit', function (e) {
       var first = null;   // the first wrong field gets the focus
@@ -128,8 +131,13 @@
           statusEl.className = 'qf-form-status err';
           statusEl.textContent = T.contactError;
         }
+        return;
       }
+      // interface-polish behaviour 28: one press, one message. The button comes back when the browser shows this page again (Back)
+      btn.disabled = true;
+      label.textContent = T.sending;
     });
+    window.addEventListener('pageshow', function () { btn.disabled = false; label.textContent = text; });
   }
 
   /** Lang switcher — the links already point at the other language; remember the pick so "/" opens it next time. */
