@@ -67,6 +67,22 @@ class NavbarTest {
         assertThat(http.getForObject("/about", String.class)).contains("data-sv-play").doesNotContain("autoplay");
     }
 
+    /** interface-polish behaviours 36, 40, 41: no small label above a page title, a button on the first screen, no 01-03; WHAT, WHY, WAY stay. */
+    @Test
+    void noLabelAboveThePageTitle() {
+        for (String page : new String[] { "/about", "/blog", "/contact", "/cases", "/resources", "/blog/test-zh-video", "/en/about", "/en/blog/test-en-image" }) {
+            String html = http.getForObject(page, String.class);
+            assertThat(html.substring(html.indexOf("<main"), html.indexOf("<h1"))).as(page).doesNotContain("eyebrow", "sv-eb", "//");
+        }
+        String about = http.getForObject("/about", String.class);
+        assertThat(about.split("看 Trunifact", -1)).hasSize(3);
+        assertThat(about.substring(about.indexOf("<h1"), about.indexOf("</header>"))).contains("href=\"/products\"", "看 Trunifact");
+        assertThat(about.split("class=\"qf-eyebrow\"", -1)).hasSize(4);
+        assertThat(about).contains("<ul class=\"ab-way\">").doesNotContain(">01<", ">02<", ">03<");
+        // an article: the way back and the date come after the title
+        assertThat(http.getForObject("/blog/test-zh-video", String.class)).containsSubsequence("<h1", "class=\"bl-back\" href=\"/blog\"", "class=\"bl-date\"", "class=\"st-lede\"");
+    }
+
     String nav(String __path) {
         ResponseEntity<String> r = http.getForEntity(__path, String.class);
         assertThat(r.getStatusCode()).as(__path).isEqualTo(HttpStatus.OK);

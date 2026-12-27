@@ -25,7 +25,6 @@ public class AboutController {
     public String renderAbout(Model __model, Locale __locale) {
         AboutViewBinder vb = new AboutViewBinder();
         vb.setPageTitle(msg("about.title", __locale));
-        vb.setPageSubtitle(msg("about.eyebrow", __locale));
         vb.setStudioName(msg("about.studio", __locale));
         vb.setTagline(msg("about.tagline", __locale));
         // about.what: "||" between clauses, "|" between phrases; a phrase keeps its trailing space

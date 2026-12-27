@@ -14,8 +14,9 @@
                data-sv-play muted loop playsinline preload="metadata" aria-hidden="true"></video>
         <span class="ab-ai" th:text="#{about.ai}">示意畫面 · AI 生成</span>
         <div class="ab-hero__inner">
-            <div class="qf-eyebrow" th:text="${vb.pageSubtitle}">ABOUT // who we are</div>
             <h1 class="ab-hero__title" data-typewriter th:text="${vb.tagline}">tagline</h1>
+            <!--/* interface-polish behaviour 36: the same button as at the end of the page */-->
+            <a class="qf-btn qf-btn--primary" style="justify-self:start" th:href="${lp + '/products'}" href="/products"><th:block th:text="#{about.cta}">看 Trunifact</th:block> <span class="arr">→</span></a>
         </div>
     </header>
 
@@ -39,12 +40,9 @@
     <section class="ab-section ab-section--flush" data-reveal>
         <div class="qf-eyebrow" th:text="#{about.way.eyebrow}">WAY // 工程觀點</div>
         <h2 class="ab-h2" th:text="#{about.way.title}">我們怎麼想事情</h2>
-        <ol class="ab-way">
-            <li th:each="ph, it : ${vb.philosophy}">
-                <span class="n" th:text="${#numbers.formatInteger(it.count, 2)}">01</span>
-                <span th:text="${ph}">觀點</span>
-            </li>
-        </ol>
+        <ul class="ab-way">
+            <li th:each="ph : ${vb.philosophy}" th:text="${ph}">觀點</li>
+        </ul>
     </section>
 
     <!-- ---- next step ---- -->
@@ -54,6 +52,6 @@
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
-<script th:src="@{/js/qilinfish.js(v='20261226-reveal')}" src="/js/qilinfish.js"></script>
+<script th:src="@{/js/qilinfish.js(v='20261227-polish')}" src="/js/qilinfish.js"></script>
 </body>
 </html>

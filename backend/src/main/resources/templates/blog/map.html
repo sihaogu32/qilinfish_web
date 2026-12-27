@@ -43,7 +43,7 @@
     </style>
     <!--/* AC2: the canvas (P1). html.cv-js before first paint, so the outline does not flash; canvas.js keeps it
            and adds cv-ready once the canvas is built. If canvas.js never runs, the class goes and the outline stays (B17). */-->
-    <link rel="stylesheet" th:href="@{/css/canvas.css(v='20261224-two-zone')}" href="/css/canvas.css?v=20261224-two-zone">
+    <link rel="stylesheet" th:href="@{/css/canvas.css(v='20261227-polish')}" href="/css/canvas.css?v=20261227-polish">
     <script>document.documentElement.classList.add('cv-js');setTimeout(function(){if(!window.cvReady)document.documentElement.classList.remove('cv-js');},4000);</script>
 </head>
 <body>
@@ -116,7 +116,7 @@
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
-<script th:src="@{/js/canvas.js(v='20261224-two-zone')}" src="/js/canvas.js"></script>
+<script th:src="@{/js/canvas.js(v='20261227-polish')}" src="/js/canvas.js"></script>
 <!--/* the view switch's position (B4); the outline above reads the same without it (B17) */-->
 <script th:if="${vb.switchable}" th:src="@{/js/qilinfish.js(v='20261214-reading')}" src="/js/qilinfish.js"></script>
 </body>

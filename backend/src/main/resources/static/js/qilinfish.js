@@ -83,6 +83,7 @@
       chars[i].classList.add('is-on', 'is-caret');
       i++;
       if (i < chars.length) setTimeout(tick, step + Math.random() * step);
+      else setTimeout(function () { chars[i - 1].classList.remove('is-caret'); }, step);   // nothing is being typed any more
     })();
   }
 

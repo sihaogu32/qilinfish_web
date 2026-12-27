@@ -337,10 +337,13 @@ class LegalPagesTest {
                 "<a href=\"/en/refund\">Refund Policy</a>");
             // trunifact-only B9: the contact link, to the right of the three
             assertThat(footer(page)).as(page).containsSubsequence("<a href=\"/refund\">退款政策</a>",
-                "<span class=\"qf-footer__legal\"><a href=\"/contact\">聯絡我們</a></span>", "<span class=\"right\">");
+                "<span class=\"qf-footer__legal\"><a href=\"/contact\">聯絡我們</a></span>");
             assertThat(footer("/en" + page)).as("/en" + page).containsSubsequence("<a href=\"/en/refund\">Refund Policy</a>",
-                "<span class=\"qf-footer__legal\"><a href=\"/en/contact\">Contact us</a></span>", "<span class=\"right\">");
+                "<span class=\"qf-footer__legal\"><a href=\"/en/contact\">Contact us</a></span>");
         }
+        // interface-polish behaviour 39: three parts, and no made-up build number
+        assertThat(footer("/about").split("<span", -1)).hasSize(4);
+        assertThat(footer("/about")).doesNotContain("cloudflare", "build");
         // an article exists in one language only, so each language is checked with its own fixture
         assertThat(footer("/blog/test-zh-solo")).contains("<a href=\"/terms\">服務條款</a>");
         assertThat(footer("/en/blog/test-en-image")).contains("<a href=\"/en/terms\">Terms of Service</a>");

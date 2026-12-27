@@ -22,7 +22,6 @@ public class CasesController {
     public String renderCases(Model __model, Locale __locale) {
         CasesViewBinder vb = new CasesViewBinder();
         vb.setPageTitle(messages.getMessage("cases.pageTitle", null, __locale));
-        vb.setPageSubtitle(messages.getMessage("cases.pageSubtitle", null, __locale));
         vb.setEmpty(true);             // currently reserved
         vb.setCases(List.of());
         __model.addAttribute("vb", vb);

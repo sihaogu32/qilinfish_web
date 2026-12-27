@@ -5,6 +5,7 @@
    ============================================================ */
 
 :root {
+  color-scheme: dark;   /* scrollbars and form controls (interface-polish behaviour 32) */
   --bg-0:        #0a0a0c;
   --bg-1:        #0f0f12;
   --bg-2:        #15151a;
@@ -214,7 +215,7 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
   line-height: 1.08;
   letter-spacing: -0.01em;
   font-weight: 500;
-  margin: 18px 0 0;
+  margin: 0;
   color: var(--fg-0);
   text-wrap: balance;
 }
@@ -277,6 +278,11 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
 }
 .qf-btn:hover .arr { transform: translateX(3px); }
 
+/* interface-polish behaviour 26: the same 16px sides on phones as the product, about and article pages */
+@media (max-width: 640px) {
+  .qf-section { padding: 72px 16px; }
+}
+
 /* ============================================================
    Contact
    ============================================================ */
@@ -311,6 +317,7 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
   font-size: 15px;
   color: var(--fg-0);
 }
+@media (max-width: 640px) { .qf-contact__info, .qf-contact__form { padding: 24px 16px; } }
 
 .qf-field {
   display: flex; flex-direction: column;
@@ -427,6 +434,7 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
   margin-top: 80px;
   padding: 40px;
 }
+@media (max-width: 640px) { .qf-footer { padding: 32px 16px; } }
 .qf-footer__inner {
   max-width: 1200px;
   margin: 0 auto;
@@ -437,7 +445,6 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
   letter-spacing: 0.1em;
   color: var(--fg-2);
 }
-.qf-footer .right { color: var(--fg-2); }
 
 /* ============================================================
    Reveal-on-scroll
@@ -597,7 +604,6 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
 }
 @media (max-width: 860px) { .ab-way { grid-template-columns: 1fr; } }
 .ab-way li { display: grid; gap: 14px; align-content: start; padding: 28px 24px; background: var(--bg-1); font-size: 16px; line-height: 1.7; color: var(--fg-0); }
-.ab-way .n { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.16em; color: var(--accent-text); }
 .ab-next { justify-items: start; gap: 16px; }
 
 @media (max-width: 640px) {
@@ -713,9 +719,9 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
   align-content: start;
   background: var(--bg-1);
   border: 1px solid var(--line);
-  transition: border-color var(--t-base), transform var(--t-base);
+  transition: border-color var(--t-base);
 }
-.bl-card:hover { color: inherit; border-color: var(--fg-3); transform: translateY(-2px); }
+.bl-card:hover { color: inherit; border-color: var(--accent); }
 .bl-card__img { display: block; border-bottom: 1px solid var(--line); overflow: hidden; }
 .bl-card__img .bl-cover { aspect-ratio: 16 / 9; }
 .bl-card__tx { display: grid; gap: 10px; padding: 18px 20px 20px; }
@@ -823,7 +829,10 @@ body:not(:has(.qf-nav)) .qf-page { padding-top: 0; }
 .bl-table td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; color: var(--fg-1); }
 .bl-table td:first-child { color: var(--fg-0); }
 .bl-table .sv-src { display: block; margin-top: 12px; }
-.ab-hero__inner .bl-date { color: var(--fg-1); }
+/* an article's way back and date, under its title (interface-polish behaviour 40) */
+.bl-meta { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--fg-1); }
+.bl-meta .bl-back, .bl-meta .bl-date { color: var(--fg-1); }
+.bl-meta .bl-back:hover { color: var(--accent); }
 .st-lede { margin: 0; max-width: 36em; color: var(--fg-1); font-size: clamp(15px, 1.7vw, 19px); line-height: 1.8; text-wrap: pretty; }
 .bl-prose .qf-eyebrow { margin: 104px 0 -44px; }
 .bl-prose h2 + p strong { color: var(--fg-0); }
@@ -905,11 +914,6 @@ li > .ev-panel { margin: 10px 0 6px; }
 .qf-page:has(> article.bl-post) .ab-hero:has(.ab-hero__video) { padding-top: 64px; }   /* keep the header text below the view switch and the AI note; a long title makes the header taller instead */
 .qf-page:has(> article.bl-post) .ab-hero__inner { max-width: calc(var(--rd-col) + 80px); padding: 0 40px 48px; gap: 16px; }
 .qf-page:has(> article.bl-post) .ab-hero__title { font-size: clamp(30px, 4vw, 52px); line-height: 1.25; max-width: none; }
-.qf-page:has(> article.bl-post) .ab-hero .qf-eyebrow { font-size: 12px; color: var(--rd-accent-text); }
-.qf-page:has(> article.bl-post) .ab-hero .qf-eyebrow::before { background: var(--rd-accent-text); }
-.qf-page:has(> article.bl-post) .ab-hero .qf-eyebrow a,
-.qf-page:has(> article.bl-post) .ab-hero .bl-date { font-size: 12px; }
-.qf-page:has(> article.bl-post) .ab-hero .qf-eyebrow { flex-wrap: wrap; row-gap: 4px; }   /* narrow screens: the line wraps between its parts, not inside them */
 .qf-page:has(> article.bl-post) .ab-hero .st-lede { font-size: 18px; line-height: 1.8; max-width: none; color: var(--fg-1); }
 .qf-page:has(> article.bl-post) .ab-ai { font-size: 12px; color: var(--fg-1); letter-spacing: 0.04em; background: rgba(0,0,0,0.7); padding: 2px 8px; }
 

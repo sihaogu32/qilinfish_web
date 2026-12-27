@@ -6,7 +6,6 @@ package com.qilinfish.website.vb;
 public class ContactViewBinder {
 
     private String pageTitle;
-    private String pageSubtitle;
     private String email;
     private String workingHours;
 
@@ -14,9 +13,6 @@ public class ContactViewBinder {
 
     public String getPageTitle() { return pageTitle; }
     public void setPageTitle(String __pageTitle) { this.pageTitle = __pageTitle; }
-
-    public String getPageSubtitle() { return pageSubtitle; }
-    public void setPageSubtitle(String __pageSubtitle) { this.pageSubtitle = __pageSubtitle; }
 
     public String getEmail() { return email; }
     public void setEmail(String __email) { this.email = __email; }

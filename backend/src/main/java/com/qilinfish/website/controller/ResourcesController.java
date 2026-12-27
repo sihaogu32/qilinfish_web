@@ -23,7 +23,6 @@ public class ResourcesController {
     public String renderResources(Model __model, Locale __locale) {
         ResourcesViewBinder vb = new ResourcesViewBinder();
         vb.setPageTitle(messages.getMessage("resources.pageTitle", null, __locale));
-        vb.setPageSubtitle(messages.getMessage("resources.pageSubtitle", null, __locale));
         vb.setLinks(List.of(
             new ResourceLinkModel(
                 "r-01",

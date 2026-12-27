@@ -6,7 +6,6 @@ package com.qilinfish.website.vb;
 public class AboutViewBinder {
 
     private String pageTitle;
-    private String pageSubtitle;
     private String studioName;
     private String tagline;
     private String[][] valueProposition; // clauses → phrases; the line only breaks between them
@@ -17,9 +16,6 @@ public class AboutViewBinder {
 
     public String getPageTitle() { return pageTitle; }
     public void setPageTitle(String __pageTitle) { this.pageTitle = __pageTitle; }
-
-    public String getPageSubtitle() { return pageSubtitle; }
-    public void setPageSubtitle(String __pageSubtitle) { this.pageSubtitle = __pageSubtitle; }
 
     public String getStudioName() { return studioName; }
     public void setStudioName(String __studioName) { this.studioName = __studioName; }
