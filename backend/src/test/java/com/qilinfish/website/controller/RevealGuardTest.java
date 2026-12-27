@@ -64,6 +64,31 @@ class RevealGuardTest {
         assertThat(setup.lastIndexOf("init")).isPositive().isLessThan(setup.indexOf("window.qfShown = true;"));
     }
 
+    /** interface-polish behaviour 33: the fonts' stylesheet does not hold the page back, and without JavaScript it still loads. */
+    @Test
+    void theFontsStylesheetDoesNotHoldThePageBack() {
+        for (String path : List.of("/about", "/en/products/content", "/blog", "/contact", "/blog/test-zh-video", "/blog/test-zh-video/map")) {
+            String html = rest.getForObject(path, String.class);
+            Matcher link = Pattern.compile("<link[^>]*fonts\\.googleapis\\.com/css2[^>]*>").matcher(html.replaceAll("(?s)<noscript>.*?</noscript>", ""));
+            assertThat(link.find()).as(path).isTrue();
+            assertThat(link.group()).as(path).contains("media=\"print\"", "onload=\"this.media='all'\"", "Inter:wght@400..900", "Noto+Sans+TC:wght@400..900");
+            assertThat(link.find()).as(path).isFalse();
+            assertThat(html).as(path).containsOnlyOnce("<noscript><link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?");
+        }
+    }
+
+    /** interface-polish behaviour 29: no text under 12px, except the navbar links from 360 to 389px (landing-page F11). */
+    @Test
+    void noTextIsSmallerThan12px() throws Exception {
+        List<String> small = new java.util.ArrayList<>();
+        try (Stream<Path> files = Files.walk(RES)) {
+            for (Path f : files.filter(p -> p.toString().matches(".*\\.(css|html)")).toList())
+                for (String line : read(f).split("\n"))
+                    if (Pattern.compile("font-size:\\s*(\\d|1[01])(\\.\\d+)?px").matcher(line).find()) small.add(f.getFileName() + ": " + line.trim());
+        }
+        assertThat(small).containsExactly("qilinfish.css: .qf-nav__menu a { padding: 6px 5px; font-size: 11px; letter-spacing: 0; }");
+    }
+
     /** TR173: a cached old qilinfish.js never sets qfShown, so the fade would be lost; these pages must ask for a new address. */
     @Test
     void everyTemplateWithRevealBlocksAsksForTheScriptByVersion() throws Exception {

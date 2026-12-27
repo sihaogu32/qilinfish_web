@@ -30,7 +30,10 @@
 <th:block th:fragment="assets">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!--/* interface-polish behaviour 33: media="print" keeps the fonts' stylesheet from holding the page back; the text shows in the system
+           font until it is here. Weights as ranges: one file covers them, and 900 is a real weight for English too (behaviour 42). */-->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&family=JetBrains+Mono:wght@400..500&family=Noto+Sans+TC:wght@400..900&display=swap" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&family=JetBrains+Mono:wght@400..500&family=Noto+Sans+TC:wght@400..900&display=swap"></noscript>
     <link rel="stylesheet" th:href="@{/css/qilinfish.css(v='20261226-contact')}" href="/css/qilinfish.css?v=20261226-contact">
 </th:block>
 <body>
