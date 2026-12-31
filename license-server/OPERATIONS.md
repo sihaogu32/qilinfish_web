@@ -176,7 +176,7 @@
 | 檔案 | 內容 | 上限 |
 |---|---|---|
 | `server.log`、`server.log.1` 到 `.19` | 重要的事：啟用、換電腦、訂閱、付款通知、寄信、對帳、管理（包括 ADMIN-REQ）、啟動、警告 | 50 MB × 20 檔，共 1 GB |
-| `requests.log`、`requests.log.1` 到 `.39` | 其他：一般請求（REQ）、換金鑰（KEY）、打錯和限速、下載和說明頁、結帳和查 Paddle（PRECHECK、CHECKOUT、PADDLE-API）、驗簽失敗、處理請求時的錯誤（ERR） | 50 MB × 40 檔，共 2 GB |
+| `requests.log`、`requests.log.1` 到 `.39` | 其他：一般請求（REQ）、換金鑰（KEY）、打錯和限速、下載、結帳和查 Paddle（PRECHECK、CHECKOUT、PADDLE-API）、驗簽失敗、處理請求時的錯誤（ERR） | 50 MB × 40 檔，共 2 GB |
 
 - 換檔：`server.log` 滿 50 MB 時改名成 `server.log.1`，原本的 `.1` 改成 `.2`，依此類推；編號越大越舊，超過上限的最舊一個檔刪掉。`requests.log` 相同。
 - 一行最多 2,000 字，超過的截掉。
@@ -313,7 +313,6 @@ docker exec trunifact curl -s -X POST 'http://127.0.0.1:18082/admin/paddle/cance
       A new version of Trunifact, <version>, is available. What changed: <one to three lines>.
       Download: https://trunifact.qilinfish.com/download
       Close Trunifact before you install. Install over the old version. Your learning records and settings stay, and you do not need to activate again.
-      If your browser shows a warning, follow the steps on this page: https://trunifact.qilinfish.com/en/download/help
       ```
    4. Trunifact 開著的時候安裝新版會怎樣：上線時驗證（PL8）。
 

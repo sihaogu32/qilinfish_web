@@ -4,7 +4,7 @@
 //   [--admin-port <port+2>]（管理請求只在這個埠，只綁 127.0.0.1）[--site-url https://qilinfish.com] [--public-url http://127.0.0.1:<port>]
 //   [--release-url <目前發行的安裝檔網址>]（GET /download 轉到這裡；沒有就轉到 downloads/ 裡最新的檔案）
 //   [--otp-min-gap-seconds 60] [--otp-max-per-hour 5] [--otp-starts-max 10000]（驗證碼請求的限速）[--log-max-bytes 52428800]（紀錄檔換檔的大小）
-//   [--mail-from qilinfish@qilinfish.com] [--mail-api https://api.cloudflare.com/client/v4]（寄信）[--assets <說明頁截圖的資料夾，預設是旁邊的 assets/>]
+//   [--mail-from qilinfish@qilinfish.com] [--mail-api https://api.cloudflare.com/client/v4]（寄信）[--assets <首頁截圖的資料夾，預設是旁邊的 assets/>]
 //   Paddle 模式另外有：[--webhook-port <port+1>] [--paddle-config <paddle-sandbox.conf 或 paddle-live.conf>] [--paddle-api <依 API key 決定>]
 //   [--start-per-minute 60] [--start-per-source 5] [--start-window-seconds 60]（POST /start 的限速）
 //   Paddle 模式的密鑰只從環境變數讀：PADDLE_API_KEY、PADDLE_CLIENT_TOKEN、PADDLE_WEBHOOK_SECRET（不寫檔、不寫紀錄）。
@@ -58,7 +58,7 @@ public class LicenseServer {
     static long logMaxBytes = 50L * 1024 * 1024;
     // 寄信（paddle-live 行為 5）：CF_ACCOUNT_ID 和 CF_EMAIL_API_TOKEN 都有才真的寄；少一個就寫成檔案
     static String mailFrom = "qilinfish@qilinfish.com", mailApi = "https://api.cloudflare.com/client/v4", cfAccount, cfToken;
-    static Path assets; // 說明頁的截圖（預設是這個檔旁邊的 assets/）
+    static Path assets; // 選方案那一頁的首頁截圖（預設是這個檔旁邊的 assets/）
     static Path data, keysDir, downloads, outbox, stateFile, logFile, requestsLog;
     static PrivateKey serverKey;
     static final SecureRandom rnd = new SecureRandom();
@@ -193,7 +193,7 @@ public class LicenseServer {
     }
     /**
      * 寫進 server.log 的事（S6）：啟用、換電腦、訂閱、付款通知、寄信、對帳、管理、啟動、警告。用紀錄的第一個字判斷。
-     * 其他（每個請求、驗證碼和授權碼打錯、限速、查 Paddle、下載、說明頁、處理請求時的錯誤 ERR…）寫進 requests.log：陌生人能大量觸發的行都在那裡，
+     * 其他（每個請求、驗證碼和授權碼打錯、限速、查 Paddle、下載、處理請求時的錯誤 ERR…）寫進 requests.log：陌生人能大量觸發的行都在那裡，
      * 擠不掉 server.log 裡的啟用和付款紀錄。
      */
     static boolean important(String m) {
@@ -373,8 +373,8 @@ public class LicenseServer {
         log("REQ " + ex.getRequestMethod() + " " + (path.startsWith("/thanks") ? ex.getRequestURI().getPath() + "?t=…" : ex.getRequestURI().toString().replaceAll("(?i)email=[^&]*", "email=…"))); // S5：網址上的 email 不寫
         if (en() && path.startsWith("/api/")) { json(ex, 404, "{\"error\":\"not-found\"}"); return; } // 啟用用的 JSON API 只在原來的路徑
         try {
-            if (method.equals("GET") && path.equals("/download/help")) { html(ex, 200, pageHelp()); return; }
-            if (method.equals("GET") && path.startsWith("/download/help/")) { helpImage(ex, path.substring("/download/help/".length())); return; }
+            // 以前寄出的授權碼信有 /en/download/help 的連結；這一頁已經拿掉，回「找不到這一頁」，不當成安裝檔的檔名
+            if (method.equals("GET") && (path.equals("/download/help") || path.startsWith("/download/help/"))) { html(ex, 404, pageNotFound(true)); return; }
             if (method.equals("GET") && path.startsWith("/about/")) { aboutImage(ex, path.substring("/about/".length())); return; }
             if (method.equals("GET") && path.equals("/download")) { downloadLatest(ex); return; }
             if (method.equals("GET") && path.startsWith("/download/")) { download(ex, path.substring("/download/".length())); return; }
@@ -525,18 +525,13 @@ public class LicenseServer {
         redirect(ex, P("/thanks") + "?t=" + s.token);
     }
     /**
-     * 授權碼信：固定的下載連結和說明頁連結（paddle-live 行為 6、9，F7：信裡寫文字步驟，截圖在說明頁）。
-     * 一律英文（subscription-english D6），說明頁連到英文版；伺服器不存買家的語言（D8）。
+     * 授權碼信：授權碼、固定的下載連結（paddle-live 行為 9）、安裝後怎麼啟用。
+     * 一律英文（subscription-english D6）；伺服器不存買家的語言（D8）。
      */
     static void mailCode(Sub s) throws IOException {
         writeMail("code", s.email, "Your Trunifact license code",
             "Thank you for subscribing to Trunifact Early Access.\n\nLicense code: " + s.code
             + "\n\nDownload the installer: " + publicUrl + "/download"
-            + "\n\nThe installer does not have a digital signature yet, so your browser blocks the file at first. Follow these steps to keep the file:"
-            + "\n- Edge: In the Downloads panel, select \"…\" (More actions) > \"Keep\", then select the arrow next to \"Delete\" > \"Keep anyway\"."
-            + "\n- Chrome: Select the Downloads icon on the toolbar, select the file, then select \"Download suspicious file\"."
-            + "\nWhen you run the installer, if Windows shows \"Windows protected your PC\", select \"More info\", then select \"Run anyway\"."
-            + "\nHelp with screenshots: " + publicUrl + "/en/download/help"
             + "\n\nAfter installation, open Trunifact and paste your license code to activate it. You can also enter this email in Trunifact and activate with the 8-character verification code that we email to you.");
     }
     static Sub subByCode(String code) { for (Sub s : subs.values()) if (s.code.equals(code)) return s; return null; }
@@ -608,7 +603,7 @@ public class LicenseServer {
     static void download(HttpExchange ex, String name) throws IOException {
         Path f = FILE.matcher(name).matches() ? downloads.resolve(name) : null;
         if (f == null || !Files.isRegularFile(f)) { log("DOWNLOAD missing " + name); html(ex, 404, shell(t("找不到安裝檔", "Installer not found"), t("<h1 class=bad>找不到安裝檔</h1><p>伺服器上還沒有這個安裝檔。</p>",
-            "<h1 class=bad>Installer not found</h1><p>This installer is not on the server.</p>") + "<p><a href='" + P("/download/help") + "'>" + t("回說明頁", "Back to the help page") + "</a></p>")); return; }
+            "<h1 class=bad>Installer not found</h1><p>This installer is not on the server.</p>") + backToSubscribe())); return; }
         long len = Files.size(f);
         log("DOWNLOAD " + name + " bytes=" + len);
         ex.getResponseHeaders().add("Content-Type", "application/octet-stream");
@@ -618,66 +613,6 @@ public class LicenseServer {
         try (OutputStream o = ex.getResponseBody()) { Files.copy(f, o); }
     }
 
-    // ---------- 說明頁：怎麼通過瀏覽器對未簽章安裝檔的警告（paddle-live 行為 6、F7、D12） ----------
-    // 截圖：assets/ 裡的 PNG（2026-12-08 實測裁切，Windows 11 繁中介面的 Edge 和 Chrome）。
-    // assets/ 或某一張圖不見時：說明頁照樣回 200，那一步只留文字，紀錄寫 HELP missing；圖片網址回 404。
-    static final String[][] HELP_EDGE = {
-        {"edge-1.png", "下載完成後，下載面板顯示「Trunifact-….exe 不常下載。開啟前，請確定您信任…」。面板關掉了的話，按工具列的下載圖示打開它。"},
-        {"edge-2.png", "把滑鼠移到這個檔案上，按「…」（其他動作），再按「保留」。"},
-        {"edge-3.png", "出現「開啟之前，請確定您信任 Trunifact-….exe」的對話框，發行者寫「不明」。不要按「刪除」，按它旁邊的箭頭。"},
-        {"edge-4.png", "按「仍要保留」。"},
-        {"edge-5.png", "檔案保留下來了。按檔名執行安裝檔。"}};
-    static final String[][] HELP_CHROME = {
-        {"chrome-1.png", "下載完成後，Chrome 不會自己跳出提示。按工具列的下載圖示，會看到「已封鎖可疑的下載作業」。按這個檔案。"},
-        {"chrome-2.png", "按「下載可疑的檔案」。"},
-        {"chrome-3.png", "顯示「完成」。按檔名執行安裝檔。"}};
-    // 英文說明頁（subscription-english 行為 7、D4）：截圖是 assets/ 的 en-*.png，Windows 11 上用 --lang=en-US 開的 Edge 和 Chrome。
-    // Edge 1–5 的文字照 2026-12-15 實拍的英文畫面（Edge 159）。Chrome 1–3 的文字照 en-chrome-1…3.png
-    // （和 Edge 的截圖同一個提交 552c3ef 加的，SE5 2026-12-15 驗收）；2026-12-21 逐張對照截圖：「Suspicious download blocked」「Download suspicious file」「Done」相符。
-    static final String[][] HELP_EDGE_EN = {
-        {"en-edge-1.png", "After the download finishes, the Downloads panel shows \"Trunifact-….exe isn't commonly downloaded. Make sure you trust … before you open it.\" If the panel is closed, select the Downloads icon on the toolbar to open it."},
-        {"en-edge-2.png", "Move the pointer over the file, select \"…\" (More actions), then select \"Keep\"."},
-        {"en-edge-3.png", "A dialog \"Make sure you trust Trunifact-….exe before you open it\" opens. It shows \"Publisher: Unknown\". Do not select \"Delete\". Select the arrow next to it."},
-        {"en-edge-4.png", "Select \"Keep anyway\"."},
-        {"en-edge-5.png", "The file is kept. Select \"Open file\" under the file name to run the installer."}};
-    static final String[][] HELP_CHROME_EN = {
-        {"en-chrome-1.png", "After the download finishes, Chrome does not show a prompt. Select the Downloads icon on the toolbar. It shows \"Suspicious download blocked\". Select the file."},
-        {"en-chrome-2.png", "Select \"Download suspicious file\"."},
-        {"en-chrome-3.png", "The download history shows \"Done\". Select the file name to run the installer."}};
-    static final Pattern HELP_IMG = Pattern.compile("(en-)?(edge-[1-5]|chrome-[1-3])\\.png");
-    /** 說明頁圖片的 width、height（PNG 標頭的第 16–23 位元組）：瀏覽器在圖載入前就留好位置。讀不到就不寫。 */
-    static String pngSize(Path f) {
-        try (var in = new java.io.DataInputStream(Files.newInputStream(f))) { in.skipNBytes(16); return " width=" + in.readInt() + " height=" + in.readInt(); }
-        catch (IOException e) { return ""; }
-    }
-    static String pageHelp() {
-        List<String> missing = new ArrayList<>();
-        StringBuilder b = new StringBuilder(t("<h1>下載安裝檔時，瀏覽器的警告怎麼處理</h1>"
-            + "<p>Trunifact 的安裝檔還沒有數位簽章。剛下載完，Edge 和 Chrome 會先把檔案擋下來，顯示「不常下載」或「可疑」的警告。"
-            + "這是預期的。照下面的步驟保留檔案，再執行安裝檔。</p>",
-            "<h1>Browser warnings when you download the installer</h1>"
-            + "<p>The Trunifact installer does not have a digital signature yet. Right after the download, Edge and Chrome block the file and warn that it is \"not commonly downloaded\" or \"suspicious\". "
-            + "This is expected. Follow the steps below to keep the file, and then run the installer.</p>")
-            + "<p><a class=btn id=download href='" + esc(publicUrl) + "/download'>" + t("下載 Trunifact 安裝檔", "Download the Trunifact installer") + "</a></p>");
-        for (Object[] sec : new Object[][]{{"edge", "Microsoft Edge", en() ? HELP_EDGE_EN : HELP_EDGE}, {"chrome", "Google Chrome", en() ? HELP_CHROME_EN : HELP_CHROME}}) {
-            b.append("<h2 id=").append(sec[0]).append(">").append(sec[1]).append("</h2><ol>");
-            for (String[] st : (String[][]) sec[2]) {
-                b.append("<li>").append(esc(st[1]));
-                if (Files.isRegularFile(assets.resolve(st[0]))) b.append("<br><img src='/download/help/").append(st[0]).append("' alt='' loading=lazy").append(pngSize(assets.resolve(st[0]))).append(" style='max-width:100%;height:auto;border:1px solid #ccc;border-radius:6px;margin-top:6px'>");
-                else missing.add(st[0]);
-                b.append("</li>");
-            }
-            b.append("</ol>");
-        }
-        b.append(t("<h2 id=run>執行安裝檔</h2><p>如果 Windows 顯示「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」。</p>"
-            + "<p>安裝完成後打開 Trunifact，貼上授權碼就能啟用。</p>"
-            + "<p class=meta>截圖是 Windows 11 繁體中文版的 Edge 和 Chrome。瀏覽器的版本不同時，文字和位置可能稍有不同。</p>",
-            "<h2 id=run>Run the installer</h2><p>If Windows shows \"Windows protected your PC\", select \"More info\", then select \"Run anyway\".</p>"
-            + "<p>When the installation is complete, open Trunifact and paste your license code to activate it.</p>"
-            + "<p class=meta>The screenshots show Edge and Chrome in English on Windows 11. In other browser versions, the text and positions can be slightly different.</p>"));
-        if (!missing.isEmpty()) log("HELP missing " + String.join(",", missing) + " in " + assets);
-        return shell(t("下載安裝檔的說明", "Help with the installer download"), b.toString());
-    }
     /** 說明區塊的首頁截圖（subscribe-page-demo 行為 6、F6）：assets/home-zh.jpg、home-en.jpg；其他名稱 404。 */
     static final Pattern ABOUT_IMG = Pattern.compile("home-(zh|en)\\.jpg");
     static void aboutImage(HttpExchange ex, String name) throws IOException {
@@ -686,15 +621,6 @@ public class LicenseServer {
         ex.getResponseHeaders().add("Content-Type", "image/jpeg");
         ex.getResponseHeaders().add("Cache-Control", "public, max-age=86400");
         out(ex, 200, Files.readAllBytes(f));
-    }
-    static void helpImage(HttpExchange ex, String name) throws IOException {
-        Path f = HELP_IMG.matcher(name).matches() ? assets.resolve(name) : null;
-        if (f == null || !Files.isRegularFile(f)) { log("HELP missing " + name); html(ex, 404, shell(t("找不到這張圖", "Image not found"), t("<h1 class=bad>找不到這張圖</h1>", "<h1 class=bad>Image not found</h1>")
-            + "<p><a href='" + P("/download/help") + "'>" + t("回說明頁", "Back to the help page") + "</a></p>")); return; }
-        byte[] img = Files.readAllBytes(f);
-        ex.getResponseHeaders().add("Content-Type", "image/png");
-        ex.getResponseHeaders().add("Cache-Control", "public, max-age=86400");
-        out(ex, 200, img);
     }
 
     // ---------- 給 app 的三組請求（行為 5–8） ----------
@@ -982,8 +908,6 @@ public class LicenseServer {
                 + "<ol><li>" + dl + "</li>"
                 + "<li>Run the installer.</li>"
                 + "<li>Open Trunifact and paste your license code to activate it. If you lose the license code, you can also enter this email in Trunifact and activate with the 8-character verification code that we email to you.</li></ol>"
-                + "<p class=note id=unsigned-note><b>Your browser blocks the installer at first.</b> The installer does not have a digital signature yet, so Edge and Chrome warn that it is \"not commonly downloaded\" or \"suspicious\". "
-                + "This is expected. Follow the steps to keep the file, and then install it: <a id=help href='" + esc(publicUrl) + "/en/download/help'>see the steps with screenshots</a>.</p>"
                 + "<p class=meta>One subscription works on one computer. If you activate it on another computer, the first computer stops working with it.<br>Subscription ID " + s.id + "</p>");
         }
         String dl = downloadAvailable() ? "<a class=btn id=download href='" + esc(publicUrl) + "/download'>下載 Trunifact 安裝檔</a>"
@@ -993,8 +917,6 @@ public class LicenseServer {
             + "<ol><li>" + dl + "</li>"
             + "<li>執行安裝檔。</li>"
             + "<li>打開 Trunifact，貼上授權碼啟用。忘了授權碼時，也可以在 Trunifact 裡輸入這個 email，用信裡的 8 碼驗證碼啟用。</li></ol>"
-            + "<p class=note id=unsigned-note><b>下載時瀏覽器會先擋下安裝檔。</b>安裝檔還沒有數位簽章，所以 Edge 和 Chrome 會顯示「不常下載」或「可疑」的警告。"
-            + "這是預期的，照步驟保留檔案就能安裝：<a id=help href='" + esc(publicUrl) + "/download/help'>看有截圖的步驟</a>。</p>"
             + "<p class=meta>一份訂閱只能在一台電腦上啟用。在另一台電腦啟用後，原來的電腦就不能用。<br>訂閱編號 " + s.id + "</p>");
     }
 
@@ -1629,8 +1551,8 @@ public class LicenseServer {
     static void html(HttpExchange ex, int code, String body) throws IOException { send(ex, code, "text/html; charset=utf-8", body); }
     static void json(HttpExchange ex, int code, String body) throws IOException { send(ex, code, "application/json", body); }
     static void text(HttpExchange ex, int code, String body) throws IOException { send(ex, code, "text/plain; charset=utf-8", body); }
-    /** 可以用 HEAD 問的路徑（subscribe-page-demo F1，已去掉 /en）：選方案頁、結帳頁、付款頁、說明頁和它的圖、首頁截圖。POST、/api/、/thanks、/billing、下載安裝檔不在內。 */
-    static final Pattern HEAD_OK = Pattern.compile("/|/subscribe|/checkout|/pay|/download/help|/download/help/[^/]+|/about/[^/]+");
+    /** 可以用 HEAD 問的路徑（subscribe-page-demo F1，已去掉 /en）：選方案頁、結帳頁、付款頁、首頁截圖。POST、/api/、/thanks、/billing、下載安裝檔不在內。 */
+    static final Pattern HEAD_OK = Pattern.compile("/|/subscribe|/checkout|/pay|/about/[^/]+");
     /** 送出內容；HEAD 請求只送標頭（Content-Length 照 GET 的長度），不送內容（F2）。 */
     static void out(HttpExchange ex, int code, byte[] b) throws IOException {
         if (ex.getRequestMethod().equals("HEAD")) { ex.getResponseHeaders().set("Content-Length", String.valueOf(b.length)); ex.sendResponseHeaders(code, -1); ex.close(); return; }

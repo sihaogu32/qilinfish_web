@@ -1,6 +1,6 @@
 # 訂閱伺服器的容器（paddle-live PL5，規格行為 1）。
 # build context 是 license-server（compose.yml 的 build.context: ..）。
-# 只送 LicenseServer.java、assets/（說明頁的截圖）和這個資料夾的腳本；data/（含私鑰）由 Dockerfile.dockerignore 擋在外面。
+# 只送 LicenseServer.java、assets/（首頁截圖）和這個資料夾的腳本；data/（含私鑰）由 Dockerfile.dockerignore 擋在外面。
 
 # ---- 1. 用 JDK 編譯單檔伺服器 ----
 FROM eclipse-temurin:21-jdk AS build
@@ -19,7 +19,7 @@ RUN apt-get update \
  && mkdir -p /data /app /out \
  && chown trunifact:trunifact /data /out
 COPY --from=build /out/ /app/
-# 伺服器從工作資料夾旁的 assets/ 讀說明頁的截圖（單檔執行時是 LicenseServer.java 旁邊）
+# 伺服器從工作資料夾旁的 assets/ 讀首頁截圖（單檔執行時是 LicenseServer.java 旁邊）
 COPY --from=build /src/assets/ /app/assets/
 COPY --from=build /src/deploy/entrypoint.sh /src/deploy/backup.sh /src/deploy/restore.sh /src/deploy/key-copy.sh /app/
 RUN chmod 755 /app/entrypoint.sh /app/backup.sh /app/restore.sh /app/key-copy.sh

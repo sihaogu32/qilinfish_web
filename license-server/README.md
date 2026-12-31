@@ -31,7 +31,7 @@ Trunifact 的訂閱伺服器。同一支 `LicenseServer.java` 是本機測試用
   紀錄不寫 token。
 - 授權碼信（主旨 `Your Trunifact license code`）和驗證碼信（主旨 `Your Trunifact verification code`）只有英文版，
   中文頁買的也收英文信（subscription-english D6）。伺服器不存買家的語言，資料檔格式不變（D8）。
-- 授權碼信寫固定的下載連結 `<public-url>/download`、Edge 和 Chrome 的文字步驟、英文說明頁 `<public-url>/en/download/help`。
+- 授權碼信寫固定的下載連結 `<public-url>/download` 和安裝後怎麼啟用。
 
 ## 驗證碼限速（paddle-live D17）
 
@@ -59,7 +59,7 @@ Trunifact 的訂閱伺服器。同一支 `LicenseServer.java` 是本機測試用
 | 檔案 | 內容 | 上限 |
 |---|---|---|
 | `server.log`、`server.log.1` 到 `.19` | 重要的事：啟用、換電腦、訂閱、付款通知、寄信、對帳、管理（包括 ADMIN-REQ）、啟動、警告 | 50 MB × 20 檔，共 1 GB |
-| `requests.log`、`requests.log.1` 到 `.39` | 其他：一般請求（REQ）、換金鑰（KEY）、打錯和限速、下載和說明頁、結帳和查 Paddle（PRECHECK、CHECKOUT、PADDLE-API）、驗簽失敗 | 50 MB × 40 檔，共 2 GB |
+| `requests.log`、`requests.log.1` 到 `.39` | 其他：一般請求（REQ）、換金鑰（KEY）、打錯和限速、下載、結帳和查 Paddle（PRECHECK、CHECKOUT、PADDLE-API）、驗簽失敗 | 50 MB × 40 檔，共 2 GB |
 
 - 處理請求時的錯誤（ERR）寫在 `requests.log`。
 - 滿 50 MB（`--log-max-bytes`，預設 52428800）時換檔：`server.log` 改名成 `server.log.1`，原本的 `.1` 改成 `.2`，依此類推；編號越大越舊，超過上限的最舊一個刪掉。
@@ -67,14 +67,10 @@ Trunifact 的訂閱伺服器。同一支 `LicenseServer.java` 是本機測試用
 - 來源 IP 不寫進紀錄。沒有付款的人的 email 也不寫：網址上的 `email=` 在紀錄裡寫成 `email=…`。
 - 每日備份包含 `server.log*`，不含 `requests.log*`（`OPERATIONS.md` 第 7 節）。
 
-## 說明頁 `GET /download/help`
+## 首頁截圖 `GET /about/<檔名>`
 
-怎麼通過 Edge 和 Chrome 對未簽章安裝檔的警告，附 8 張截圖。截圖放在這個檔旁邊的 `assets\`
-（`edge-1.png`…`edge-5.png`、`chrome-1.png`…`chrome-3.png`），網址 `/download/help/<檔名>`。
-英文說明頁 `/en/download/help` 用英文截圖 `en-edge-1.png`…`en-edge-5.png`、`en-chrome-1.png`…`en-chrome-3.png`
-（網址一樣是 `/download/help/<檔名>`），8 張都在 `assets\`。部署時 `assets\` 要跟著
-`LicenseServer.java` 一起複製（或用 `--assets <資料夾>` 指定）。`assets\` 或某一張圖不見時：說明頁照樣回 200，
-那一步只留文字；`server.log` 寫 `HELP missing <檔名>`；那張圖的網址回 404。
+選方案那一頁的 Trunifact 首頁截圖：`home-zh.jpg`、`home-en.jpg`，放在這個檔旁邊的 `assets\`。部署時 `assets\` 要跟著
+`LicenseServer.java` 一起複製（或用 `--assets <資料夾>` 指定）。圖不見時那張圖的網址回 404，`requests.log` 寫 `ABOUT missing <檔名>`。
 
 ## 下載 `GET /download`（paddle-live PL3）
 
@@ -116,12 +112,12 @@ powershell -File license-server\stop.ps1
 ## 買家看到的頁面
 
 `/subscribe`（訂閱頁）→ `/checkout`（結帳頁，填 email）→ 按「付款完成（假）」→
-`/thanks?t=<token>`（付款完成頁：授權碼、下載按鈕 `<public-url>/download`、瀏覽器警告的說明和說明頁連結）。
+`/thanks?t=<token>`（付款完成頁：授權碼、下載按鈕 `<public-url>/download`）。
 付款完成頁的網址只能用付款時產生的 token 打開，只知道訂閱編號打不開。
 
 英文頁（subscription-english）：每一頁的英文版是原路徑前面加 `/en`，例如 `/en/subscribe`、`/en/thanks?t=<token>`；
 `/en`、`/en/` 轉到 `/en/subscribe`。英文頁是 `<html lang=en>`，站內連結、表單、轉址都留在 `/en/` 底下
-（安裝檔下載 `/download`、截圖 `/download/help/<檔名>` 不加前綴）。不帶前綴的網址永遠是中文，不看瀏覽器語言，不用 cookie。
+（安裝檔下載 `/download` 不加前綴）。不帶前綴的網址永遠是中文，不看瀏覽器語言，不用 cookie。
 每一頁在頁首區塊（`<div class=top id=top>`）下面有切換語言的連結 `id=lang-switch`：中文頁顯示 `English`，英文頁顯示 `中文`，
 連到同一頁的另一個語言，保留查詢字串；用表單送出才到的頁（例如 email 填錯）連到另一個語言的填 email 頁 `/checkout`。
 
@@ -299,7 +295,7 @@ powershell -File license-server\test.ps1            # 用埠 18081，另用 +1 �
 
 英文頁另有連結檢查：每一個英文頁的回應，轉址 `Location`、站內的 `href`、表單 `action`、JS 的 `location.href`
 都要以 `/en/` 開頭，連到官網的要是官網的 `/en/` 版，頁面文字（切換連結以外）不能有中文字。例外只有：安裝檔下載
-（`/download`、`/download/Trunifact-*.exe`）、截圖（`/download/help/*.png`）、`/api/`、切換語言的連結。
+（`/download`、`/download/Trunifact-*.exe`）、`/api/`、切換語言的連結。
 自測印出放行的例外和每一頁的切換連結。
 
 Paddle 模式的自測不連真的 Paddle、不用網路：它開一個假的 Paddle API、自己啟動和停止伺服器，
